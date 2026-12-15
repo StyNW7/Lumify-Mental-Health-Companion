@@ -1,0 +1,87 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { LifeBuoy, RefreshCw, Sparkles } from 'lucide-react'
+import { Card } from '../ui/Card'
+import { LumifyBear } from '../ui/LumifyBear'
+import { cn } from '../../lib/cn'
+
+/**
+ * Gentle, non-clinical notes for the day. Written for Lumify, so there is no
+ * borrowed or misattributed quotation. One note per calendar day, with an
+ * optional "another one".
+ */
+const notes = [
+  'Your feelings are valid, whatever they are today.',
+  'You surviving yesterday counts. Let’s take today one step at a time, together.',
+  'Rest is not a reward you have to earn. It is part of getting through.',
+  'You don’t need to have the right words. Starting is enough.',
+  'Small steps still move you forward, even on slow days.',
+  'It is okay to ask for help. Reaching out is a sign of strength.',
+  'Be as kind to yourself as you would be to a friend.',
+  'Some days are about coping, not thriving. That is allowed.',
+  'You are more than a bad day, a grade or a deadline.',
+  'Breathe in slowly. Breathe out longer. You are here, right now.',
+  'Progress is not a straight line, and that’s okay.',
+  'You matter, even when it doesn’t feel that way.',
+]
+
+function dayIndex(date = new Date()) {
+  const start = new Date(date.getFullYear(), 0, 0)
+  return Math.floor((date.getTime() - start.getTime()) / 86400000)
+}
+
+export function DailyMotivation({ className }: { className?: string }) {
+  const [offset, setOffset] = useState(0)
+  const note = notes[(dayIndex() + offset) % notes.length]
+  return (
+    <Card
+      padding="lg"
+      className={cn(
+        'relative overflow-hidden border-apricot-200/70 bg-gradient-to-br from-apricot-50 via-surface to-cream',
+        className,
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 animate-heart-glow rounded-full bg-apricot-200/50 blur-2xl"
+      />
+      <div className="relative flex items-start gap-4">
+        <LumifyBear pose="love" className="w-14 shrink-0" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-eyebrow text-apricot-700">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            Daily motivation
+          </p>
+          <p key={note} className="mt-2 animate-fade-up font-serif text-[22px] leading-snug text-brown-dark" aria-live="polite">
+            {note}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOffset((value) => value + 1)}
+          className="rounded-xl p-2 text-ink-muted transition hover:bg-surface hover:text-brown-dark"
+          aria-label="Show another note"
+          title="Another one"
+        >
+          <RefreshCw className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+    </Card>
+  )
+}
+
+/** "Need help now?" — always one tap away on the user dashboard. */
+export function SosButton() {
+  return (
+    <Link
+      to="/app/user/sos"
+      className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-b from-terracotta to-terracotta-dark py-3 pl-3.5 pr-4 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(181,101,79,0.38)] transition-transform duration-200 hover:-translate-y-0.5 lg:bottom-6 lg:right-6"
+    >
+      <span className="relative flex h-5 w-5 items-center justify-center">
+        <span className="absolute inset-0 animate-ring-out rounded-full bg-white/50" aria-hidden="true" />
+        <LifeBuoy className="relative h-5 w-5" aria-hidden="true" />
+      </span>
+      Need help now?
+    </Link>
+  )
+}

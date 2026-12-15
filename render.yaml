@@ -1,0 +1,78 @@
+# Render Blueprint for the Lumify API (free plan).
+# Render > New > Blueprint > pick this repository. Values marked `sync: false`
+# are asked for once in the Render dashboard; copy them from your local
+# `.env.production` (generated, git-ignored). See DEPLOYMENT.md.
+services:
+  - type: web
+    name: lumify-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - backend/**
+        - deploy/content/**
+        - render.yaml
+    envVars:
+      - key: APP_ENV
+        value: production
+      # Render starts the new instance before stopping the old one.
+      - key: SINGLETON_TAKEOVER
+        value: 'true'
+      - key: OBJECT_DIRECTORY
+        value: /app/private-data
+      - key: POLICY_VERSION
+        value: pilot-v1
+      - key: POLICY_PUBLISHED_AT
+        value: '2026-09-07T00:00:00Z'
+      - key: DATA_KEY_VERSION
+        value: '1'
+      - key: MINOR_ENROLLMENT_ENABLED
+        value: 'false'
+      - key: PROVIDER_DELETION_REQUIRED
+        value: 'false'
+      - key: MAX_ACTIVE_SESSIONS
+        value: '10'
+      - key: ALERTS_ENABLED
+        value: 'false'
+      - key: CONTENT_PACK_PATH
+        value: /app/content/voice-fallback.en-US.json
+      - key: STT_PROVIDER
+        value: deepgram
+      - key: STT_LANGUAGE
+        value: en
+      - key: TEXT_PROVIDER
+        value: groq
+      - key: TTS_PROVIDER
+        value: browser
+      - key: VOICE_ENABLED
+        value: 'false'
+      # Secrets and URLs: entered in the dashboard.
+      - key: DATABASE_URL
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: ALLOWED_WEB_ORIGINS
+        sync: false
+      - key: OIDC_ISSUER
+        sync: false
+      - key: OIDC_CLIENT_ID
+        sync: false
+      - key: OIDC_CLIENT_SECRET
+        sync: false
+      - key: OIDC_REDIRECT_URI
+        sync: false
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: CURSOR_HMAC_KEY
+        sync: false
+      - key: AUDIT_HMAC_KEY
+        sync: false
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

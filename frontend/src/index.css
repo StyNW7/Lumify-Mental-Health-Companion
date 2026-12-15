@@ -213,16 +213,29 @@
     color: #f7eedf;
   }
 
-  /* Theme changes cross-fade instead of flashing. */
+  /* Theme switch (View Transitions): the new theme is revealed as a circle
+     from the toggle (ThemeContext), so the default cross-fade is turned off. */
+  html.theme-switching::view-transition-old(root),
+  html.theme-switching::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  html.theme-switching::view-transition-old(root) {
+    z-index: 0;
+  }
+  html.theme-switching::view-transition-new(root) {
+    z-index: 1;
+  }
+
+  /* Fallback for browsers without View Transitions: colours cross-fade.
+     Transform and opacity keep their own transitions (e.g. the sun/moon icon). */
   html.theme-transition,
-  html.theme-transition *,
+  html.theme-transition *:not(svg *),
   html.theme-transition *::before,
   html.theme-transition *::after {
-    transition:
-      background-color 0.35s ease,
-      border-color 0.35s ease,
-      color 0.35s ease,
-      fill 0.35s ease !important;
+    transition-property: background-color, border-color, color, fill, stroke, box-shadow, outline-color, text-decoration-color, transform, opacity !important;
+    transition-duration: 0.45s !important;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
 
   /* Numerals in stats and charts should never shift width while animating. */

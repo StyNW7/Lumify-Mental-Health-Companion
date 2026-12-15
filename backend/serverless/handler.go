@@ -11,6 +11,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -50,7 +51,17 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Retry-After", "5")
 		w.WriteHeader(http.StatusServiceUnavailable)
-		_ = json.NewEncoder(w).Encode(map[string]any{"code": "dependency_unavailable", "message": "Lumify is starting. Please try again in a moment.", "request_id": platform.ID(), "fields": []any{}})
+		body := map[string]any{"code": "dependency_unavailable", "message": "Lumify is starting. Please try again in a moment.", "request_id": platform.ID(), "fields": []any{}}
+		var se *startupError
+		if errors.As(err, &se) {
+			// Stage and (for configuration) the message name what to fix;
+			// they never include secret values or connection strings.
+			body["stage"] = se.stage
+			if se.stage == "config" {
+				body["detail"] = se.err.Error()
+			}
+		}
+		_ = json.NewEncoder(w).Encode(body)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/v1/") {
@@ -83,7 +94,7 @@ func get(ctx context.Context) (*app.App, error) {
 	applyHostDefaults()
 	cfg, err := platform.LoadConfig()
 	if err != nil {
-		return nil, err
+		return nil, &startupError{"config", err}
 	}
 	cfg.Serverless = true
 	// Assembly must survive the first request being cancelled.
@@ -91,16 +102,16 @@ func get(ctx context.Context) (*app.App, error) {
 	defer cancel()
 	pool, err := store.OpenWithLimits(ctx, cfg.DatabaseURL, 4, 0)
 	if err != nil {
-		return nil, err
+		return nil, &startupError{"database", err}
 	}
 	if err = store.Migrate(ctx, pool); err != nil {
 		pool.Close()
-		return nil, err
+		return nil, &startupError{"migration", err}
 	}
 	a, err := app.New(ctx, pool, cfg)
 	if err != nil {
 		pool.Close()
-		return nil, err
+		return nil, &startupError{"app", err}
 	}
 	// Shared demo accounts for judges and visitors (DEMO_ACCOUNTS=false turns them off).
 	if demo.Enabled() {
@@ -111,6 +122,16 @@ func get(ctx context.Context) (*app.App, error) {
 	instance = a
 	return a, nil
 }
+
+// startupError records which start-up stage failed, so a 503 can say what
+// to fix (configuration, database, migration) without exposing secrets.
+type startupError struct {
+	stage string
+	err   error
+}
+
+func (e *startupError) Error() string { return e.stage + ": " + e.err.Error() }
+func (e *startupError) Unwrap() error { return e.err }
 
 // applyHostDefaults derives settings from the hosting platform so a fresh
 // Vercel project needs as few variables as possible. Explicit values win.

@@ -76,7 +76,7 @@ Tabel dibuat otomatis oleh backend saat request pertama (migrasi).
 1. Daftar di <https://auth0.com> → buat tenant.
 2. **Applications → Create Application** → nama `Lumify` → **Regular Web Applications**.
 3. Tab **Settings**, isi (ganti dengan domain Vercel Anda):
-   - **Allowed Callback URLs**: `https://lumify-xyz.vercel.app/v1/auth/callback`
+   - **Allowed Callback URLs**: `https://www.lumify.id/v1/auth/callback`
    - **Allowed Logout URLs**: `https://lumify-xyz.vercel.app`
    - **Allowed Web Origins**: `https://lumify-xyz.vercel.app`
 4. **Save Changes**, lalu salin ke `.env.production`:

@@ -12,13 +12,14 @@ Browser ──► Vercel (1 project, 1 domain, gratis) — 2 "services" di verce
               ├─ service "frontend"  (frontend/, Vite)         ← semua path lain
               └─ service "backend"   (backend/, Go server)     ← /v1/*, /health/*, /api/*
                        ├─► Neon   — PostgreSQL gratis (dipasang lewat integrasi Vercel)
-                       ├─► SMTP   — (opsional) kirim email reset kata sandi
                        └─► Groq   — AI gratis untuk "Talk to Lumify"
 ```
 
-- **Login milik Lumify sendiri**: daftar, masuk, lupa/reset kata sandi, ganti kata sandi, dan
-  konfirmasi ulang kata sandi semuanya ditangani backend Go Lumify (kata sandi di-hash dengan
-  **argon2id**, sesi berupa cookie `HttpOnly` + CSRF). **Tidak ada Auth0 / pihak ketiga.**
+- **Login milik Lumify sendiri**: daftar, masuk, keluar, ganti kata sandi, dan konfirmasi ulang
+  kata sandi semuanya ditangani backend Go Lumify (kata sandi di-hash dengan **argon2id**, sesi
+  berupa cookie `HttpOnly` + CSRF). Tidak ada layanan login pihak ketiga dan tidak ada email.
+- **Akun demo otomatis**: dua akun demo (pengguna & pendamping) dengan data sebulan dibuat
+  otomatis saat deploy dan diperbarui setiap malam (lihat Langkah 4).
 - **Suara**: speech-to-text dan text-to-speech memakai fitur bawaan browser (Chrome, Edge,
   Safari). Server hanya menerima teks, jadi tidak perlu key suara. Pengguna juga bisa mengetik.
 - **Tanpa state di memori**: draft refleksi (terenkripsi), event keselamatan, dan file ekspor
@@ -30,7 +31,6 @@ Browser ──► Vercel (1 project, 1 domain, gratis) — 2 "services" di verce
 | --- | --- | --- |
 | Vercel Hobby | Ya, tanpa kartu | Untuk penggunaan non-komersial (lomba termasuk) |
 | Neon Free | Ya, tanpa kartu | ±0,5 GB; database "bangun" otomatis dalam ±1 detik |
-| SMTP (opsional) | Ya | Mis. Gmail App Password atau Brevo Free, hanya untuk email reset kata sandi |
 | Groq Free | Ya, tanpa kartu | Ada batas request per menit; cukup untuk demo |
 
 ## File yang sudah disiapkan untuk Anda
@@ -74,26 +74,24 @@ Browser ──► Vercel (1 project, 1 domain, gratis) — 2 "services" di verce
 
 Tabel dibuat otomatis oleh backend saat request pertama (migrasi).
 
-## Langkah 4 — Login: sudah bawaan Lumify (tidak perlu layanan luar)
+## Langkah 4 — Akun demo untuk juri (otomatis)
 
-Pengguna mendaftar dengan **email + kata sandi** langsung di Lumify. Tidak ada yang perlu
-disiapkan untuk daftar/masuk.
+Tidak ada yang perlu disiapkan. Saat backend pertama kali berjalan, Lumify membuat dua akun
+demo yang saling terhubung, lengkap dengan data sebulan terakhir (check-in mood, skor WHO-5 &
+keseimbangan digital, sesi fokus, jurnal, Lingkar Kepercayaan, rencana keselamatan, dan satu
+peringatan keamanan yang sudah ditanggapi).
 
-**Email reset kata sandi (opsional tapi disarankan)** — agar fitur *Lupa kata sandi* bisa
-mengirim email, isi variabel SMTP. Contoh dengan Gmail:
+| Akun | Email | Kata sandi | Peran |
+| --- | --- | --- | --- |
+| Nadia | `nadia@lumify.id` | `LumifyDemo2027` | Pengguna (mahasiswi) |
+| Ratna | `ratna@lumify.id` | `LumifyDemo2027` | Pendamping (ibu Nadia) |
 
-1. Aktifkan 2-Step Verification di akun Google → buka <https://myaccount.google.com/apppasswords>
-   → buat App Password (16 karakter).
-2. Isi di Vercel:
-   - `SMTP_HOST=smtp.gmail.com`
-   - `SMTP_PORT=587`
-   - `SMTP_USERNAME=alamat-gmail-anda@gmail.com`
-   - `SMTP_PASSWORD=app-password-16-karakter`
-   - `SMTP_FROM=Lumify <alamat-gmail-anda@gmail.com>`
-
-Alternatif gratis: Brevo (300 email/hari) dengan `SMTP_HOST=smtp-relay.brevo.com`, port 587.
-Tanpa SMTP, semua fitur tetap berjalan, hanya email reset yang tidak terkirim (di mode
-development, tautan reset ditulis ke log server).
+- Di halaman **Masuk** ada tombol **Masuk sebagai Nadia / Ratna** (satu klik, tanpa mengetik).
+- Di dashboard akun demo ada tombol **Lihat sisi pendamping / pengguna** untuk berpindah.
+- Data demo diperbarui otomatis setiap malam (cron 02.00 WIB), sehingga selalu terlihat baru
+  dan perubahan pengunjung dibersihkan. Ganti kata sandi dan hapus akun dinonaktifkan untuk akun
+  demo agar tidak bisa dirusak.
+- Matikan dengan variabel `DEMO_ACCOUNTS=false` jika tidak diperlukan.
 
 ## Langkah 5 — Isi Environment Variables di Vercel
 
@@ -104,14 +102,10 @@ development, tautan reset ditulis ke log server).
 | --- | --- |
 | `DATA_ENCRYPTION_KEY`, `CURSOR_HMAC_KEY`, `AUDIT_HMAC_KEY` | Sudah dibuat di `.env.production` |
 | `CRON_SECRET` | Sudah dibuat di `.env.production` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Opsional (Langkah 4) |
 | `GROQ_API_KEY`, `VOICE_ENABLED=true` | Groq (Langkah 6) |
 
 **Tidak perlu diisi**: `DATABASE_URL` (dari Neon), `PUBLIC_BASE_URL`, dan `ALLOWED_WEB_ORIGINS`.
 Keduanya otomatis memakai domain produksi Vercel. Isi hanya jika Anda memakai domain lain.
-
-**Hapus** variabel lama `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`,
-`OIDC_REDIRECT_URI` dari Vercel jika masih ada (sudah tidak dipakai).
 
 Setelah semua tersimpan: **Deployments → titik tiga pada deploy terbaru → Redeploy**.
 
@@ -131,8 +125,9 @@ Alternatif: `TEXT_PROVIDER=gemini` + `GEMINI_API_KEY` (<https://aistudio.google.
 | --- | --- |
 | `https://DOMAIN/health/ready` | `{"status":"ok"}` (JSON, bukan halaman HTML) |
 | `https://DOMAIN/v1/me` | JSON error 401 (karena belum login) |
-| **Mulai → Buat akun** | Akun dibuat, lalu masuk ke onboarding Lumify |
-| **Lupa kata sandi** | Email reset terkirim (jika SMTP diisi) |
+| **Masuk → Masuk sebagai Nadia** | Dashboard pengguna dengan data sebulan |
+| Banner demo → **Lihat sisi pendamping** | Dashboard Ratna: denyut kesejahteraan, tren, peringatan |
+| **Mulai → Buat akun** | Akun baru dibuat, lalu masuk ke onboarding Lumify |
 | Tombol **ID/EN** dan ikon **matahari/bulan** | Bahasa dan tema berubah di semua halaman |
 | **Cek Kesejahteraan** → isi WHO-5 | Skor 0–100 tersimpan dan muncul di Ringkasan |
 | Mood check-in → reload | Data tetap ada |
@@ -144,7 +139,7 @@ Alternatif: `TEXT_PROVIDER=gemini` + `GEMINI_API_KEY` (<https://aistudio.google.
 
 - [ ] Buka domain produksi, login, dan coba Talk to Lumify sekali.
 - [ ] Pakai domain **produksi** (URL *preview* tidak ada di `ALLOWED_WEB_ORIGINS`).
-- [ ] Siapkan satu akun demo (email + kata sandi) untuk juri, sudah melewati onboarding.
+- [ ] Coba tombol **Masuk sebagai Nadia** dan **Masuk sebagai Ratna** di domain produksi.
 - [ ] Cek kuota Groq di console (jangan dipakai untuk uji beban).
 - [ ] Jangan ubah/rotasi `DATA_ENCRYPTION_KEY` setelah ada data.
 - [ ] *Content pack* voice berlaku sampai **13 September 2027** (`ReviewExpires` di
@@ -170,8 +165,8 @@ Butuh: **Node.js ≥ 22.12** dan **Go 1.27.1**.
    npm ci
    npm run dev
    ```
-4. Buka <http://localhost:5174> → **Mulai / Get started** → buat akun dengan email apa saja.
-   Tanpa SMTP, tautan *Lupa kata sandi* muncul di log terminal API.
+4. Buka <http://localhost:5174> → **Masuk** → **Masuk sebagai Nadia** (akun demo), atau buat
+   akun sendiri lewat **Mulai**.
 
 Untuk mencoba Talk to Lumify secara lokal, isi `GROQ_API_KEY` dan `VOICE_ENABLED=true` di `.env`.
 
@@ -182,8 +177,8 @@ Untuk mencoba Talk to Lumify secara lokal, isi `GROQ_API_KEY` dan `VOICE_ENABLED
 | `/health/ready` membalas HTML | Request tidak sampai ke service `backend`. Pastikan Root Directory **kosong** dan `vercel.json` (dengan `services`) ada di root repo. |
 | Build gagal: "No Go entrypoint found" | Pastikan `backend/cmd/vercel/main.go` ikut ter-push. |
 | `/health/ready` membalas 503 | Database belum terhubung. Cek integrasi Neon (Langkah 3) lalu redeploy. |
-| Email reset tidak sampai | Cek folder spam, pastikan `SMTP_*` benar (Gmail wajib App Password), lalu lihat Vercel Logs untuk `password reset email failed`. |
-| "Terlalu banyak percobaan masuk" | Akun dikunci 15 menit setelah 8 kata sandi salah. Tunggu, atau pakai *Lupa kata sandi*. |
+| "Terlalu banyak percobaan masuk" | Akun dikunci 15 menit setelah 8 kata sandi salah. Tunggu lalu coba lagi. |
+| Tombol akun demo gagal | Lihat Vercel Logs untuk `demo accounts unavailable`, lalu redeploy. |
 | Error 403 "Origin is not allowed" | Anda membuka URL preview atau domain lain. Pakai domain produksi, atau isi `PUBLIC_BASE_URL` dan `ALLOWED_WEB_ORIGINS`. |
 | `DATA_ENCRYPTION_KEY must contain 32 base64-encoded bytes` | Key tersalin tidak utuh. Salin ulang dari `.env.production`. |
 | Talk: "Lumify cannot reply right now" | `VOICE_ENABLED` belum `true`, `GROQ_API_KEY` kosong, atau kuota Groq habis. |

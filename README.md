@@ -26,6 +26,20 @@ Also: a guardian view (consent-based wellbeing pulse and safety alerts), privacy
 device pairing for the Lumify Companion. The whole interface switches between **Bahasa
 Indonesia and English**, and between a **light and a dark theme**.
 
+## Demo accounts (for judges)
+
+Two linked demo accounts with a realistic month of data are created automatically and refreshed
+every night. On the login page, one click signs you in.
+
+| Account | Email | Password | Role |
+| --- | --- | --- | --- |
+| Nadia | `nadia@lumify.id` | `LumifyDemo2027` | User (university student) |
+| Ratna | `ratna@lumify.id` | `LumifyDemo2027` | Guardian (Nadia's mother) |
+
+Suggested tour: **Enter as Nadia** → Overview (weekly insights) → Wellbeing Check → Focus &
+Breaks → Talk to Lumify → switch to **the guardian view** from the demo banner → Ratna sees only
+what Nadia shared. Password change and deletion are turned off on these shared accounts.
+
 ## Tech stack
 
 | Part | Technology |
@@ -33,7 +47,7 @@ Indonesia and English**, and between a **light and a dark theme**.
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS |
 | Backend | Go 1.27 (`net/http`), one stateless server |
 | Database | PostgreSQL (Neon) — migrations run automatically |
-| Login | Built in: email + password (argon2id), cookie sessions + CSRF, reset by email (SMTP) |
+| Login | Built in: email + password (argon2id), cookie sessions + CSRF. No third-party login, no email |
 | AI | Groq (text model) behind a safety pipeline; speech runs in the browser |
 | Hosting | One Vercel project with two services: `frontend` and `backend` |
 
@@ -66,8 +80,8 @@ cd backend && go run ./cmd/vercel
 cd frontend && npm ci && npm run dev
 ```
 
-Open <http://localhost:5174> and choose **Get started** to create an account. Without SMTP,
-password reset links are printed in the API terminal.
+Open <http://localhost:5174>, choose **Log in**, then **Enter as Nadia** (demo user) or
+**Enter as Ratna** (demo guardian). You can also create your own account with **Get started**.
 To try Talk to Lumify locally, add `GROQ_API_KEY` and set `VOICE_ENABLED=true` in `.env`.
 
 ## Tests

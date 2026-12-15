@@ -162,7 +162,7 @@ function ProfileForm({
 }
 
 function PasswordPanel() {
-  const { changePassword } = useAuth()
+  const { changePassword, profile } = useAuth()
   const { t, lang } = useLang()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -180,6 +180,14 @@ function PasswordPanel() {
           </p>
         </div>
       </div>
+      {profile?.demo ? (
+        <p className="rounded-2xl border border-apricot-200 bg-apricot-50 p-4 text-sm text-brown-dark">
+          {t(
+            'This is a shared demo account, so its password stays the same for everyone. Create your own account to try changing a password.',
+            'Ini akun demo bersama, jadi kata sandinya tetap sama untuk semua orang. Buat akunmu sendiri untuk mencoba mengganti kata sandi.',
+          )}
+        </p>
+      ) : (
       <form
         className="max-w-md space-y-4"
         onSubmit={(e: FormEvent) => {
@@ -217,6 +225,7 @@ function PasswordPanel() {
         </Button>
         <Feedback {...action} />
       </form>
+      )}
     </Panel>
   )
 }
@@ -285,6 +294,8 @@ function ConfirmPassword({
 
 export function PrivacyPage() {
   const { t } = useLang()
+  const { profile } = useAuth()
+  const demo = !!profile?.demo
   const action = useAction()
   const [job, setJob] = useState<DataJob | null>(null)
   const [confirmation, setConfirmation] = useState('')
@@ -403,6 +414,11 @@ export function PrivacyPage() {
             autoComplete="off"
           />
         </Field>
+        {demo && (
+          <p className="text-xs text-ink-secondary">
+            {t('Deletion is turned off on the shared demo account.', 'Penghapusan dinonaktifkan di akun demo bersama.')}
+          </p>
+        )}
         {scope === 'account' && (
           <p className="flex items-start gap-2 text-xs text-terracotta-dark">
             <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -412,7 +428,7 @@ export function PrivacyPage() {
         <Button
           type="button"
           variant="danger"
-          disabled={action.busy || confirmation.trim().toLowerCase() !== word}
+          disabled={demo || action.busy || confirmation.trim().toLowerCase() !== word}
           onClick={() => {
             if (scope === 'account') {
               setPending('delete')

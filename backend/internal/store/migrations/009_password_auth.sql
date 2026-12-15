@@ -1,4 +1,4 @@
--- Lumify owns sign-in. The OIDC handoff tables are gone; accounts now sign in
+-- Lumify owns sign-in. The old login handoff tables are gone; accounts now sign in
 -- with an email address and a password hashed with argon2id.
 DROP TABLE IF EXISTS mobile_login_codes;
 DROP TABLE IF EXISTS auth_flows;

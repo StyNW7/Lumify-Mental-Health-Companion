@@ -5,12 +5,13 @@ import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { RadialProgress } from '../../components/ui/Controls'
 import { BreathingCircle } from '../../components/dashboard/Grounding'
-import { useAuth } from '../../context/AuthContext'
+import { api } from '../../api/client'
+import type { FocusSession } from '../../api/schema'
+import { useRemote } from '../connected/state'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
 import { cn } from '../../lib/cn'
-import { focusMinutes, readFocus, recordFocus } from '../../lib/focus'
-import type { FocusSession } from '../../lib/focus'
+import { focusMinutes } from '../../lib/focus'
 import { readStorage, writeStorage } from '../../lib/storage'
 
 type Phase = 'focus' | 'break'
@@ -60,14 +61,14 @@ function clock(seconds: number) {
 
 export default function FocusPage() {
   const { t, locale } = useLang()
-  const { profile } = useAuth()
-  const owner = profile?.id
   const [preset, setPreset] = useState(1)
   const [phase, setPhase] = useState<Phase>('focus')
   const [endAt, setEndAt] = useState<number | null>(null)
   const [paused, setPaused] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
-  const [sessions, setSessions] = useState<FocusSession[]>(() => readFocus(owner))
+  const remote = useRemote<FocusSession[]>('/v1/focus-sessions', true)
+  const sessions = remote.value
+  const reloadSessions = remote.reload
   const finished = useRef(false)
 
   const { focus, rest } = presets[preset]
@@ -75,8 +76,6 @@ export default function FocusPage() {
   const remaining =
     paused !== null ? paused : endAt ? Math.max(0, Math.round((endAt - now) / 1000)) : total
   const running = endAt !== null && paused === null
-
-  useEffect(() => setSessions(readFocus(owner)), [owner])
 
   useEffect(() => {
     if (!running) return
@@ -90,7 +89,11 @@ export default function FocusPage() {
     finished.current = true
     chime()
     if (phase === 'focus') {
-      setSessions(recordFocus(owner, focus))
+      void api('/v1/focus-sessions', { method: 'POST', body: { minutes: focus } })
+        .then(reloadSessions)
+        .catch(() => {
+          /* The timer still works; the session just is not counted. */
+        })
       setPhase('break')
       setEndAt(Date.now() + rest * 60 * 1000)
     } else {
@@ -98,7 +101,7 @@ export default function FocusPage() {
       setEndAt(null)
     }
     window.setTimeout(() => (finished.current = false), 1000)
-  }, [running, remaining, phase, focus, rest, owner])
+  }, [running, remaining, phase, focus, rest, reloadSessions])
 
   // Show the countdown in the tab title while a session runs.
   useEffect(() => {
@@ -141,7 +144,9 @@ export default function FocusPage() {
       const next = day.getTime() + 86400000
       result.push({
         label: day.toLocaleDateString(locale, { weekday: 'short' }),
-        minutes: sessions.filter((s) => Date.parse(s.at) >= day.getTime() && Date.parse(s.at) < next).reduce((a, s) => a + s.minutes, 0),
+        minutes: (sessions ?? [])
+          .filter((s) => Date.parse(s.completed_at) >= day.getTime() && Date.parse(s.completed_at) < next)
+          .reduce((a, s) => a + s.minutes, 0),
       })
     }
     return result
@@ -278,7 +283,7 @@ export default function FocusPage() {
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-xs text-ink-muted">{t('Saved on this device only.', 'Hanya tersimpan di perangkat ini.')}</p>
+            <p className="mt-4 text-xs text-ink-muted">{t('Completed sessions are saved to your account.', 'Sesi yang selesai tersimpan di akunmu.')}</p>
           </Card>
           <WindDown />
         </div>

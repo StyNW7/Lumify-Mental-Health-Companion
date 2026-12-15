@@ -28,6 +28,7 @@ import { groupLabels } from './navConfig'
 import type { NavItem } from './navConfig'
 import type { Role } from '../../types'
 import { DisplayToggles } from '../ui/Toggles'
+import { DemoBanner } from './DemoBanner'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
 
@@ -423,6 +424,7 @@ export function DashboardShell({
             collapsed ? 'max-w-[1560px]' : 'max-w-[1400px]',
           )}
         >
+          <DemoBanner />
           <Outlet />
         </main>
       </div>

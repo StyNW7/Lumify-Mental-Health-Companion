@@ -1347,7 +1347,7 @@ export function FinalCTA() {
                   />
                 </ButtonLink>
                 <ButtonLink to="/login" variant="outline" size="lg">
-                  {t('I already have an account', 'Aku sudah punya akun')}
+                  {t('Try the demo account', 'Coba akun demo')}
                 </ButtonLink>
               </div>
               <p className="mt-8 inline-flex items-center gap-2 text-sm text-ink-muted">

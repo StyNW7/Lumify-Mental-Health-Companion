@@ -94,10 +94,14 @@ export function Hero() {
                     aria-hidden="true"
                   />
                 </ButtonLink>
-                <ButtonLink to="/#framework" variant="secondary" size="lg">
-                  {t('See how it works', 'Lihat cara kerjanya')}
+                <ButtonLink to="/login" variant="secondary" size="lg" className="group">
+                  <Sparkles className="h-4 w-4 text-apricot" aria-hidden="true" />
+                  {t('Try the demo', 'Coba akun demo')}
                 </ButtonLink>
               </div>
+              <p className="mt-3 text-xs text-ink-muted">
+                {t('Demo: one click, no sign-up. Pick the user or the guardian view.', 'Demo: satu klik, tanpa daftar. Pilih sisi pengguna atau pendamping.')}
+              </p>
             </Reveal>
 
             <Reveal delay={260}>

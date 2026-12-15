@@ -12,6 +12,7 @@ import {
   Sparkles,
   Sprout,
   Timer,
+  TrendingUp,
   Users,
   Wind,
 } from 'lucide-react'
@@ -21,12 +22,12 @@ import { Card } from '../../components/ui/Card'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { ChartCard } from '../../components/charts/chartTheme'
 import { greeting } from '../../lib/format'
-import { focusMinutes, readFocus } from '../../lib/focus'
+import { focusMinutes } from '../../lib/focus'
 import { cn } from '../../lib/cn'
 import { useAuth } from '../../context/AuthContext'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
-import type { MoodEntry, Journal, Contact, Device, Preferences, Trends, WellbeingCheck } from '../../api/schema'
+import type { MoodEntry, Journal, Contact, Device, Preferences, Trends, WellbeingCheck, FocusSession } from '../../api/schema'
 import { trendRange } from '../../api/dates'
 import { useRemote, date, words } from '../connected/state'
 import { RemoteState } from '../connected/shared'
@@ -119,6 +120,40 @@ function buildInsights(input: {
       to: '/app/user/mood',
       cta: { en: 'Check in', id: 'Check-in' },
     })
+  // Grow: celebrate progress the person made, from their own history.
+  const who5s = checks.filter((c) => c.kind === 'who5')
+  const digitals = checks.filter((c) => c.kind === 'digital_balance')
+  const lowestWho5 = who5s.reduce((min, c) => Math.min(min, c.score), 101)
+  if (who5 && who5s.length > 1 && who5.score - lowestWho5 >= 10)
+    out.push({
+      icon: TrendingUp,
+      text: {
+        en: `Your WHO-5 rose from ${lowestWho5} to ${who5.score}. Notice what helped, and keep it.`,
+        id: `Skor WHO-5-mu naik dari ${lowestWho5} ke ${who5.score}. Perhatikan apa yang membantu, lalu pertahankan.`,
+      },
+      to: '/app/user/check',
+      cta: { en: 'See trend', id: 'Lihat tren' },
+    })
+  if (digital && digitals.length > 1 && digital.score > digitals[digitals.length - 1].score)
+    out.push({
+      icon: Smartphone,
+      text: {
+        en: `Digital balance improved to ${digital.score}/100. Your wind-down routine is working.`,
+        id: `Keseimbangan digital membaik ke ${digital.score}/100. Rutinitas sebelum tidurmu berhasil.`,
+      },
+      to: '/app/user/focus',
+      cta: { en: 'Keep it up', id: 'Pertahankan' },
+    })
+  if (focus >= 50)
+    out.push({
+      icon: Timer,
+      text: {
+        en: `${focus} focused minutes this week, with real breaks in between. That is how productivity stays healthy.`,
+        id: `${focus} menit fokus minggu ini, dengan jeda sungguhan di antaranya. Begitulah produktivitas tetap sehat.`,
+      },
+      to: '/app/user/focus',
+      cta: { en: 'Start focus', id: 'Mulai fokus' },
+    })
   if (out.length === 0)
     out.push({
       icon: Sprout,
@@ -133,7 +168,7 @@ function buildInsights(input: {
 }
 
 export default function Overview() {
-  const { user, profile } = useAuth()
+  const { user } = useAuth()
   const { t } = useLang()
   const [now, setNow] = useState(() => Date.now())
   const navigate = useNavigate()
@@ -143,6 +178,7 @@ export default function Overview() {
   const deviceRemote = useRemote<Device[]>('/v1/devices', true)
   const preferenceRemote = useRemote<Preferences>('/v1/me/preferences')
   const checksRemote = useRemote<WellbeingCheck[]>('/v1/wellbeing-checks', true)
+  const focusRemote = useRemote<FocusSession[]>('/v1/focus-sessions', true)
   const trend = useRemote<Trends>(`/v1/mood-trends?${trendRange()}`)
   const moods = moodRemote.value
   const journal = journalRemote.value
@@ -152,7 +188,7 @@ export default function Overview() {
   const activeContacts = contacts?.filter((c) => c.status === 'active').length ?? 0
   const device = deviceRemote.value?.find((d) => d.status !== 'revoked')
   const personalization = preferenceRemote.value
-  const focus = useMemo(() => focusMinutes(readFocus(profile?.id), 7, now), [profile?.id, now])
+  const focus = useMemo(() => focusMinutes(focusRemote.value, 7, now), [focusRemote.value, now])
   const weekCheckIns = moods ? moods.filter((m) => now - Date.parse(m.occurred_at) >= 0 && now - Date.parse(m.occurred_at) < 7 * DAY).length : null
   const who5 = checks?.find((c) => c.kind === 'who5')
   const digital = checks?.find((c) => c.kind === 'digital_balance')

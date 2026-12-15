@@ -22,8 +22,6 @@ interface AuthContextValue {
   refresh: () => Promise<void>
   signIn: (email: string, password: string) => Promise<Profile>
   signUp: (input: SignUpInput) => Promise<Profile>
-  requestPasswordReset: (email: string) => Promise<void>
-  resetPassword: (token: string, password: string) => Promise<void>
   changePassword: (current: string, next: string) => Promise<void>
   reauthenticate: (password: string) => Promise<void>
   saveProfile: (value: ProfileUpdate) => Promise<void>
@@ -119,17 +117,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return next
   }
 
-  const requestPasswordReset = async (email: string) => {
-    await api('/v1/auth/password/forgot', { method: 'POST', public: true, body: { email: email.trim() } })
-  }
-
-  const resetPassword = async (token: string, password: string) => {
-    await api('/v1/auth/password/reset', { method: 'POST', public: true, body: { token, password } })
-    resetSession()
-    generation.current++
-    setProfile(null)
-  }
-
   const changePassword = async (current: string, next: string) => {
     await api('/v1/auth/password/change', {
       method: 'POST',
@@ -221,8 +208,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refresh,
         signIn,
         signUp,
-        requestPasswordReset,
-        resetPassword,
         changePassword,
         reauthenticate,
         saveProfile,

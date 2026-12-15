@@ -14,8 +14,6 @@ const NotFound = lazy(() => import('../pages/public/NotFound'))
 
 const Login = lazy(() => import('../pages/auth/Login'))
 const SignUp = lazy(() => import('../pages/auth/SignUp'))
-const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'))
-const ResetPassword = lazy(() => import('../pages/auth/ResetPassword'))
 const Onboarding = lazy(() => import('../pages/auth/Onboarding'))
 
 const UserOverview = lazy(() => import('../pages/user/Overview'))
@@ -137,8 +135,6 @@ export function AppRouter() {
         <Route path="/auth/complete" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/onboarding" element={<Onboarding />} />
 
         <Route

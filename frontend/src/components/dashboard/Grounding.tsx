@@ -54,7 +54,7 @@ export function GroundingSteps() {
                   {state === 'done' ? <Check className="h-5 w-5" aria-hidden="true" /> : step.count}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-semibold capitalize text-brown-dark">
+                  <span className="block text-sm font-semibold text-brown-dark">
                     {step.count} {step.count === 1 ? 'thing' : 'things'} you can {step.sense}
                   </span>
                   <span className="block text-xs text-ink-secondary">{step.hint}</span>

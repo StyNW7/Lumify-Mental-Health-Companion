@@ -21,7 +21,7 @@ COPY --from=build /out/lumify-admin /app/lumify-admin
 COPY --from=build --chown=65532:65532 /out/private-data /app/private-data
 # Owner-reviewed English voice fallback pack. Used only when VOICE_ENABLED=true
 # and CONTENT_PACK_PATH points at it.
-COPY deploy/content/voice-fallback.en-US.json /app/content/voice-fallback.en-US.json
+COPY backend/content/voice-fallback.en-US.json /app/content/voice-fallback.en-US.json
 
 USER nonroot:nonroot
 ENTRYPOINT ["/app/lumify-api"]

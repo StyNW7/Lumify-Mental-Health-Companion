@@ -38,6 +38,13 @@ type Config struct {
 	// new instance before stopping the old one, which would otherwise deadlock
 	// on the singleton lease.
 	SingletonTakeover bool
+	// Serverless is set on Vercel (or LUMIFY_SERVERLESS=true). The process keeps
+	// no state between requests: no singleton lease, no background workers, and
+	// transient conversation state lives in PostgreSQL.
+	Serverless bool
+	// BrowserSpeech means speech-to-text and text-to-speech run in the browser.
+	// The server only needs the text model, and talks over plain HTTP turns.
+	BrowserSpeech bool
 }
 
 type Principal struct {

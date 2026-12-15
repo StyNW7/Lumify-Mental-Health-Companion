@@ -71,3 +71,4 @@ guide/
 /iot/sdkconfig.old
 /backend/private-data/
 /private-data/
+.vercel/

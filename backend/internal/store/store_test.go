@@ -39,8 +39,8 @@ func TestEmbeddedMigrations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("loadMigrations returned error: %v", err)
 	}
-	if len(migrations) != 6 {
-		t.Fatalf("got %d embedded migrations, want 6", len(migrations))
+	if len(migrations) != 7 {
+		t.Fatalf("got %d embedded migrations, want 7", len(migrations))
 	}
 	if migrations[1].name != "initial" || migrations[2].name != "mobile_auth_time" || migrations[3].name != "idempotency_resources" {
 		t.Fatalf("unexpected migration names: %#v", migrations)

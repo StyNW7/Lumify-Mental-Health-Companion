@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { LifeBuoy, RefreshCw, Sparkles } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { LumifyBear } from '../ui/LumifyBear'
@@ -72,6 +72,8 @@ export function DailyMotivation({ className }: { className?: string }) {
 
 /** "Need help now?" — always one tap away on the user dashboard. */
 export function SosButton() {
+  const { pathname } = useLocation()
+  if (pathname === '/app/user/sos') return null
   return (
     <Link
       to="/app/user/sos"

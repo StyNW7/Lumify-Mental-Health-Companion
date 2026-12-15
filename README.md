@@ -10,13 +10,18 @@ intervention: a huggable AIoT plush (Lumify Companion) and a web app (Lumify App
 It is not a medical device, therapist, or crisis service. Read
 [Safety and privacy](docs/safety-and-privacy.md) before changing voice, safety, or personal-data code.
 
-**Deploy for free (Vercel + Render + Neon + Auth0):** see [DEPLOYMENT.md](DEPLOYMENT.md)
-(in Bahasa Indonesia), including how to obtain every key and run everything locally.
+**Deploy for free, everything on Vercel (frontend + Go API) with Neon, Auth0 and Groq:**
+see [DEPLOYMENT.md](DEPLOYMENT.md) (in Bahasa Indonesia), including how to obtain every key
+and run everything locally without Docker.
 
 The backend uses the Go 1.27.1 toolchain.
 
 ## Repository layout
 
+- `api/index.go` + `go.mod` — the Vercel Go function; it serves the whole API
+  through `backend/serverless`.
+- `vercel.json` — one Vercel project: frontend build, API function, rewrites,
+  daily cron and security headers.
 - `backend/` — Go API, PostgreSQL migrations, speech and safety pipeline,
   support notifications, jobs, and offline admin tools.
 - `frontend/` — client application. Its directory is independent of the
@@ -35,38 +40,22 @@ or interface.
 
 ## Local backend
 
-The supported local path uses Docker Compose and PostgreSQL 17.
-
-```bash
-cp .env.example .env
-openssl rand -base64 32  # run three times for the required key values
-# Put the three values in DATA_ENCRYPTION_KEY, CURSOR_HMAC_KEY, AUDIT_HMAC_KEY.
-docker compose up --build
-curl http://127.0.0.1:8080/health/live
-```
-
-The API applies the embedded migrations at startup. To run the migration binary
-separately, start the database and use the operations profile:
-
-```bash
-docker compose --profile ops run --rm migrate
-```
-
-The local API starts with cloud voice and push alerts disabled. Enable those
-paths only after adding provider credentials and an approved content pack. The
-API fails closed when `VOICE_ENABLED=true` without Deepgram, OpenAI, and a
-current reviewed pack.
-
-For a direct Go run, start PostgreSQL first, export the same variables, then:
+The local server mirrors the Vercel function exactly and reads `.env` itself
+(no Docker needed). Point `DATABASE_URL` at a Neon branch or any PostgreSQL 17:
 
 ```bash
 cd backend
-go run ./cmd/api
+go run ./cmd/vercel-local          # http://127.0.0.1:8080
+curl http://127.0.0.1:8080/health/ready
 ```
 
-The backend uses a private `private-data` volume for encrypted export objects.
-It is a pilot storage adapter. A production object bucket must remain private,
-encrypted, and subject to the same deletion and key-rotation process.
+Migrations run automatically on the first request. In serverless mode there are
+no background workers: queued data jobs run on requests and from the daily
+`/api/cron`; review drafts, safety offers and export objects live in PostgreSQL.
+
+Optional, for self-hosting on a server: `go run ./cmd/api` is the long-running
+API (with streaming WebSocket voice when `SPEECH_IN_BROWSER=false`), and
+`docker compose up --build` runs it with PostgreSQL. Neither is used on Vercel.
 
 ## Offline administration
 

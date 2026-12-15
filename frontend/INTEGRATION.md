@@ -25,9 +25,9 @@ Vite forwards `/v1` and `/health` to `LUMIFY_API_TARGET` (default `http://127.0.
 
 ## Production routing
 
-Use one public HTTPS origin for the frontend and API routes. Route `/v1` (including WebSocket upgrades) and `/health` to the API before serving the SPA fallback. Set the public URL, allowed origin, and OIDC callback to that origin. `LUMIFY_API_TARGET` configures the Vite development/preview server only; it is not a production hosting configuration.
+Production is one Vercel project: the root `vercel.json` serves the SPA and routes `/v1` and `/health` to the Go function in `api/index.go` before the SPA fallback, so the frontend and API share one HTTPS origin. The public URL, allowed origin and OIDC callback default to the Vercel production domain. `LUMIFY_API_TARGET` configures the Vite development/preview server only. See [DEPLOYMENT.md](../DEPLOYMENT.md).
 
-The existing Vercel file deploys static assets only. A production API proxy and voice-capable WebSocket route must be configured separately. Never put backend secrets in `VITE_*` variables.
+Talk to Lumify uses plain HTTPS turns (`/v1/conversations`); the browser performs speech recognition and synthesis. Never put backend secrets in `VITE_*` variables.
 
 ## Connected features
 

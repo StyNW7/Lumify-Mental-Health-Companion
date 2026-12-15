@@ -56,10 +56,21 @@ type Service struct {
 	active     map[string]active
 	events     map[string]SafetyEvent
 	Voice      platform.Handler
+	// Chat serves request/response conversations (browser speech). Nil means
+	// the operations report the service as unavailable.
+	Chat *Chat
 }
 
 func (s *Service) Handlers() map[string]platform.Handler {
-	return map[string]platform.Handler{"createVoiceTicket": s.issueTicket, "upgradeVoiceSocket": s.upgrade, "listReviewSessions": s.list, "getSessionDraft": s.getDraft, "discardSessionDraft": s.discard, "saveSession": s.save}
+	handlers := map[string]platform.Handler{"createVoiceTicket": s.issueTicket, "upgradeVoiceSocket": s.upgrade, "listReviewSessions": s.list, "getSessionDraft": s.getDraft, "discardSessionDraft": s.discard, "saveSession": s.save}
+	chat := s.Chat
+	if chat == nil {
+		chat = &Chat{Service: s}
+	}
+	for id, handler := range chat.Handlers() {
+		handlers[id] = handler
+	}
+	return handlers
 }
 func (s *Service) upgrade(ctx context.Context, r *platform.Request) (platform.Result, error) {
 	if !s.Config.VoiceEnabled || s.Voice == nil {
@@ -80,6 +91,9 @@ func (s *Service) CancelOwner(owner string) { s.cancelOwner(owner, true) }
 // CancelActiveOwner removes active context without deleting completed review drafts.
 func (s *Service) CancelActiveOwner(owner string) { s.cancelOwner(owner, false) }
 func (s *Service) cancelOwner(owner string, discardDrafts bool) {
+	// Persisted copies are removed asynchronously: the caller may still hold a
+	// transaction that locks the same rows.
+	defer func() { go s.forgetOwner(owner, discardDrafts) }()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.init()
@@ -107,9 +121,20 @@ func (s *Service) cancelOwner(owner string, discardDrafts bool) {
 }
 func (s *Service) SafetyEvent(owner, id string) (SafetyEvent, bool) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.init()
 	e, ok := s.events[id]
-	return e, ok && e.Owner == owner && time.Now().Before(e.Expires)
+	s.mu.Unlock()
+	if ok && e.Owner == owner && time.Now().Before(e.Expires) {
+		return e, true
+	}
+	return s.storedEvent(owner, id)
+}
+
+func (s *Service) poolQ() dbtx {
+	if s.Pool == nil {
+		return nil
+	}
+	return s.Pool
 }
 func (s *Service) Expire() {
 	s.mu.Lock()
@@ -184,10 +209,23 @@ func (s *Service) list(ctx context.Context, r *platform.Request) (platform.Resul
 	if e != nil {
 		return platform.Result{}, e
 	}
+	persisted := map[string]bool{}
+	if s.Pool != nil {
+		if ids, err := s.Pool.Query(ctx, `SELECT session_id::text FROM session_drafts WHERE owner_id=$1 AND expires_at>now()`, r.Owner()); err == nil {
+			for ids.Next() {
+				var id string
+				if ids.Scan(&id) == nil {
+					persisted[id] = true
+				}
+			}
+			ids.Close()
+		}
+	}
 	s.mu.Lock()
+	s.init()
 	out := make([]map[string]any, 0)
 	for _, v := range rows {
-		if _, ok := s.drafts[v["id"].(string)]; ok {
+		if _, ok := s.drafts[v["id"].(string)]; ok || persisted[v["id"].(string)] {
 			out = append(out, v)
 		}
 	}
@@ -210,9 +248,7 @@ func (s *Service) getDraft(ctx context.Context, r *platform.Request) (platform.R
 	if !exists {
 		return platform.Result{}, platform.NotFound()
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	d, ok := s.drafts[r.ID()]
+	d, ok := s.loadDraft(ctx, s.poolQ(), r.ID())
 	if !ok || d.Owner != r.Owner() || time.Now().After(d.Draft.ExpiresAt) {
 		return platform.Result{}, platform.Fail(410, "draft_expired", "This unsaved draft is no longer available.")
 	}
@@ -226,7 +262,9 @@ func (s *Service) discard(ctx context.Context, r *platform.Request) (platform.Re
 	if tag.RowsAffected() == 0 {
 		return platform.Result{}, platform.NotFound()
 	}
-	r.AfterCommit = append(r.AfterCommit, func() { s.mu.Lock(); delete(s.drafts, r.ID()); s.mu.Unlock() })
+	if e = s.forgetDraft(ctx, r.Tx, r.ID()); e != nil {
+		return platform.Result{}, e
+	}
 	return platform.NoContent(), nil
 }
 func (s *Service) save(ctx context.Context, r *platform.Request) (platform.Result, error) {
@@ -248,9 +286,7 @@ func (s *Service) save(ctx context.Context, r *platform.Request) (platform.Resul
 	if current != generation || !consent {
 		return platform.Result{}, platform.Fail(403, "policy_blocked", "The session permission has changed.")
 	}
-	s.mu.Lock()
-	entry, ok := s.drafts[r.ID()]
-	s.mu.Unlock()
+	entry, ok := s.loadDraft(ctx, r.Tx, r.ID())
 	if !ok || entry.Owner != r.Owner() || time.Now().After(entry.Draft.ExpiresAt) {
 		return platform.Result{}, platform.Fail(410, "draft_expired", "This unsaved draft is no longer available.")
 	}
@@ -310,7 +346,9 @@ func (s *Service) save(ctx context.Context, r *platform.Request) (platform.Resul
 	if _, e = r.Tx.Exec(ctx, `UPDATE conversation_sessions SET state=$3 WHERE id=$1 AND owner_id=$2`, r.ID(), r.Owner(), next); e != nil {
 		return platform.Result{}, e
 	}
-	r.AfterCommit = append(r.AfterCommit, func() { s.mu.Lock(); delete(s.drafts, r.ID()); s.mu.Unlock() })
+	if e = s.forgetDraft(ctx, r.Tx, r.ID()); e != nil {
+		return platform.Result{}, e
+	}
 	return platform.OK(result), nil
 }
 

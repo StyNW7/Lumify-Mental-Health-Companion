@@ -38,8 +38,8 @@ func TestPostgresMigrationsAndInvariants(t *testing.T) {
 		WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`).Scan(&tableCount); err != nil {
 		t.Fatalf("count tables: %v", err)
 	}
-	if tableCount != 28 { // 27 domain tables plus schema_migrations.
-		t.Fatalf("got %d public tables, want 28", tableCount)
+	if tableCount != 31 { // 30 domain tables plus schema_migrations.
+		t.Fatalf("got %d public tables, want 31", tableCount)
 	}
 
 	var nullable string
@@ -57,8 +57,8 @@ func TestPostgresMigrationsAndInvariants(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&migrationCount); err != nil {
 		t.Fatalf("count applied migrations: %v", err)
 	}
-	if migrationCount != 6 {
-		t.Fatalf("got %d applied migrations, want 6", migrationCount)
+	if migrationCount != 7 {
+		t.Fatalf("got %d applied migrations, want 7", migrationCount)
 	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("second Migrate returned error: %v", err)

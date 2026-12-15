@@ -22,7 +22,9 @@ CONTENT_PACK_PATH=
 
 The empty values are placeholders. Do not commit credentials or put them in Vite variables. On activation, update `POLICY_VERSION` and `POLICY_PUBLISHED_AT` so users consent to the actual providers. `/v1/policy` identifies the selected providers and models.
 
-For the Vercel frontend, set `VITE_VOICE_ORIGIN` to the public HTTPS API origin before building. HTTP API calls still use same-origin Vercel rewrites. Voice connects directly to that API origin over WSS and sends its short-lived, single-use ticket in the first message. The permanent provider keys remain on the server. The API must allow the frontend origin. A temporary Cloudflare hostname is suitable only for the current pilot and can change on restart.
+**Current deployment (Vercel, serverless):** Talk to Lumify uses request/response turns (`/v1/conversations`). The browser handles speech recognition and synthesis; the server needs only the text model (Groq by default) and the embedded reviewed pack (`backend/content`). The streaming WebSocket path below applies only to a self-hosted long-running server with `SPEECH_IN_BROWSER=false`.
+
+Historical (self-hosted streaming voice): for a Vercel frontend with a separate API, set `VITE_VOICE_ORIGIN` to the public HTTPS API origin before building. HTTP API calls still use same-origin Vercel rewrites. Voice connects directly to that API origin over WSS and sends its short-lived, single-use ticket in the first message. The permanent provider keys remain on the server. The API must allow the frontend origin. A temporary Cloudflare hostname is suitable only for the current pilot and can change on restart.
 
 ## Language and voice choices
 
@@ -32,7 +34,7 @@ The existing `marin` and `cedar` preference IDs remain compatible with the datab
 
 ## Fallback configuration
 
-On September 13, the project owner explicitly removed the independent-review requirement and requested voice activation. `../../deploy/content/voice-fallback.en-US.json` is the owner-authorized pilot pack. Its `Approved` flag records permission to use those fallback responses, not a claim of clinical or independent review. `ReviewExpires` is the configuration refresh deadline. The earlier draft is retained as history. Startup still validates content, locale and expiry, and model replies still pass the existing response checks before speech.
+On September 13, the project owner explicitly removed the independent-review requirement and requested voice activation. `../../backend/content/voice-fallback.en-US.json` is the owner-authorized pilot pack. Its `Approved` flag records permission to use those fallback responses, not a claim of clinical or independent review. `ReviewExpires` is the configuration refresh deadline. The earlier draft is retained as history. Startup still validates content, locale and expiry, and model replies still pass the existing response checks before speech.
 
 Set `VOICE_ENABLED=true` with the owner-authorized pack and selected provider credentials. Keep the current provider consent requirement. Test the enabled speech flow with synthetic audio and report actual browser microphone/playback coverage separately.
 

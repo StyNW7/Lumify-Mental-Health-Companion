@@ -74,14 +74,22 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg platform.Config) (*App, er
 	if pool == nil {
 		return nil, errors.New("app: nil database pool")
 	}
-	lease, err := acquireSingleton(ctx, pool, cfg.SingletonTakeover)
-	if err != nil {
-		return nil, err
+	// Serverless instances run side by side and hold no in-process sessions,
+	// so there is no singleton lease and no restart recovery to perform.
+	var lease *singletonLock
+	if !cfg.Serverless {
+		var err error
+		lease, err = acquireSingleton(ctx, pool, cfg.SingletonTakeover)
+		if err != nil {
+			return nil, err
+		}
 	}
 	release := func() { _ = releaseSingleton(context.Background(), lease) }
-	if err := recoverRestartMetadata(ctx, pool); err != nil {
-		release()
-		return nil, err
+	if !cfg.Serverless {
+		if err := recoverRestartMetadata(ctx, pool); err != nil {
+			release()
+			return nil, err
+		}
 	}
 
 	guards := &platform.Guards{}
@@ -91,29 +99,34 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg platform.Config) (*App, er
 	authService := auth.NewService(pool, cfg, voiceService.CancelOwner)
 	authService.CancelActiveOwner = voiceService.CancelActiveOwner
 	wellbeingService := &wellbeing.Service{Pool: pool, Config: cfg, CancelOwner: voiceService.CancelActiveOwner}
-	objectDirectory := cfg.ObjectDirectory
-	if objectDirectory == "" {
-		objectDirectory = "./private-data"
-	}
-	if err := os.MkdirAll(objectDirectory, 0o700); err != nil {
-		release()
-		return nil, fmt.Errorf("app: create private object directory: %w", err)
-	}
-	if err := os.Chmod(objectDirectory, 0o700); err != nil {
-		release()
-		return nil, fmt.Errorf("app: protect private object directory: %w", err)
+	var objects jobs.Objects = jobs.PostgresObjects{Pool: pool}
+	if !cfg.Serverless {
+		objectDirectory := cfg.ObjectDirectory
+		if objectDirectory == "" {
+			objectDirectory = "./private-data"
+		}
+		if err := os.MkdirAll(objectDirectory, 0o700); err != nil {
+			release()
+			return nil, fmt.Errorf("app: create private object directory: %w", err)
+		}
+		if err := os.Chmod(objectDirectory, 0o700); err != nil {
+			release()
+			return nil, fmt.Errorf("app: protect private object directory: %w", err)
+		}
+		objects = jobs.FilesystemObjects{Directory: objectDirectory}
 	}
 	jobService := &jobs.Service{
 		Pool:                     pool,
 		Config:                   cfg,
 		Guards:                   guards,
-		Objects:                  jobs.FilesystemObjects{Directory: objectDirectory},
+		Objects:                  objects,
 		CancelOwner:              voiceService.CancelOwner,
 		ExpireDrafts:             voiceService.Expire,
 		ProviderDeletionRequired: cfg.ProviderDeletionRequired,
 	}
 
 	var sender push.Sender
+	var err error
 	if cfg.AlertsEnabled {
 		sender, err = push.NewFCM(ctx, cfg.FCMProject)
 		if err != nil {
@@ -190,11 +203,19 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg platform.Config) (*App, er
 		return nil, fmt.Errorf("app: initialise voice engine: %w", err)
 	}
 	if cfg.VoiceEnabled {
-		if !pipeline.Enabled() || !stt.Enabled() || !tts.Enabled() {
+		if !pipeline.Enabled() {
 			release()
-			return nil, errors.New("app: voice is enabled but the speech and safety pipeline is disabled")
+			return nil, errors.New("app: voice is enabled but the text model is not configured")
 		}
-		voiceService.Voice = voiceEngine.Serve
+		// Request/response conversations need only the text model.
+		voiceService.Chat = &conversation.Chat{Service: voiceService, AI: pipeline}
+		if !cfg.BrowserSpeech {
+			if !stt.Enabled() || !tts.Enabled() {
+				release()
+				return nil, errors.New("app: voice is enabled but the speech and safety pipeline is disabled")
+			}
+			voiceService.Voice = voiceEngine.Serve
+		}
 	}
 
 	logger := slog.Default()

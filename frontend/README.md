@@ -40,20 +40,11 @@ See [INTEGRATION.md](INTEGRATION.md) for configuration, API coverage, tests, and
 
 ## Deploying to Vercel
 
-The current file only deploys the static frontend. It does not connect the API. Configure same-origin API routing before the SPA fallback, including a WebSocket-capable route for voice. See INTEGRATION.md.
-
-This is a monorepo, so the Vercel project must point at this directory.
-
-**Project settings → General → Root Directory: `frontend`**
-
-The static site configuration is handled by [`vercel.json`](vercel.json), which overrides whatever is set
-in the dashboard:
-
-| Setting | Value |
-| - | - |
-| Framework | Vite |
-| Build command | `npm run build` |
-| Output directory | `dist` |
+The frontend and the Go API deploy together as **one Vercel project** from the repository
+root. Leave **Root Directory** empty. The root [`vercel.json`](../vercel.json) builds this
+directory (`npm run build --prefix frontend`, output `frontend/dist`), serves the API from
+`api/index.go`, and routes `/v1/*` and `/health/*` to it before the SPA fallback, so the
+browser only ever talks to one origin. Full steps: [DEPLOYMENT.md](../DEPLOYMENT.md).
 
 ### Why deep links used to 404
 
@@ -63,11 +54,11 @@ directory falls back to its `index.html`. Refreshing on `/support` asked the CDN
 at that path, which does not exist, so Vercel returned its own 404 before any JavaScript
 ran.
 
-The `rewrites` rule in `vercel.json` serves `index.html` for any path that is not a real
+The last `rewrites` rule in the root `vercel.json` serves `index.html` for any path that is not a real
 file, letting the router take over on the client:
 
 ```json
-{ "source": "/((?!assets/).*)", "destination": "/index.html" }
+{ "source": "/((?!api/|v1/|health/|assets/).*)", "destination": "/index.html" }
 ```
 
 Static files still win, because Vercel checks the filesystem before applying rewrites.

@@ -37,6 +37,20 @@ func LoadConfig() (Config, error) {
 	}
 	c := Config{KokoroURL: os.Getenv("KOKORO_TTS_URL"), ElevenLabsKey: os.Getenv("ELEVENLABS_API_KEY"), ElevenLabsVoiceID: os.Getenv("ELEVENLABS_VOICE_ID"), TTSFallbackProvider: os.Getenv("TTS_FALLBACK_PROVIDER"), AzureSpeechKey: os.Getenv("AZURE_SPEECH_KEY"), AzureSpeechRegion: os.Getenv("AZURE_SPEECH_REGION"), STTProvider: env("STT_PROVIDER", "deepgram"), TextProvider: env("TEXT_PROVIDER", "openai"), TTSProvider: env("TTS_PROVIDER", "openai"), AssemblyAIKey: os.Getenv("ASSEMBLYAI_API_KEY"), GeminiKey: os.Getenv("GEMINI_API_KEY"), OpenRouterKey: os.Getenv("OPENROUTER_API_KEY"), GroqKey: os.Getenv("GROQ_API_KEY"), Env: env("APP_ENV", "development"), Addr: listenAddr(), PublicURL: env("PUBLIC_BASE_URL", "http://localhost:8080"), DatabaseURL: os.Getenv("DATABASE_URL"), PolicyVersion: env("POLICY_VERSION", "pilot-v1"), PolicyPublishedAt: policyPublishedAt, KeyVersion: env("DATA_KEY_VERSION", "1"), Origins: strings.Split(env("ALLOWED_WEB_ORIGINS", "http://localhost:5173"), ","), OIDCIssuer: os.Getenv("OIDC_ISSUER"), OIDCClientID: os.Getenv("OIDC_CLIENT_ID"), OIDCClientSecret: os.Getenv("OIDC_CLIENT_SECRET"), OIDCRedirectURI: os.Getenv("OIDC_REDIRECT_URI"), MobileReturnURI: os.Getenv("MOBILE_RETURN_URI"), VoiceEnabled: voiceEnabled, AlertsEnabled: alertsEnabled, DeepgramKey: os.Getenv("DEEPGRAM_API_KEY"), OpenAIKey: os.Getenv("OPENAI_API_KEY"), STTModel: os.Getenv("STT_MODEL"), STTLanguage: os.Getenv("STT_LANGUAGE"), TextModel: os.Getenv("TEXT_MODEL"), TTSModel: os.Getenv("TTS_MODEL"), FCMProject: os.Getenv("FCM_PROJECT_ID"), ContentPackPath: os.Getenv("CONTENT_PACK_PATH"), ObjectDirectory: env("OBJECT_DIRECTORY", "./private-data"), MaxSessions: 10, ProviderDeletionRequired: providerDeletionRequired}
 	c.SingletonTakeover = singletonTakeover
+	serverless, err := boolEnv("LUMIFY_SERVERLESS", os.Getenv("VERCEL") == "1")
+	if err != nil {
+		return Config{}, err
+	}
+	c.Serverless = serverless
+	browserSpeech, err := boolEnv("SPEECH_IN_BROWSER", serverless)
+	if err != nil {
+		return Config{}, err
+	}
+	c.BrowserSpeech = browserSpeech
+	if c.BrowserSpeech {
+		// The browser speaks replies; no server speech provider is used.
+		c.TTSProvider = "browser"
+	}
 	c = c.WithVoiceDefaults()
 	for _, v := range []struct {
 		name string

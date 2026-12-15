@@ -218,7 +218,7 @@ vercel deploy --prod --yes --scope xavrirs
 
 The local `.vercel` directory links the existing project. No GitHub push is needed for this CLI command; that is why deployed code currently differs from GitHub. Do not create another project by mistake.
 
-For a future stable API origin, `deploy/vercel/configure.mjs` updates the rewrites from `LUMIFY_API_ORIGIN`. It rejects temporary Cloudflare hosts. The current temporary rewrite was configured separately for the interim pilot.
+Superseded (December 2026): the frontend and the Go API now deploy together as one Vercel project (root `vercel.json`, `api/index.go`); see DEPLOYMENT.md. No separate API origin or rewrite helper is needed.
 
 ## 8. Validation evidence and limits
 

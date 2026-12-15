@@ -396,14 +396,12 @@ func (v *VoiceEngine) Serve(ctx context.Context, r *platform.Request) (platform.
 		if e != nil || tag.RowsAffected() != 1 {
 			return false
 		}
-		s.mu.Lock()
-		for _, event := range s.events {
-			if event.SessionID == id {
-				d.SupportStatus = "offered"
-			}
+		if s.sessionHadSafetyOffer(ctx, s.poolQ(), id) {
+			d.SupportStatus = "offered"
 		}
-		s.drafts[id] = storedDraft{owner, generation, d}
-		s.mu.Unlock()
+		if s.storeDraft(ctx, s.poolQ(), storedDraft{owner, generation, d}) != nil {
+			return false
+		}
 		_ = writer.event(ctx, "session.summary_ready", map[string]any{"session_id": id, "expires_at": d.ExpiresAt})
 		return true
 	}
@@ -692,9 +690,7 @@ func (v *VoiceEngine) Serve(ctx context.Context, r *platform.Request) (platform.
 					if finalAnswer.Assessment.Signal == safety.SignalSerious {
 						event.ReasonCode = "serious_signal"
 					}
-					s.mu.Lock()
-					s.events[event.ID] = event
-					s.mu.Unlock()
+					s.rememberEvent(ctx, event)
 					_ = writer.event(ctx, "safety.offer", map[string]any{"session_id": id, "safety_event_id": event.ID})
 				}
 				stopTurn()
@@ -733,9 +729,7 @@ func (v *VoiceEngine) Serve(ctx context.Context, r *platform.Request) (platform.
 						if answer.Assessment.Signal == safety.SignalSerious {
 							event.ReasonCode = "serious_signal"
 						}
-						s.mu.Lock()
-						s.events[event.ID] = event
-						s.mu.Unlock()
+						s.rememberEvent(localCtx, event)
 						_ = writer.event(localCtx, "safety.offer", map[string]any{"session_id": id, "safety_event_id": event.ID})
 					} else if answer.Route != safety.RouteNormal {
 						mode = "support"

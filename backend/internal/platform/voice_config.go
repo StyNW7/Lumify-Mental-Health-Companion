@@ -145,6 +145,10 @@ func (c Config) ValidateVoice() error {
 	if c.STTProvider == "assemblyai" && (c.STTLanguage != "en" || c.STTModel != "universal-3-5-pro") {
 		return fmt.Errorf("AssemblyAI integration requires STT_LANGUAGE=en and STT_MODEL=universal-3-5-pro")
 	}
+	if c.BrowserSpeech {
+		// Speech runs in the browser; only the text model and reviewed pack matter.
+		sttKey, ttsKey = "browser", "browser"
+	}
 	if c.VoiceEnabled && (strings.TrimSpace(sttKey) == "" || strings.TrimSpace(textKey) == "" || strings.TrimSpace(ttsKey) == "" || strings.TrimSpace(c.ContentPackPath) == "") {
 		return fmt.Errorf("voice requires selected provider credentials and a reviewed content pack")
 	}

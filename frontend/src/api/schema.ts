@@ -28,6 +28,20 @@ export type RenameDevice = { name: string; version: number }
 
 export type VoiceTicketRequest = { device_id?: string; mode: "private" | "personal" }
 
+export type ConversationMessage = { role: "user" | "assistant"; text: string }
+
+export type ConversationStartRequest = { mode: "private" | "personal" }
+
+export type ConversationStarted = { session_id: string; expires_at: string }
+
+export type ConversationTurnRequest = { text: string; recent: (ConversationMessage)[] }
+
+export type ConversationTurn = { session_id: string; transcript: string; reply: string; mode: "normal" | "support" | "safety"; safety_event_id: string | null; activity_id: string | null }
+
+export type ConversationEndRequest = { recent: (ConversationMessage)[] }
+
+export type ConversationEnded = { session_id: string; draft_ready: boolean; expires_at: string | null }
+
 export type VoiceTicket = { ticket: string; expires_at: string; websocket_path: "/v1/voice" }
 
 export type Session = { id: string; device_id: string | null; started_at: string; ended_at: string | null; state: "active" | "review" | "saved" | "discarded" | "expired" | "interrupted"; draft_expires_at: string | null }

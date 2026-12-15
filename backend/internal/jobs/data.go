@@ -496,7 +496,7 @@ func (s *Service) Retention(ctx context.Context) {
 		return
 	}
 	defer tx.Rollback(context.Background())
-	queries := []string{`DELETE FROM idempotency_records WHERE expires_at<=now()`, `DELETE FROM auth_flows WHERE expires_at<now()`, `DELETE FROM mobile_login_codes WHERE expires_at<now()`, `DELETE FROM auth_sessions WHERE refresh_expires_at<now()`, `DELETE FROM audit_events WHERE created_at<now()-interval '90 days'`, `DELETE FROM deletion_ledger WHERE expires_at<now()`, `DELETE FROM data_jobs WHERE kind='delete_account' AND expires_at<now()`, `DELETE FROM support_requests WHERE created_at<now()-interval '30 days'`, `DELETE FROM safety_events WHERE expires_at<now() AND NOT EXISTS(SELECT 1 FROM support_requests q WHERE q.safety_event_id=safety_events.id)`}
+	queries := []string{`DELETE FROM idempotency_records WHERE expires_at<=now()`, `DELETE FROM auth_flows WHERE expires_at<now()`, `DELETE FROM mobile_login_codes WHERE expires_at<now()`, `DELETE FROM auth_sessions WHERE refresh_expires_at<now()`, `DELETE FROM audit_events WHERE created_at<now()-interval '90 days'`, `DELETE FROM deletion_ledger WHERE expires_at<now()`, `DELETE FROM data_jobs WHERE kind='delete_account' AND expires_at<now()`, `DELETE FROM support_requests WHERE created_at<now()-interval '30 days'`, `DELETE FROM safety_events WHERE expires_at<now() AND NOT EXISTS(SELECT 1 FROM support_requests q WHERE q.safety_event_id=safety_events.id)`, `DELETE FROM session_drafts WHERE expires_at<now()`, `DELETE FROM pending_safety_events WHERE expires_at<now()`}
 	for _, q := range queries {
 		if _, e = tx.Exec(ctx, q); e != nil {
 			return

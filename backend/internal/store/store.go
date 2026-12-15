@@ -23,6 +23,13 @@ const (
 // connection to pass a health check. The caller owns the returned pool and
 // must call Close when the service stops.
 func Open(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
+	return OpenWithLimits(ctx, databaseURL, defaultMaxConnections, defaultMinConnections)
+}
+
+// OpenWithLimits is Open with explicit pool bounds. Serverless instances use a
+// small pool with no idle minimum so many short-lived instances stay within
+// the database's connection budget.
+func OpenWithLimits(ctx context.Context, databaseURL string, maxConns, minConns int32) (*pgxpool.Pool, error) {
 	if ctx == nil {
 		return nil, errors.New("store: nil context")
 	}
@@ -37,9 +44,9 @@ func Open(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 
 	// These values are the pilot defaults from Operations-Spec.md. Keep the
 	// pool conservative until service load measurements justify a change.
-	config.MaxConns = defaultMaxConnections
-	config.MinConns = defaultMinConnections
-	config.MinIdleConns = defaultMinConnections
+	config.MaxConns = maxConns
+	config.MinConns = minConns
+	config.MinIdleConns = minConns
 	config.MaxConnLifetime = defaultConnLifetime
 	if config.ConnConfig.RuntimeParams == nil {
 		config.ConnConfig.RuntimeParams = make(map[string]string)

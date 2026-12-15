@@ -29,7 +29,7 @@ func TestRestorePathUndoesTheVercelRewrite(t *testing.T) {
 }
 
 func TestHostDefaultsComeFromVercel(t *testing.T) {
-	for _, k := range []string{"PUBLIC_BASE_URL", "ALLOWED_WEB_ORIGINS", "OIDC_REDIRECT_URI", "DATABASE_URL", "CONTENT_PACK_PATH", "APP_ENV"} {
+	for _, k := range []string{"PUBLIC_BASE_URL", "ALLOWED_WEB_ORIGINS", "DATABASE_URL", "CONTENT_PACK_PATH", "APP_ENV"} {
 		t.Setenv(k, "")
 	}
 	t.Setenv("VERCEL_PROJECT_PRODUCTION_URL", "lumify-demo.vercel.app")
@@ -39,7 +39,6 @@ func TestHostDefaultsComeFromVercel(t *testing.T) {
 	want := map[string]string{
 		"PUBLIC_BASE_URL":     "https://lumify-demo.vercel.app",
 		"ALLOWED_WEB_ORIGINS": "https://lumify-demo.vercel.app",
-		"OIDC_REDIRECT_URI":   "https://lumify-demo.vercel.app/v1/auth/callback",
 		"DATABASE_URL":        "postgresql://direct",
 		"APP_ENV":             "production",
 	}

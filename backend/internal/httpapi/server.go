@@ -98,6 +98,24 @@ func (s *Server) Handler() (http.Handler, error) {
 		mux.ServeHTTP(w, r)
 	}), nil
 }
+// clientIP identifies the caller for rate limits. Behind Vercel's proxy the
+// connection address is the proxy, so the platform-set headers are used.
+func (s *Server) clientIP(r *http.Request) string {
+	if s.Config.Serverless {
+		if v := strings.TrimSpace(r.Header.Get("X-Real-IP")); v != "" {
+			return v
+		}
+		if v := r.Header.Get("X-Forwarded-For"); v != "" {
+			return strings.TrimSpace(strings.Split(v, ",")[0])
+		}
+	}
+	ip, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return ip
+}
+
 func (s *Server) allowed(origin string) bool {
 	for _, v := range s.Config.Origins {
 		if origin == v {
@@ -187,7 +205,7 @@ func (s *Server) serve(o operation, w http.ResponseWriter, r *http.Request) {
 			s.failure(w, requestID, platform.Fail(429, "rate_limited", "Too many requests."))
 			return
 		}
-		if (o.ID == "createDeviceClaim" && !s.allow("claim:"+req.Owner()+":"+req.String("device_id"), 5)) || ((o.ID == "createInvite" || o.ID == "acceptInvite") && !s.allow("invite:"+req.Owner(), 5)) {
+		if (o.ID == "createDeviceClaim" && !s.allow("claim:"+req.Owner()+":"+req.String("device_id"), 5)) || ((o.ID == "createInvite" || o.ID == "acceptInvite") && !s.allow("invite:"+req.Owner(), 5)) || ((o.ID == "reauthenticate" || o.ID == "changePassword") && !s.allow("password:"+req.Owner(), 6)) {
 			s.failure(w, requestID, platform.Fail(429, "rate_limited", "Too many attempts."))
 			return
 		}
@@ -203,10 +221,10 @@ func (s *Server) serve(o operation, w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-	} else if o.ID == "startLogin" || o.ID == "exchangeMobileCode" || o.ID == "refreshMobileTokens" || o.ID == "upgradeVoiceSocket" {
-		ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-		if !s.allow("auth:"+ip, 10) {
-			s.failure(w, requestID, platform.Fail(429, "rate_limited", "Too many login attempts."))
+	} else if o.ID == "signUp" || o.ID == "logIn" || o.ID == "upgradeVoiceSocket" {
+		ip := s.clientIP(r)
+		if !s.allow("auth:"+ip, 20) {
+			s.failure(w, requestID, platform.Fail(429, "rate_limited", "Too many attempts. Please wait a minute and try again."))
 			return
 		}
 	}

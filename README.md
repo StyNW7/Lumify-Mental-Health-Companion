@@ -1,8 +1,12 @@
 # Lumify
 
-**Detect. Support. Grow.** Lumify is a mental health companion for early support: a web app
-(Lumify App) and a huggable AIoT plush (Lumify Companion). It helps people notice how they
-feel, find support in the moment, and grow stronger over time, without judgment.
+**Detect. Support. Grow.** Lumify is a digital wellbeing and mental health companion for early
+support: a web app (Lumify App) and a huggable AIoT plush (Lumify Companion). It helps people
+manage stress, screen habits and mood in a digital-first life: notice how they feel, find
+support in the moment, and grow stronger over time, without judgment.
+
+Built for **Techcomfest 2027 Web App · Sub-theme 3: Smart Lifestyle & Digital Wellbeing**,
+aligned with **SDG 3 (target 3.4: promote mental health and well-being)**.
 
 > Lumify is not a medical device, therapist or crisis service. It does not diagnose or
 > treat. In an emergency in Indonesia, call **112** or **SEJIWA 119 ext. 8**.
@@ -11,14 +15,16 @@ feel, find support in the moment, and grow stronger over time, without judgment.
 
 | Detect | Support | Grow |
 | --- | --- | --- |
-| Mood check-in | Talk to Lumify (voice or text, AI) | Mood patterns & trends |
-| Private journal | Daily motivation | Circle of Trust |
-| Session reflections | Grounding & breathing toolkit | Professional support directory |
-| | SOS panic protocol | Community & MoodMap (coming soon) |
+| Mood check-in | Talk to Lumify (voice or text, AI, ID/EN) | Weekly insights & next steps |
+| WHO-5 wellbeing check | Focus & mindful breaks (Pomodoro + breathing) | Mood patterns & trends |
+| Digital balance check | Digital sunset (wind-down) | Daily digital micro-challenges |
+| Private journal | Grounding & breathing toolkit | Circle of Trust |
+| Session reflections | Daily motivation, SOS panic protocol | Professional support directory |
 
 Also: a guardian view (consent-based wellbeing pulse and safety alerts), privacy controls
 (export, delete), accessibility settings (larger text, high contrast, reduced motion), and
-device pairing for the Lumify Companion.
+device pairing for the Lumify Companion. The whole interface switches between **Bahasa
+Indonesia and English**, and between a **light and a dark theme**.
 
 ## Tech stack
 
@@ -27,7 +33,7 @@ device pairing for the Lumify Companion.
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS |
 | Backend | Go 1.27 (`net/http`), one stateless server |
 | Database | PostgreSQL (Neon) — migrations run automatically |
-| Login | OpenID Connect (Auth0) |
+| Login | Built in: email + password (argon2id), cookie sessions + CSRF, reset by email (SMTP) |
 | AI | Groq (text model) behind a safety pipeline; speech runs in the browser |
 | Hosting | One Vercel project with two services: `frontend` and `backend` |
 
@@ -54,15 +60,14 @@ Requirements: Node.js 22.12+, Go 1.27.1, and a PostgreSQL database (a free Neon 
 
 ```bash
 # 1. Put your database URL in .env (DATABASE_URL=...). Keys are already generated.
-# 2. Test login provider (no real accounts)
-cd frontend && LUMIFY_TEST_OIDC=true node tests/oidc-provider.mjs
-# 3. API (reads ../.env automatically) — new terminal
+# 2. API (reads ../.env automatically)
 cd backend && go run ./cmd/vercel
-# 4. Web app — new terminal
+# 3. Web app — new terminal
 cd frontend && npm ci && npm run dev
 ```
 
-Open <http://localhost:5174>, choose **Log In**, then **Sign in as test user**.
+Open <http://localhost:5174> and choose **Get started** to create an account. Without SMTP,
+password reset links are printed in the API terminal.
 To try Talk to Lumify locally, add `GROQ_API_KEY` and set `VOICE_ENABLED=true` in `.env`.
 
 ## Tests

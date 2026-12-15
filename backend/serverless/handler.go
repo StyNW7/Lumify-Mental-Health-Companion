@@ -21,6 +21,7 @@ import (
 
 	"github.com/StyNW7/Lumify/backend/content"
 	"github.com/StyNW7/Lumify/backend/internal/app"
+	"github.com/StyNW7/Lumify/backend/internal/demo"
 	"github.com/StyNW7/Lumify/backend/internal/platform"
 	"github.com/StyNW7/Lumify/backend/internal/store"
 )
@@ -101,6 +102,12 @@ func get(ctx context.Context) (*app.App, error) {
 		pool.Close()
 		return nil, err
 	}
+	// Shared demo accounts for judges and visitors (DEMO_ACCOUNTS=false turns them off).
+	if demo.Enabled() {
+		if err := demo.Ensure(ctx, pool, cfg, 0); err != nil {
+			log.Printf("lumify: demo accounts unavailable: %v", err)
+		}
+	}
 	instance = a
 	return a, nil
 }
@@ -123,9 +130,6 @@ func applyHostDefaults() {
 		origin := "https://" + strings.TrimSuffix(host, "/")
 		setDefault("PUBLIC_BASE_URL", origin)
 		setDefault("ALLOWED_WEB_ORIGINS", origin)
-	}
-	if base := os.Getenv("PUBLIC_BASE_URL"); base != "" {
-		setDefault("OIDC_REDIRECT_URI", strings.TrimSuffix(base, "/")+"/v1/auth/callback")
 	}
 	setDefault("CONTENT_PACK_PATH", contentPack())
 	setDefault("TEXT_PROVIDER", "groq")
@@ -187,6 +191,12 @@ func cron(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 50*time.Second)
 	defer cancel()
 	a.Jobs.Retention(ctx)
+	if demo.Enabled() {
+		// Daily refresh keeps the demo month current and undoes visitor changes.
+		if err := demo.Ensure(ctx, a.Pool, a.Config, 20*time.Hour); err != nil {
+			log.Printf("lumify: demo refresh failed: %v", err)
+		}
+	}
 	for i := 0; i < 10 && ctx.Err() == nil; i++ {
 		a.Jobs.Tick(ctx)
 	}

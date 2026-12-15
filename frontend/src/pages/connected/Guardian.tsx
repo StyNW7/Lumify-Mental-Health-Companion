@@ -7,21 +7,26 @@ import type { Subject, Pulse, Trends, ConnectionStatus } from '../../api/schema'
 import { Screen, Panel, Field, RemoteState } from './shared'
 import { inputClass, useRemote, words } from './state'
 import { LinksPanel } from './Connections'
+import { useLang } from '../../i18n'
 
 export function GuardianPage() {
   const subjects = useRemote<Subject[]>('/v1/guardian/subjects', true)
   const [id, setId] = useState('')
   const selected =
     subjects.value?.find((s) => s.id === id) ?? subjects.value?.[0]
+  const { t } = useLang()
   return (
     <Screen
-      title="Supporting someone"
-      description="You see only the information this person has given you permission to view."
+      title={t('Supporting someone', 'Mendampingi seseorang')}
+      description={t(
+        'You see only the information this person has given you permission to view.',
+        'Kamu hanya melihat informasi yang diizinkan oleh orang ini.',
+      )}
     >
       <Panel>
         <RemoteState remote={subjects} empty={!subjects.value?.length} />
         {subjects.value?.length ? (
-          <Field label="Person you support">
+          <Field label={t('Person you support', 'Orang yang kamu dampingi')}>
             <select
               className={inputClass}
               value={selected?.id ?? ''}
@@ -60,102 +65,101 @@ function SubjectView({ subject }: { subject: Subject }) {
       ? `${base}/connection-status`
       : null,
   )
+  const { t } = useLang()
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon={CalendarCheck}
-          label="Shared check-ins"
+          label={t('Shared check-ins', 'Check-in yang dibagikan')}
           value={pulse.value ? String(pulse.value.check_in_count) : '—'}
-          hint="Two completed weeks"
+          hint={t('Two completed weeks', 'Dua minggu terakhir')}
         />
         <StatCard
           icon={TrendingUp}
-          label="Overall trend"
-          value={pulse.value ? words(pulse.value.trend) : 'Not shared'}
-          hint="Only the server's shared summary"
+          label={t('Overall trend', 'Tren keseluruhan')}
+          value={pulse.value ? words(pulse.value.trend) : t('Not shared', 'Tidak dibagikan')}
+          hint={t('A shared summary only', 'Hanya ringkasan yang dibagikan')}
         />
         <StatCard
           icon={ShieldCheck}
-          label="Sharing permissions"
+          label={t('Sharing permissions', 'Izin berbagi')}
           value={String(subject.scopes.length)}
-          hint="Chosen by the person you support"
+          hint={t('Chosen by the person you support', 'Dipilih oleh orang yang kamu dampingi')}
         />
         <StatCard
           icon={Users}
-          label="Shared contacts"
+          label={t('Shared contacts', 'Kontak yang dibagikan')}
           value={
             connection.value ? String(connection.value.contacts.length) : '—'
           }
-          hint="Only contacts you may view"
+          hint={t('Only contacts you may view', 'Hanya kontak yang boleh kamu lihat')}
         />
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[1fr_1.6fr]">
         <Panel>
-          <h2 className="text-xl font-semibold">
-            {subject.display_name}’s wellbeing
+          <h2 className="text-[17px] font-semibold text-brown-dark">
+            {t('Wellbeing of', 'Kesejahteraan')} {subject.display_name}
           </h2>
           {subject.scopes.includes('wellbeing_pulse') ? (
             <>
               <RemoteState remote={pulse} />
               {pulse.value && (
                 <>
-                  <p>
-                    {pulse.value.check_in_count} check-ins ·{' '}
-                    {words(pulse.value.trend)}
+                  <p className="text-sm text-brown-dark">
+                    {pulse.value.check_in_count} {t('check-ins', 'check-in')} · {words(pulse.value.trend)}
                   </p>
-                  <p>
+                  <p className="text-xs text-ink-muted">
                     {pulse.value.period_start} – {pulse.value.period_end}
                   </p>
                 </>
               )}
             </>
           ) : (
-            <p>Wellbeing pulse has not been shared.</p>
+            <p className="text-sm text-ink-secondary">{t('Wellbeing pulse has not been shared.', 'Denyut kesejahteraan belum dibagikan.')}</p>
           )}
         </Panel>
         <Panel>
-          <h2 className="text-xl font-semibold">Shared mood trends</h2>
+          <h2 className="text-[17px] font-semibold text-brown-dark">{t('Shared mood trends', 'Tren mood yang dibagikan')}</h2>
           {subject.scopes.includes('mood_trend') ? (
             <>
               <RemoteState remote={trends} />
               {trends.value && <TrendChart value={trends.value} />}
             </>
           ) : (
-            <p>Mood trends have not been shared.</p>
+            <p className="text-sm text-ink-secondary">{t('Mood trends have not been shared.', 'Tren mood belum dibagikan.')}</p>
           )}
         </Panel>
       </div>
       <PrivacyNote>
-        Private conversations remain private. Only approved summaries are
-        shared.
+        {t('Private conversations remain private. Only approved summaries are shared.', 'Percakapan pribadi tetap pribadi. Hanya ringkasan yang disetujui yang dibagikan.')}
       </PrivacyNote>
       <Panel>
-        <h2 className="text-xl font-semibold">Safety connection</h2>
+        <h2 className="text-[17px] font-semibold text-brown-dark">{t('Safety connection', 'Koneksi keselamatan')}</h2>
         <RemoteState remote={connection} />
         {connection.value ? (
           <>
-            <p>
-              Shared: {connection.value.visible_scopes.map(words).join(', ')}
+            <p className="text-sm text-brown-dark">
+              {t('Shared', 'Dibagikan')}: {connection.value.visible_scopes.map(words).join(', ')}
             </p>
             {connection.value.contacts.map((c, i) => (
-              <p key={i}>
-                {c.display_name} · {c.relationship}
+              <p key={i} className="text-sm text-ink">
+                {c.display_name} · {words(c.relationship)}
               </p>
             ))}
             {connection.value.plan?.steps.map((s, i) => (
-              <p key={i}>
+              <p key={i} className="text-sm text-ink">
                 {i + 1}. {s}
               </p>
             ))}
             {connection.value.referrals.map((r, i) => (
-              <p key={i}>
+              <p key={i} className="text-sm text-ink">
                 {r.resource_name} · {words(r.state)}
               </p>
             ))}
           </>
         ) : (
-          <p>No connection information is available.</p>
+          <p className="text-sm text-ink-secondary">{t('No connection information is available.', 'Belum ada informasi koneksi.')}</p>
         )}
       </Panel>
     </>

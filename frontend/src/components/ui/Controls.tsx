@@ -279,16 +279,17 @@ export function RadialProgress({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#E9C99C" />
+            <stop offset="0%" style={{ stopColor: 'rgb(var(--c-apricot-300))' }} />
             <stop offset="100%" stopColor={tone} />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#EDE6DB" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" style={{ stroke: 'rgb(var(--c-muted-deep))' }} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
+          opacity={pct > 0.002 ? 1 : 0}
           stroke={`url(#${gradientId})`}
           strokeWidth={stroke}
           strokeLinecap="round"

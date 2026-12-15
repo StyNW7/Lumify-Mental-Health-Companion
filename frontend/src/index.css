@@ -5,6 +5,167 @@
 @layer base {
   :root {
     --lumify-text-scale: 1;
+    color-scheme: light;
+    --shadow-card: 0 1px 2px rgba(82, 58, 40, 0.04), 0 2px 8px rgba(82, 58, 40, 0.035);
+    --shadow-soft: 0 2px 4px rgba(82, 58, 40, 0.03), 0 8px 24px rgba(82, 58, 40, 0.06);
+    --shadow-lift: 0 4px 10px rgba(82, 58, 40, 0.05), 0 16px 40px rgba(82, 58, 40, 0.09);
+    --shadow-float: 0 8px 18px rgba(82, 58, 40, 0.06), 0 28px 64px rgba(82, 58, 40, 0.13);
+    --shadow-brown-glow: 0 4px 12px rgba(82, 58, 40, 0.2), 0 12px 32px rgba(82, 58, 40, 0.14);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    --shadow-ring: 0 0 0 1px rgba(231, 222, 210, 0.9);
+  }
+
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.32), 0 2px 10px rgba(0, 0, 0, 0.22);
+    --shadow-soft: 0 2px 6px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.3);
+    --shadow-lift: 0 6px 14px rgba(0, 0, 0, 0.35), 0 20px 44px rgba(0, 0, 0, 0.38);
+    --shadow-float: 0 10px 22px rgba(0, 0, 0, 0.4), 0 32px 70px rgba(0, 0, 0, 0.45);
+    --shadow-brown-glow: 0 4px 14px rgba(240, 225, 204, 0.08), 0 12px 32px rgba(0, 0, 0, 0.4);
+    --shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --shadow-ring: 0 0 0 1px rgba(73, 61, 51, 0.9);
+  }
+
+  /* Colour tokens as RGB channels so Tailwind opacity modifiers work. */
+  :root {
+    --c-background: 250 249 244;
+    --c-surface: 255 255 255;
+    --c-cream: 242 245 226;
+    --c-cream-deep: 233 237 210;
+    --c-cream-tint: 248 250 238;
+    --c-custard: 227 222 164;
+    --c-custard-soft: 239 235 200;
+    --c-custard-deep: 214 207 136;
+    --c-apricot-50: 253 248 241;
+    --c-apricot-100: 249 237 220;
+    --c-apricot-200: 243 227 206;
+    --c-apricot-300: 233 201 156;
+    --c-apricot-400: 222 174 113;
+    --c-apricot-500: 212 149 77;
+    --c-apricot-600: 197 134 63;
+    --c-apricot-700: 184 118 58;
+    --c-apricot-800: 154 97 46;
+    --c-apricot-900: 111 70 32;
+    --c-brown-50: 248 244 239;
+    --c-brown-100: 237 227 216;
+    --c-brown-200: 220 201 182;
+    --c-brown-300: 196 168 143;
+    --c-brown-400: 169 137 112;
+    --c-brown-500: 139 106 72;
+    --c-brown-600: 119 85 51;
+    --c-brown-700: 99 69 41;
+    --c-brown-800: 82 58 40;
+    --c-brown-900: 58 40 25;
+    --c-muted: 245 240 232;
+    --c-muted-deep: 237 230 219;
+    --c-line: 231 222 210;
+    --c-line-soft: 240 233 223;
+    --c-line-strong: 215 201 184;
+    --c-ink: 63 48 38;
+    --c-ink-secondary: 120 104 92;
+    --c-ink-muted: 161 147 137;
+    --c-ink-faint: 191 179 167;
+    --c-sage: 124 144 112;
+    --c-sage-soft: 230 237 225;
+    --c-sage-deep: 93 111 82;
+    --c-amber: 199 154 60;
+    --c-amber-soft: 247 238 216;
+    --c-amber-deep: 138 106 34;
+    --c-terracotta: 181 101 79;
+    --c-terracotta-soft: 245 227 221;
+    --c-terracotta-dark: 142 75 57;
+  }
+
+  /* Dark mode: warm espresso night. Neutrals invert, accents brighten. */
+  [data-theme='dark'] {
+    --c-background: 20 16 13;
+    --c-surface: 29 24 20;
+    --c-cream: 35 29 24;
+    --c-cream-deep: 43 36 30;
+    --c-cream-tint: 26 21 17;
+    --c-custard: 74 67 48;
+    --c-custard-soft: 46 41 29;
+    --c-custard-deep: 94 85 57;
+    --c-apricot-50: 39 29 20;
+    --c-apricot-100: 50 38 26;
+    --c-apricot-200: 67 47 31;
+    --c-apricot-300: 106 74 43;
+    --c-apricot-400: 201 143 80;
+    --c-apricot-500: 221 162 97;
+    --c-apricot-600: 228 174 114;
+    --c-apricot-700: 235 190 136;
+    --c-apricot-800: 240 204 159;
+    --c-apricot-900: 246 222 190;
+    --c-brown-50: 37 29 23;
+    --c-brown-100: 48 38 30;
+    --c-brown-200: 70 56 43;
+    --c-brown-300: 106 84 66;
+    --c-brown-400: 155 128 105;
+    --c-brown-500: 190 161 133;
+    --c-brown-600: 215 189 159;
+    --c-brown-700: 228 205 178;
+    --c-brown-800: 240 225 204;
+    --c-brown-900: 247 238 223;
+    --c-muted: 34 28 23;
+    --c-muted-deep: 42 35 29;
+    --c-line: 52 43 36;
+    --c-line-soft: 42 35 29;
+    --c-line-strong: 73 61 51;
+    --c-ink: 237 228 216;
+    --c-ink-secondary: 192 177 162;
+    --c-ink-muted: 143 129 115;
+    --c-ink-faint: 102 89 78;
+    --c-sage: 151 172 138;
+    --c-sage-soft: 32 42 31;
+    --c-sage-deep: 175 195 162;
+    --c-amber: 216 174 85;
+    --c-amber-soft: 48 39 26;
+    --c-amber-deep: 228 196 126;
+    --c-terracotta: 211 132 109;
+    --c-terracotta-soft: 54 33 27;
+    --c-terracotta-dark: 234 160 138;
+  }
+
+  /* Deep brown panels keep their light-mode colours in both themes. */
+  [data-theme='dark'] .surface-deep,
+  [data-theme='dark'] .mesh-deep {
+    --c-cream: 242 245 226;
+    --c-cream-deep: 233 237 210;
+    --c-cream-tint: 248 250 238;
+    --c-custard: 227 222 164;
+    --c-custard-soft: 239 235 200;
+    --c-custard-deep: 214 207 136;
+    --c-brown-50: 248 244 239;
+    --c-brown-100: 237 227 216;
+    --c-brown-200: 220 201 182;
+    --c-brown-300: 196 168 143;
+    --c-brown-400: 169 137 112;
+    --c-brown-500: 139 106 72;
+    --c-brown-600: 119 85 51;
+    --c-brown-700: 99 69 41;
+    --c-brown-800: 82 58 40;
+    --c-brown-900: 58 40 25;
+  }
+
+  /* App previews inside deep panels use the dark tokens again. */
+  [data-theme='dark'] .mesh-deep .surface-app,
+  [data-theme='dark'] .surface-deep .surface-app {
+    --c-cream: 35 29 24;
+    --c-cream-deep: 43 36 30;
+    --c-cream-tint: 26 21 17;
+    --c-custard: 74 67 48;
+    --c-custard-soft: 46 41 29;
+    --c-custard-deep: 94 85 57;
+    --c-brown-50: 37 29 23;
+    --c-brown-100: 48 38 30;
+    --c-brown-200: 70 56 43;
+    --c-brown-300: 106 84 66;
+    --c-brown-400: 155 128 105;
+    --c-brown-500: 190 161 133;
+    --c-brown-600: 215 189 159;
+    --c-brown-700: 228 205 178;
+    --c-brown-800: 240 225 204;
+    --c-brown-900: 247 238 223;
   }
 
   html {
@@ -47,6 +208,22 @@
     background: #e3dea4;
     color: #3f3026;
   }
+  [data-theme='dark'] ::selection {
+    background: #6a4a2b;
+    color: #f7eedf;
+  }
+
+  /* Theme changes cross-fade instead of flashing. */
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      color 0.35s ease,
+      fill 0.35s ease !important;
+  }
 
   /* Numerals in stats and charts should never shift width while animating. */
   .tabular,
@@ -73,6 +250,23 @@
   [data-contrast='high'] .border-line\/70,
   [data-contrast='high'] .border-line\/80 {
     border-color: #c9b9a6;
+  }
+  [data-theme='dark'][data-contrast='high'] body {
+    color: #fbf5ec;
+  }
+  [data-theme='dark'][data-contrast='high'] .text-ink-muted {
+    color: #b9aa9b;
+  }
+  [data-theme='dark'][data-contrast='high'] .text-ink-secondary {
+    color: #ddd0c2;
+  }
+  [data-theme='dark'][data-contrast='high'] .text-ink-faint {
+    color: #a39486;
+  }
+  [data-theme='dark'][data-contrast='high'] .border-line,
+  [data-theme='dark'][data-contrast='high'] .border-line\/70,
+  [data-theme='dark'][data-contrast='high'] .border-line\/80 {
+    border-color: #6a5a4c;
   }
 }
 
@@ -111,6 +305,14 @@
       radial-gradient(at 8% 92%, rgba(233, 220, 198, 0.6) 0px, transparent 48%);
   }
 
+  [data-theme='dark'] .mesh-warm {
+    background-image:
+      radial-gradient(at 12% 18%, rgba(106, 74, 43, 0.28) 0px, transparent 55%),
+      radial-gradient(at 88% 12%, rgba(94, 85, 57, 0.3) 0px, transparent 50%),
+      radial-gradient(at 72% 88%, rgba(221, 162, 97, 0.12) 0px, transparent 52%),
+      radial-gradient(at 8% 92%, rgba(67, 47, 31, 0.45) 0px, transparent 48%);
+  }
+
   /* Darker counterpart for the olive safety sections. */
   .mesh-deep {
     background-image:
@@ -130,10 +332,18 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
   }
 
+  [data-theme='dark'] .grain::after {
+    mix-blend-mode: soft-light;
+    opacity: 0.6;
+  }
+
   /* Faint dotted field for empty states and quiet panels. */
   .dot-grid {
     background-image: radial-gradient(rgba(169, 137, 112, 0.22) 1px, transparent 1px);
     background-size: 18px 18px;
+  }
+  [data-theme='dark'] .dot-grid {
+    background-image: radial-gradient(rgba(190, 161, 133, 0.14) 1px, transparent 1px);
   }
 
   /* Thin apricot rule used to open dashboard sections. */
@@ -151,7 +361,7 @@
   .divider-fade {
     height: 1px;
     border: 0;
-    background: linear-gradient(90deg, transparent, #e7ded2 18%, #e7ded2 82%, transparent);
+    background: linear-gradient(90deg, transparent, rgb(var(--c-line)) 18%, rgb(var(--c-line)) 82%, transparent);
   }
 
   /* Light sweep across a raised card on hover. */
@@ -168,6 +378,9 @@
     transition: opacity 0.5s ease;
     background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
   }
+  [data-theme='dark'] .sheen::before {
+    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.06) 50%, transparent 70%);
+  }
   .sheen:hover::before {
     opacity: 1;
   }
@@ -179,10 +392,13 @@
     background-clip: text;
     color: transparent;
   }
+  [data-theme='dark'] .text-gradient-warm {
+    background-image: linear-gradient(135deg, #f0cc9f 0%, #dda261 55%, #c98f50 100%);
+  }
 
   /* Loading placeholder that matches the warm palette. */
   .skeleton {
-    background: linear-gradient(90deg, #f0e9df 25%, #f7f2ec 50%, #f0e9df 75%);
+    background: linear-gradient(90deg, rgb(var(--c-line-soft)) 25%, rgb(var(--c-muted)) 50%, rgb(var(--c-line-soft)) 75%);
     background-size: 200% 100%;
     @apply animate-shimmer rounded-xl;
   }
@@ -215,6 +431,13 @@ html.lenis.lenis-smooth {
     transparent 60%
   );
   transition: opacity 0.4s ease;
+}
+[data-theme='dark'] .hero-spotlight::before {
+  background: radial-gradient(
+    520px circle at var(--spot-x, 70%) var(--spot-y, 40%),
+    rgba(221, 162, 97, 0.1),
+    transparent 60%
+  );
 }
 .hero-tilt {
   transform: perspective(1200px) rotateY(calc(var(--tilt-x, 0) * 6deg))
@@ -250,6 +473,14 @@ html.lenis.lenis-smooth {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #c9b9a6;
+  background-clip: content-box;
+}
+[data-theme='dark'] ::-webkit-scrollbar-thumb {
+  background: #3d332b;
+  background-clip: content-box;
+}
+[data-theme='dark'] ::-webkit-scrollbar-thumb:hover {
+  background: #5a4b3e;
   background-clip: content-box;
 }
 

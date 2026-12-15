@@ -10,6 +10,7 @@ import {
   SafetySection,
   SupportSection,
 } from '../../components/landing/Sections'
+import { SolutionMapSection } from '../../components/landing/Mapping'
 
 /**
  * The Lumify story, in the order of the Lumify deck: the problem, the
@@ -22,6 +23,7 @@ export default function Home() {
       <Hero />
       <FeatureRibbon />
       <WhySection />
+      <SolutionMapSection />
       <FrameworkSection />
       <JourneySection />
       <EcosystemSection />

@@ -22,18 +22,21 @@ import { cn } from '../../lib/cn'
 import { Screen, Panel, Field, Feedback, RemoteState } from './shared'
 import { inputClass, useRemote, useAction, date, words, moods } from './state'
 import { SafetyPlanPanel } from './Account'
-import { useAuth } from '../../context/AuthContext'
+import { useLang, currentLang } from '../../i18n'
 
 type Phase = 'idle' | 'starting' | 'ready' | 'listening' | 'thinking' | 'speaking' | 'ending'
 
 function problem(error: unknown) {
+  const id = currentLang() === 'id'
   if (error instanceof ApiError && error.status === 503)
-    return 'Lumify cannot reply right now. Please try again in a moment.'
-  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+    return id
+      ? 'Lumify belum bisa membalas sekarang. Coba lagi sebentar lagi.'
+      : 'Lumify cannot reply right now. Please try again in a moment.'
+  return error instanceof Error ? error.message : id ? 'Terjadi kesalahan. Coba lagi.' : 'Something went wrong. Please try again.'
 }
 
 function needsEnglish(error: unknown) {
-  return error instanceof ApiError && error.status === 403 && /english/i.test(error.message)
+  return error instanceof ApiError && error.status === 403 && /language|english/i.test(error.message)
 }
 
 export function ConversationPage() {
@@ -52,27 +55,14 @@ export function ConversationPage() {
   const thread = useRef<HTMLDivElement>(null)
   const history = useRef<ChatMessage[]>([])
   const micSupported = canListen()
-  const { profile, saveProfile } = useAuth()
+  const { t, setLang } = useLang()
   const [english, setEnglish] = useState(false)
 
-  async function switchToEnglish() {
-    if (!profile) return
-    try {
-      await saveProfile({
-        display_name: profile.display_name,
-        locale: 'en-US',
-        timezone: profile.timezone,
-        roles: profile.roles,
-        age_band: profile.age_band,
-        shared_phone: profile.shared_phone,
-        version: profile.version,
-      })
-      setEnglish(false)
-      setError('')
-      setNotice('Language set to English. You can start talking now.')
-    } catch (err) {
-      setError(problem(err))
-    }
+  function switchToEnglish() {
+    setLang('en')
+    setEnglish(false)
+    setError('')
+    setNotice('Language set to English. You can start talking now.')
   }
 
   useEffect(() => {
@@ -164,8 +154,8 @@ export function ConversationPage() {
       const ended = await endConversation(id, history.current)
       reset(
         ended.draft_ready
-          ? 'Your reflection is ready to review. Nothing is saved until you choose.'
-          : 'Conversation ended. Nothing was saved.',
+          ? t('Your reflection is ready to review. Nothing is saved until you choose.', 'Refleksimu siap ditinjau. Tidak ada yang disimpan sampai kamu memilih.')
+          : t('Conversation ended. Nothing was saved.', 'Percakapan selesai. Tidak ada yang disimpan.'),
       )
       remote.reload()
     } catch (err) {
@@ -188,8 +178,11 @@ export function ConversationPage() {
 
   return (
     <Screen
-      title="Talk to Lumify"
-      description="Speak or type. Lumify replies with care, and nothing is saved until you review it."
+      title={t('Talk to Lumify', 'Ngobrol dengan Lumify')}
+      description={t(
+        'Speak or type, in English or Bahasa Indonesia. Lumify replies with care, and nothing is saved until you review it.',
+        'Bicara atau ketik, dalam Bahasa Indonesia atau Inggris. Lumify membalas dengan peduli, dan tidak ada yang disimpan sampai kamu meninjaunya.',
+      )}
     >
       <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
         <Panel>
@@ -209,33 +202,33 @@ export function ConversationPage() {
             />
             <p role="status" className="text-sm font-medium text-ink-secondary">
               {phase === 'listening'
-                ? 'Listening… speak naturally'
+                ? t('Listening… speak naturally', 'Mendengarkan… bicaralah dengan santai')
                 : phase === 'thinking'
-                  ? 'Lumify is thinking…'
+                  ? t('Lumify is thinking…', 'Lumify sedang berpikir…')
                   : phase === 'speaking'
-                    ? 'Lumify is speaking'
+                    ? t('Lumify is speaking', 'Lumify sedang berbicara')
                     : phase === 'starting'
-                      ? 'Starting…'
+                      ? t('Starting…', 'Memulai…')
                       : phase === 'ending'
-                        ? 'Preparing your reflection…'
+                        ? t('Preparing your reflection…', 'Menyiapkan refleksimu…')
                         : active
-                          ? 'Your turn'
-                          : 'Ready when you are'}
+                          ? t('Your turn', 'Giliranmu')
+                          : t('Ready when you are', 'Siap kapan pun kamu siap')}
             </p>
           </div>
 
           {safety ? (
             <div className="rounded-2xl border border-terracotta/30 bg-terracotta-soft p-4 text-sm text-terracotta-dark">
-              <p className="font-semibold">You deserve support from a real person right now.</p>
+              <p className="font-semibold">{t('You deserve support from a real person right now.', 'Kamu layak mendapat dukungan dari orang nyata saat ini.')}</p>
               <p className="mt-1">
-                If you might be in danger, call 112. You can also reach SEJIWA on 119 ext. 8.
+                {t('If you might be in danger, call 112. You can also reach SEJIWA on 119 ext. 8.', 'Jika kamu mungkin dalam bahaya, hubungi 112. Kamu juga bisa menghubungi SEJIWA di 119 ext. 8.')}
               </p>
               <Link
                 to="/app/user/sos"
                 className="mt-3 inline-flex items-center gap-1.5 font-semibold underline underline-offset-4"
               >
                 <LifeBuoy className="h-4 w-4" aria-hidden="true" />
-                Open SOS help
+                {t('Open SOS help', 'Buka bantuan SOS')}
               </Link>
             </div>
           ) : null}
@@ -249,7 +242,7 @@ export function ConversationPage() {
               <div className="flex flex-col items-center gap-2 py-6 text-center">
                 <LumifyBear pose="wave" className="w-16" />
                 <p className="text-sm text-ink-secondary">
-                  Say hi, or tell Lumify what is on your mind.
+                  {t('Say hi, or tell Lumify what is on your mind.', 'Sapa Lumify, atau ceritakan apa yang sedang kamu pikirkan.')}
                 </p>
               </div>
             ) : null}
@@ -272,7 +265,7 @@ export function ConversationPage() {
               </p>
             ) : null}
             {phase === 'thinking' ? (
-              <p className="mr-auto flex w-16 justify-center gap-1 rounded-2xl bg-surface px-4 py-3 shadow-card" aria-label="Lumify is typing">
+              <p className="mr-auto flex w-16 justify-center gap-1 rounded-2xl bg-surface px-4 py-3 shadow-card" aria-label={t('Lumify is typing', 'Lumify sedang mengetik')}>
                 {[0, 1, 2].map((d) => (
                   <span key={d} className="h-1.5 w-1.5 animate-pulse rounded-full bg-apricot" style={{ animationDelay: `${d * 150}ms` }} />
                 ))}
@@ -282,7 +275,7 @@ export function ConversationPage() {
 
           <form onSubmit={onType} className="flex items-end gap-2">
             <label className="sr-only" htmlFor="chat-input">
-              Message
+              {t('Message', 'Pesan')}
             </label>
             <textarea
               id="chat-input"
@@ -293,19 +286,19 @@ export function ConversationPage() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) onType(e)
               }}
-              placeholder={micSupported ? 'Type, or tap the mic to talk…' : 'Type your message…'}
+              placeholder={micSupported ? t('Type, or tap the mic to talk…', 'Ketik, atau ketuk mikrofon untuk bicara…') : t('Type your message…', 'Ketik pesanmu…')}
               maxLength={2000}
               className={cn(inputClass, 'min-h-[48px] flex-1 resize-none')}
             />
             {micSupported ? (
               phase === 'listening' ? (
-                <Button type="button" variant="danger" aria-label="Stop listening" onClick={() => listening.current?.stop()}>
+                <Button type="button" variant="danger" aria-label={t('Stop listening', 'Berhenti mendengarkan')} onClick={() => listening.current?.stop()}>
                   <MicOff className="h-4 w-4" aria-hidden="true" />
                 </Button>
               ) : (
                 <Button
                   type="button"
-                  aria-label="Talk"
+                  aria-label={t('Talk', 'Bicara')}
                   disabled={phase === 'thinking' || phase === 'ending' || phase === 'starting'}
                   onClick={() => void startListening()}
                 >
@@ -316,7 +309,7 @@ export function ConversationPage() {
             <Button
               type="submit"
               variant="secondary"
-              aria-label="Send"
+              aria-label={t('Send', 'Kirim')}
               disabled={!draft.trim() || phase === 'listening' || phase === 'thinking' || phase === 'ending'}
             >
               <Send className="h-4 w-4" aria-hidden="true" />
@@ -336,54 +329,59 @@ export function ConversationPage() {
                 }}
               >
                 {voiceReplies ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
-                {voiceReplies ? 'Voice replies on' : 'Voice replies off'}
+                {voiceReplies ? t('Voice replies on', 'Balasan suara aktif') : t('Voice replies off', 'Balasan suara mati')}
               </Button>
             ) : null}
             {micSupported ? (
               <Button type="button" variant="ghost" size="sm" aria-pressed={handsFree} onClick={() => setHandsFree(!handsFree)}>
-                Hands-free {handsFree ? 'on' : 'off'}
+                {handsFree ? t('Hands-free on', 'Tanpa tangan aktif') : t('Hands-free off', 'Tanpa tangan mati')}
               </Button>
             ) : null}
             {active ? (
               <>
                 <Button type="button" variant="secondary" size="sm" disabled={phase === 'ending'} onClick={() => void finish()}>
-                  End & review
+                  {t('End & review', 'Selesai & tinjau')}
                 </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => reset('Stopped. Nothing was saved.')}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => reset(t('Stopped. Nothing was saved.', 'Dihentikan. Tidak ada yang disimpan.'))}>
                   <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                  Stop
+                  {t('Stop', 'Berhenti')}
                 </Button>
               </>
             ) : null}
           </div>
 
           {!active ? (
-            <Field label="Conversation mode">
+            <Field label={t('Conversation mode', 'Mode percakapan')}>
               <select className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-                <option value="personal">Personal: use approved memories, review before saving</option>
-                <option value="private">Private: no memories used</option>
+                <option value="personal">{t('Personal: use approved memories, review before saving', 'Personal: memakai memori yang disetujui, tinjau sebelum menyimpan')}</option>
+                <option value="private">{t('Private: no memories used', 'Privat: tanpa memori')}</option>
               </select>
             </Field>
           ) : null}
           {!micSupported ? (
             <p className="text-xs text-ink-muted">
-              Voice input needs Chrome, Edge or Safari. Typing works everywhere.
+              {t('Voice input needs Chrome, Edge or Safari. Typing works everywhere.', 'Input suara butuh Chrome, Edge, atau Safari. Mengetik bisa di mana saja.')}
             </p>
           ) : null}
           {english ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-4">
-              <p className="text-sm text-brown-dark">Talk to Lumify currently speaks English.</p>
-              <Button type="button" size="sm" onClick={() => void switchToEnglish()}>
-                Switch to English
+              <p className="text-sm text-brown-dark">
+                {t('This server can only talk in English right now.', 'Server ini saat ini hanya bisa bercakap dalam Bahasa Inggris.')}
+              </p>
+              <Button type="button" size="sm" onClick={switchToEnglish}>
+                {t('Switch to English', 'Ganti ke Bahasa Inggris')}
               </Button>
             </div>
           ) : null}
           <Feedback error={error} message={notice} />
         </Panel>
         <Panel>
-          <h2 className="text-xl font-semibold">Conversations to review</h2>
+          <h2 className="text-[17px] font-semibold text-brown-dark">{t('Conversations to review', 'Percakapan untuk ditinjau')}</h2>
+          <p className="text-sm text-ink-secondary">
+            {t('Choose what to keep from each conversation. Unreviewed drafts expire.', 'Pilih yang ingin disimpan dari tiap percakapan. Draf yang tidak ditinjau akan kedaluwarsa.')}
+          </p>
           <Button type="button" variant="ghost" onClick={remote.reload}>
-            Refresh reviews
+            {t('Refresh reviews', 'Muat ulang tinjauan')}
           </Button>
           <RemoteState remote={remote} empty={!remote.value?.length} />
           {remote.value?.map((s) => (
@@ -403,20 +401,21 @@ function ReviewSession({
   reload: () => void
 }) {
   const [opened, setOpened] = useState(false)
+  const { t } = useLang()
   const remote = useRemote<Draft>(
     opened ? `/v1/sessions/${session.id}/draft` : null,
   )
   return (
     <div className="space-y-3 border-t border-line pt-4">
-      <p>
-        {date(session.started_at)} · {session.state}
+      <p className="text-sm text-brown-dark">
+        {date(session.started_at)} · {words(session.state)}
       </p>
       <Button
         type="button"
         variant="secondary"
         onClick={() => setOpened(!opened)}
       >
-        {opened ? 'Close review' : 'Review conversation'}
+        {opened ? t('Close review', 'Tutup tinjauan') : t('Review conversation', 'Tinjau percakapan')}
       </Button>
       {opened && (
         <>
@@ -429,6 +428,7 @@ function ReviewSession({
 }
 function DraftForm({ draft, reload }: { draft: Draft; reload: () => void }) {
   const action = useAction()
+  const { t } = useLang()
   const [selection, setSelection] = useState<SaveSelection>({
     version: draft.version,
     save_journal: false,
@@ -447,36 +447,38 @@ function DraftForm({ draft, reload }: { draft: Draft; reload: () => void }) {
             body: selection,
           })
           reload()
-        }, 'Your selection was saved.')
+        }, t('Your selection was saved.', 'Pilihanmu sudah disimpan.'))
       }}
     >
-      <h3 className="text-xl font-semibold">{draft.topic}</h3>
-      <p className="whitespace-pre-wrap">{draft.reflection}</p>
+      <h3 className="font-serif text-xl text-brown-dark">{draft.topic}</h3>
+      <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{draft.reflection}</p>
       {draft.insights.map((s, i) => (
         <p key={i}>{s}</p>
       ))}
-      <p className="text-sm">Review expires {date(draft.expires_at)}</p>
-      <label className="flex gap-3">
+      <p className="text-xs text-ink-muted">{t('Review expires', 'Tinjauan berakhir')} {date(draft.expires_at)}</p>
+      <label className="flex gap-3 text-sm text-brown-dark">
         <input
           type="checkbox"
+          className="accent-brown"
           checked={selection.save_journal}
           onChange={(e) =>
             setSelection({ ...selection, save_journal: e.target.checked })
           }
         />
-        Save reflection to journal
+        {t('Save reflection to journal', 'Simpan refleksi ke jurnal')}
       </label>
-      <label className="flex gap-3">
+      <label className="flex gap-3 text-sm text-brown-dark">
         <input
           type="checkbox"
+          className="accent-brown"
           checked={selection.save_mood}
           onChange={(e) =>
             setSelection({ ...selection, save_mood: e.target.checked })
           }
         />
-        Save mood
+        {t('Save mood', 'Simpan mood')}
       </label>
-      <Field label="Mood">
+      <Field label={t('Mood', 'Mood')}>
         <select
           className={inputClass}
           value={selection.mood}
@@ -513,23 +515,23 @@ function DraftForm({ draft, reload }: { draft: Draft; reload: () => void }) {
       ))}
       <div className="flex gap-3">
         <Button type="submit" loading={action.busy}>
-          Save selected items
+          {t('Save selected items', 'Simpan yang dipilih')}
         </Button>
         <Button
           type="button"
           variant="ghost"
           disabled={action.busy}
           onClick={() => {
-            if (window.confirm('Discard this review?'))
+            if (window.confirm(t('Discard this review?', 'Buang tinjauan ini?')))
               void action.run(async () => {
                 await api(`/v1/sessions/${draft.session_id}/draft`, {
                   method: 'DELETE',
                 })
                 reload()
-              }, 'Review discarded.')
+              }, t('Review discarded.', 'Tinjauan dibuang.'))
           }}
         >
-          Discard
+          {t('Discard', 'Buang')}
         </Button>
       </div>
       <Feedback {...action} />

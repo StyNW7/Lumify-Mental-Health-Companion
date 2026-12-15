@@ -5,29 +5,32 @@ import { PageHeader } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
 import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grounding'
 import { cn } from '../../lib/cn'
+import { useLang } from '../../i18n'
+import type { Text } from '../../i18n'
 
 type Mode = 'help' | 'breathe' | 'ground'
 
-const modes: { key: Mode; label: string; icon: typeof PhoneCall }[] = [
-  { key: 'help', label: 'Emergency help', icon: PhoneCall },
-  { key: 'breathe', label: 'Breathing', icon: Wind },
-  { key: 'ground', label: 'Grounding', icon: Hand },
+const modes: { key: Mode; label: Text; icon: typeof PhoneCall }[] = [
+  { key: 'help', label: { en: 'Emergency help', id: 'Bantuan darurat' }, icon: PhoneCall },
+  { key: 'breathe', label: { en: 'Breathing', id: 'Pernapasan' }, icon: Wind },
+  { key: 'ground', label: { en: 'Grounding', id: 'Grounding' }, icon: Hand },
 ]
 
 /** SOS Panic Protocol: three calm options, one tap each. */
 export default function SosPage() {
   const [mode, setMode] = useState<Mode>('help')
+  const { t } = useLang()
   return (
     <>
       <PageHeader
         eyebrow="Support · SOS"
-        title="You are not alone."
-        description="Choose what you need right now. Take it one breath at a time."
+        title={t('You are not alone.', 'Kamu tidak sendirian.')}
+        description={t('Choose what you need right now. Take it one breath at a time.', 'Pilih yang kamu butuhkan sekarang. Satu napas demi satu napas.')}
       />
 
       <div
         role="tablist"
-        aria-label="SOS options"
+        aria-label={t('SOS options', 'Pilihan SOS')}
         className="mb-6 flex w-full max-w-xl rounded-2xl border border-line bg-muted p-1.5 shadow-inset"
       >
         {modes.map((item) => (
@@ -43,7 +46,7 @@ export default function SosPage() {
             )}
           >
             <item.icon className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden min-[420px]:inline">{item.label}</span>
+            <span className="hidden min-[420px]:inline">{t(item.label)}</span>
           </button>
         ))}
       </div>
@@ -58,11 +61,11 @@ export default function SosPage() {
               >
                 <span className="absolute inset-0 animate-ring-out rounded-full bg-terracotta/40" aria-hidden="true" />
                 <PhoneCall className="relative h-9 w-9" aria-hidden="true" />
-                <span className="relative mt-2 text-lg font-bold">Call 112</span>
-                <span className="relative text-xs text-white/80">Emergency, Indonesia</span>
+                <span className="relative mt-2 text-lg font-bold">{t('Call 112', 'Telepon 112')}</span>
+                <span className="relative text-xs text-white/80">{t('Emergency, Indonesia', 'Darurat, Indonesia')}</span>
               </a>
               <p className="mt-6 max-w-sm text-sm leading-relaxed text-ink-secondary">
-                If you or someone else may be in danger, call now or go to the nearest hospital.
+                {t('If you or someone else may be in danger, call now or go to the nearest hospital.', 'Jika kamu atau orang lain dalam bahaya, telepon sekarang atau pergi ke rumah sakit terdekat.')}
               </p>
             </Card>
 
@@ -76,7 +79,7 @@ export default function SosPage() {
                 </span>
                 <span>
                   <span className="block font-semibold text-brown-dark">SEJIWA · 119 ext. 8</span>
-                  <span className="block text-sm text-ink-secondary">Mental health support line</span>
+                  <span className="block text-sm text-ink-secondary">{t('Mental health support line', 'Layanan dukungan kesehatan jiwa')}</span>
                 </span>
               </a>
               <Link
@@ -87,8 +90,8 @@ export default function SosPage() {
                   <Users className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span>
-                  <span className="block font-semibold text-brown-dark">Someone you trust</span>
-                  <span className="block text-sm text-ink-secondary">Reach your Circle of Trust</span>
+                  <span className="block font-semibold text-brown-dark">{t('Someone you trust', 'Orang yang kamu percaya')}</span>
+                  <span className="block text-sm text-ink-secondary">{t('Reach your Circle of Trust', 'Hubungi Lingkar Kepercayaanmu')}</span>
                 </span>
               </Link>
               <Link
@@ -99,16 +102,16 @@ export default function SosPage() {
                   <MessageCircle className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <span>
-                  <span className="block font-semibold text-brown-dark">Talk to Lumify</span>
-                  <span className="block text-sm text-ink-secondary">A calm voice, right now</span>
+                  <span className="block font-semibold text-brown-dark">{t('Talk to Lumify', 'Ngobrol dengan Lumify')}</span>
+                  <span className="block text-sm text-ink-secondary">{t('A calm voice, right now', 'Suara yang tenang, saat ini juga')}</span>
                 </span>
               </Link>
               <div className="rounded-3xl bg-cream/80 p-5 text-sm text-brown">
-                <p className="font-semibold text-brown-dark">Quick tips</p>
+                <p className="font-semibold text-brown-dark">{t('Quick tips', 'Tips cepat')}</p>
                 <ul className="mt-2 space-y-1.5">
-                  <li>· Breathe slowly. Let the out-breath be longer.</li>
-                  <li>· Feel your feet on the floor.</li>
-                  <li>· This feeling will pass.</li>
+                  <li>· {t('Breathe slowly. Let the out-breath be longer.', 'Bernapas perlahan. Buat hembusan lebih panjang.')}</li>
+                  <li>· {t('Feel your feet on the floor.', 'Rasakan telapak kakimu di lantai.')}</li>
+                  <li>· {t('This feeling will pass.', 'Perasaan ini akan berlalu.')}</li>
                 </ul>
               </div>
             </div>
@@ -117,7 +120,7 @@ export default function SosPage() {
 
         {mode === 'breathe' ? (
           <Card padding="lg" className="mx-auto max-w-xl text-center">
-            <p className="text-sm text-ink-secondary">In for 4, hold for 4, out for 6. Follow the circle.</p>
+            <p className="text-sm text-ink-secondary">{t('In for 4, hold for 4, out for 6. Follow the circle.', 'Tarik 4, tahan 4, hembuskan 6. Ikuti lingkarannya.')}</p>
             <BreathingCircle minutes={1} />
           </Card>
         ) : null}
@@ -125,14 +128,14 @@ export default function SosPage() {
         {mode === 'ground' ? (
           <Card padding="lg" className="mx-auto max-w-2xl">
             <h2 className="text-lg font-semibold text-brown-dark">Grounding 5-4-3-2-1</h2>
-            <p className="mb-5 mt-1 text-sm text-ink-secondary">Use your senses to come back to now.</p>
+            <p className="mb-5 mt-1 text-sm text-ink-secondary">{t('Use your senses to come back to now.', 'Gunakan indramu untuk kembali ke saat ini.')}</p>
             <GroundingSteps />
           </Card>
         ) : null}
       </div>
 
       <p className="mt-8 text-xs leading-relaxed text-ink-muted">
-        Lumify is not an emergency service and does not contact anyone for you from this page.
+        {t('Lumify is not an emergency service and does not contact anyone for you from this page.', 'Lumify bukan layanan darurat dan tidak menghubungi siapa pun atas namamu dari halaman ini.')}
       </p>
     </>
   )

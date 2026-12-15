@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/StyNW7/Lumify/backend/content"
 	"github.com/StyNW7/Lumify/backend/internal/auth"
 	"github.com/StyNW7/Lumify/backend/internal/conversation"
 	"github.com/StyNW7/Lumify/backend/internal/devices"
@@ -164,7 +165,18 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg platform.Config) (*App, er
 	if cfg.TextProvider == "openrouter" {
 		model = safety.NewOpenRouter(safety.OpenRouterConfig{APIKey: cfg.OpenRouterKey, Model: cfg.TextModel})
 	}
-	pipeline := safety.NewPipeline(safety.PipelineConfig{Model: model, Reviewed: reviewed})
+	// Bahasa Indonesia conversations use the embedded Indonesian pack when the
+	// browser handles speech.
+	var alternates []safety.ReviewedContent
+	if cfg.VoiceEnabled && cfg.SupportsVoiceLocale("id-ID") && reviewed.Locale != "id-ID" {
+		indonesian, err := parseReviewedContent(content.VoiceFallbackIdID, time.Now().UTC())
+		if err != nil {
+			release()
+			return nil, err
+		}
+		alternates = append(alternates, indonesian)
+	}
+	pipeline := safety.NewPipeline(safety.PipelineConfig{Model: model, Reviewed: reviewed, Alternates: alternates})
 	var stt interface {
 		speech.Transcriber
 		Enabled() bool
@@ -488,9 +500,6 @@ func validateConfig(cfg platform.Config) error {
 		if err != nil || u.Scheme != "https" || u.Host == "" {
 			return errors.New("app: non-development PUBLIC_BASE_URL must use HTTPS")
 		}
-		if cfg.OIDCIssuer == "" {
-			return errors.New("app: OIDC issuer is required outside development")
-		}
 	}
 	if cfg.MaxSessions < 1 || cfg.MaxSessions > 100 {
 		return errors.New("app: MAX_ACTIVE_SESSIONS must be between 1 and 100")
@@ -512,6 +521,11 @@ func loadReviewedContent(path string, now time.Time) (safety.ReviewedContent, er
 	if err != nil {
 		return safety.ReviewedContent{}, fmt.Errorf("app: read reviewed content pack: %w", err)
 	}
+	return parseReviewedContent(b, now)
+}
+
+// parseReviewedContent decodes and validates a reviewed content pack.
+func parseReviewedContent(b []byte, now time.Time) (safety.ReviewedContent, error) {
 	if len(b) == 0 || len(b) > 1<<20 {
 		return safety.ReviewedContent{}, errors.New("app: reviewed content pack is empty or too large")
 	}

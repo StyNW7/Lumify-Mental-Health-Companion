@@ -1,3 +1,34 @@
+import { currentLang } from '../i18n/core.ts'
+
+/** Indonesian wording for the API's stable error codes. English keeps the
+ *  server's own message, which is already written for people. */
+const indonesian: Record<string, string> = {
+  unauthenticated: 'Sesi kamu sudah berakhir. Silakan masuk lagi.',
+  invalid_credentials: 'Email atau kata sandi tidak sesuai.',
+  email_taken: 'Email ini sudah terdaftar. Silakan masuk.',
+  weak_password: 'Gunakan 8–128 karakter dengan minimal satu huruf dan satu angka.',
+  account_locked: 'Terlalu banyak percobaan masuk. Tunggu 15 menit atau atur ulang kata sandi.',
+  invalid_token: 'Tautan atur ulang sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.',
+  no_password: 'Akun ini belum punya kata sandi. Gunakan Lupa kata sandi untuk membuatnya.',
+  rate_limited: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
+  request_in_progress: 'Permintaan lain sedang diproses. Coba lagi sebentar.',
+  version_conflict: 'Data ini baru saja berubah. Muat ulang lalu coba lagi.',
+  dependency_unavailable: 'Layanan sedang tidak tersedia. Coba lagi nanti.',
+  policy_blocked: 'Tindakan ini tidak tersedia untuk akun ini.',
+  forbidden: 'Kamu tidak punya akses untuk tindakan ini.',
+  not_found: 'Data tidak ditemukan.',
+  invalid_request: 'Ada isian yang belum sesuai. Periksa lalu coba lagi.',
+  idempotency_conflict: 'Permintaan ini bentrok dengan permintaan sebelumnya. Coba lagi.',
+}
+
+export function localizedError(code: string, message: string) {
+  if (currentLang() !== 'id') return message
+  // Re-authentication prompts carry their own meaning; keep them specific.
+  if (code === 'forbidden' && /password/i.test(message))
+    return 'Konfirmasi kata sandimu terlebih dahulu.'
+  return indonesian[code] ?? message
+}
+
 export class ApiError extends Error {
   status: number
   code: string
@@ -54,15 +85,21 @@ export async function api<T>(
   if (!response.ok) {
     const error = await response.json().catch(() => null)
     if (response.status === 403) resetSession()
-    if (response.status === 401) {
+    if (response.status === 401 && !options.public) {
       resetSession()
       window.dispatchEvent(new Event('lumify:unauthenticated'))
     }
+    const code = error?.code ?? 'request_failed'
     throw new ApiError(
       response.status,
-      error?.code ?? 'request_failed',
-      error?.message ??
-        `The server could not complete this request (${response.status}).`,
+      code,
+      localizedError(
+        code,
+        error?.message ??
+          (currentLang() === 'id'
+            ? `Server tidak dapat memproses permintaan ini (${response.status}).`
+            : `The server could not complete this request (${response.status}).`),
+      ),
     )
   }
   if (response.status === 204) return undefined as T

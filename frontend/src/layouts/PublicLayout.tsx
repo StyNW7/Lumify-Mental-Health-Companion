@@ -3,10 +3,12 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { Footer, Navbar } from '../components/landing/Navbar'
 import { usePreferences } from '../context/PreferencesContext'
 import { scrollToTarget, startSmoothScroll, stopSmoothScroll } from '../lib/smoothScroll'
+import { useLang } from '../i18n'
 
 export function PublicLayout() {
   const { pathname, hash, key } = useLocation()
   const { reducedMotion } = usePreferences()
+  const { t } = useLang()
   const previousPath = useRef<string | null>(null)
 
   // Inertia scrolling on the public site only; off for reduced motion.
@@ -35,7 +37,7 @@ export function PublicLayout() {
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-brown focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-cream"
       >
-        Skip to content
+        {t('Skip to content', 'Langsung ke konten')}
       </a>
       <Navbar />
       <main id="main" className="flex-1">

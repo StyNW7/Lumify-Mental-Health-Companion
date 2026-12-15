@@ -164,21 +164,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
       x-requirements: []
-  /v1/auth/start:
+  /v1/auth/signup:
     post:
-      operationId: startLogin
-      summary: startLogin
-      description: Owner-scoped operation. See Backend-Spec.md for transaction and
-        permission rules.
+      operationId: signUp
+      summary: signUp
+      description: Create an email and password account and start a web session. Fails
+        with email_taken when the address is registered.
       security: []
       parameters: []
       responses:
-        '200':
+        '201':
           description: Success
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthRedirect'
+                $ref: '#/components/schemas/Profile'
+          headers:
+            Set-Cookie:
+              description: HttpOnly, Secure, SameSite=Lax lumify_session cookie.
+              schema:
+                type: string
         '400':
           description: Invalid request
           content:
@@ -247,13 +252,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AuthStart'
-  /v1/auth/mobile-exchange:
+              $ref: '#/components/schemas/SignUp'
+  /v1/auth/login:
     post:
-      operationId: exchangeMobileCode
-      summary: exchangeMobileCode
-      description: Owner-scoped operation. See Backend-Spec.md for transaction and
-        permission rules.
+      operationId: logIn
+      summary: logIn
+      description: Sign in with email and password and start a web session. Locks
+        the account for 15 minutes after repeated failures.
       security: []
       parameters: []
       responses:
@@ -262,7 +267,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Tokens'
+                $ref: '#/components/schemas/Profile'
+          headers:
+            Set-Cookie:
+              description: HttpOnly, Secure, SameSite=Lax lumify_session cookie.
+              schema:
+                type: string
         '400':
           description: Invalid request
           content:
@@ -331,22 +341,33 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/MobileExchange'
-  /v1/auth/refresh:
+              $ref: '#/components/schemas/LogIn'
+  /v1/auth/password/change:
     post:
-      operationId: refreshMobileTokens
-      summary: refreshMobileTokens
-      description: Owner-scoped operation. See Backend-Spec.md for transaction and
-        permission rules.
-      security: []
-      parameters: []
+      operationId: changePassword
+      summary: changePassword
+      description: Change the password of the signed-in account. Ends every other
+        session.
+      security:
+      - sessionCookie: []
+      - userBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 128
       responses:
-        '200':
+        '204':
           description: Success
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Tokens'
         '400':
           description: Invalid request
           content:
@@ -415,7 +436,102 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Refresh'
+              $ref: '#/components/schemas/PasswordChange'
+  /v1/auth/reauthenticate:
+    post:
+      operationId: reauthenticate
+      summary: reauthenticate
+      description: Confirm the password again. Export and account deletion need a
+        confirmation within 5 minutes.
+      security:
+      - sessionCookie: []
+      - userBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 128
+      responses:
+        '204':
+          description: Success
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Access or policy denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or not owned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or operation in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '410':
+          description: Expired resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-requirements: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reauthenticate'
   /v1/auth/logout:
     post:
       operationId: logout
@@ -522,115 +638,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Csrf'
-        '400':
-          description: Invalid request
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '401':
-          description: Authentication required
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '403':
-          description: Access or policy denied
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Not found or not owned
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Conflict or operation in progress
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          headers:
-            Retry-After:
-              description: Whole seconds. Included for rate-limited or request-in-progress
-                outcomes.
-              schema:
-                type: integer
-                minimum: 1
-        '410':
-          description: Expired resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limit
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-          headers:
-            Retry-After:
-              description: Whole seconds. Included for rate-limited or request-in-progress
-                outcomes.
-              schema:
-                type: integer
-                minimum: 1
-        '503':
-          description: Dependency unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-      x-requirements: []
-  /v1/auth/callback:
-    get:
-      operationId: oidcCallback
-      summary: oidcCallback
-      description: Validate state and exactly one code or error outcome. On error,
-        return only a fixed safe login-cancelled/failed UI state; never echo provider
-        error_description. No session/profile is created on an error.
-      security: []
-      parameters:
-      - name: code
-        in: query
-        required: false
-        schema:
-          type: string
-          minLength: 1
-          maxLength: 4096
-      - name: state
-        in: query
-        required: true
-        schema: &id014
-          type: string
-          minLength: 32
-          maxLength: 512
-      - name: error
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 80
-      - name: error_description
-        in: query
-        required: false
-        schema:
-          type: string
-          maxLength: 1000
-      responses:
-        '302':
-          description: Success
-          headers:
-            Location:
-              schema: &id017
-                type: string
-                format: uri
-                maxLength: 2048
-              description: Configured web URL or fixed mobile app link; never arbitrary
-                caller URL.
         '400':
           description: Invalid request
           content:
@@ -1979,7 +1986,8 @@ paths:
     post:
       operationId: startConversation
       summary: startConversation
-      description: 'Starts a request/response conversation (browser speech). Supersedes any abandoned active session for the owner.'
+      description: Starts a request/response conversation (browser speech). Supersedes
+        any abandoned active session for the owner.
       security:
       - sessionCookie: []
       - userBearer: []
@@ -2058,7 +2066,8 @@ paths:
     post:
       operationId: createConversationTurn
       summary: createConversationTurn
-      description: 'One conversation turn. Recent context is supplied by the client, bounded, treated as untrusted and never stored.'
+      description: One conversation turn. Recent context is supplied by the client,
+        bounded, treated as untrusted and never stored.
       security:
       - sessionCookie: []
       - userBearer: []
@@ -2143,7 +2152,8 @@ paths:
     post:
       operationId: endConversation
       summary: endConversation
-      description: 'Ends a conversation and prepares an encrypted, expiring review draft when there was any exchange.'
+      description: Ends a conversation and prepares an encrypted, expiring review
+        draft when there was any exchange.
       security:
       - sessionCookie: []
       - userBearer: []
@@ -2869,6 +2879,398 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/MoodCreate'
+  /v1/wellbeing-checks:
+    get:
+      operationId: listWellbeingCheck
+      summary: listWellbeingCheck
+      description: List the WHO-5 and Digital Balance self-checks of the signed-in
+        person, newest first.
+      security:
+      - sessionCookie: []
+      - userBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1024
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WellbeingCheckPage'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Access or policy denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or not owned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or operation in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '410':
+          description: Expired resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-requirements:
+      - U2
+      - U4
+    post:
+      operationId: createWellbeingCheck
+      summary: createWellbeingCheck
+      description: Save a WHO-5 or Digital Balance self-check. The server computes
+        the 0-100 score and band. Not a diagnosis.
+      security:
+      - sessionCookie: []
+      - userBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 128
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WellbeingCheck'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Access or policy denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or not owned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or operation in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '410':
+          description: Expired resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-requirements:
+      - U2
+      - U4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WellbeingCheckCreate'
+  /v1/focus-sessions:
+    get:
+      operationId: listFocusSession
+      summary: listFocusSession
+      description: List completed focus sessions of the signed-in person, newest first.
+      security:
+      - sessionCookie: []
+      - userBearer: []
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 1024
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FocusSessionPage'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Access or policy denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or not owned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or operation in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '410':
+          description: Expired resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-requirements:
+      - U2
+      - U4
+    post:
+      operationId: createFocusSession
+      summary: createFocusSession
+      description: Record a completed focus session (minutes of focused work).
+      security:
+      - sessionCookie: []
+      - userBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 128
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FocusSession'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Access or policy denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or not owned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or operation in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '410':
+          description: Expired resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-requirements:
+      - U2
+      - U4
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FocusSessionCreate'
   /v1/mood-entries/{id}:
     get:
       operationId: getMoodEntry
@@ -8282,6 +8684,11 @@ components:
           type: string
           minLength: 1
           maxLength: 80
+        email:
+          type:
+          - string
+          - 'null'
+          maxLength: 254
         locale:
           type: string
           enum:
@@ -8323,6 +8730,8 @@ components:
           - string
           - 'null'
           pattern: ^\+[1-9][0-9]{6,14}$
+        demo:
+          type: boolean
       required:
       - id
       - display_name
@@ -8545,7 +8954,10 @@ components:
       type: object
       additionalProperties: false
       properties:
-        challenge: *id014
+        challenge: &id014
+          type: string
+          minLength: 32
+          maxLength: 512
       required:
       - challenge
     DeviceCredential:
@@ -9505,7 +9917,10 @@ components:
           - counselor
           - professional
           - crisis
-        access_url: *id017
+        access_url:
+          type: string
+          format: uri
+          maxLength: 2048
         phone:
           type:
           - string
@@ -9838,69 +10253,6 @@ components:
       - expires_at
       - download_path
       - receipt
-    AuthStart:
-      type: object
-      additionalProperties: false
-      properties:
-        client:
-          type: string
-          enum:
-          - web
-          - mobile
-        return_path:
-          type: string
-          enum:
-          - /app
-          - /guardian
-        mobile_challenge:
-          type: string
-          minLength: 43
-          maxLength: 128
-      required:
-      - client
-      - return_path
-    AuthRedirect:
-      type: object
-      additionalProperties: false
-      properties:
-        authorization_url: *id017
-        expires_at: *id013
-      required:
-      - authorization_url
-      - expires_at
-    MobileExchange:
-      type: object
-      additionalProperties: false
-      properties:
-        code: *id014
-        verifier:
-          type: string
-          minLength: 43
-          maxLength: 128
-      required:
-      - code
-      - verifier
-    Tokens:
-      type: object
-      additionalProperties: false
-      properties:
-        access_token: *id014
-        refresh_token: *id014
-        expires_in:
-          type: integer
-          minimum: 1
-          maximum: 3600
-      required:
-      - access_token
-      - refresh_token
-      - expires_in
-    Refresh:
-      type: object
-      additionalProperties: false
-      properties:
-        refresh_token: *id014
-      required:
-      - refresh_token
     Health:
       type: object
       additionalProperties: false
@@ -10199,3 +10551,169 @@ components:
       - journals
       - moods
       - memories
+    SignUp:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 3
+          maxLength: 254
+        password: &id017
+          type: string
+          minLength: 1
+          maxLength: 128
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        locale:
+          type: string
+          enum:
+          - id-ID
+          - en-US
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - email
+      - password
+      - display_name
+    LogIn:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 254
+        password: *id017
+      required:
+      - email
+      - password
+    PasswordChange:
+      type: object
+      additionalProperties: false
+      properties:
+        current_password: *id017
+        new_password: *id017
+      required:
+      - current_password
+      - new_password
+    Reauthenticate:
+      type: object
+      additionalProperties: false
+      properties:
+        password: *id017
+      required:
+      - password
+    WellbeingCheckCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: &id018
+          type: string
+          enum:
+          - who5
+          - digital_balance
+        answers: &id019
+          type: array
+          minItems: 5
+          maxItems: 6
+          items:
+            type: integer
+            minimum: 0
+            maximum: 5
+      required:
+      - kind
+      - answers
+    WellbeingCheck:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind: *id018
+        answers: *id019
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        band:
+          type: string
+          enum:
+          - low
+          - fair
+          - good
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - kind
+      - answers
+      - score
+      - band
+      - created_at
+    WellbeingCheckPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WellbeingCheck'
+          maxItems: 100
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 1024
+      required:
+      - items
+      - next_cursor
+    FocusSessionCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        minutes: &id020
+          type: integer
+          minimum: 1
+          maximum: 180
+      required:
+      - minutes
+    FocusSession:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          format: uuid
+        minutes: *id020
+        completed_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - minutes
+      - completed_at
+    FocusSessionPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FocusSession'
+          maxItems: 100
+        next_cursor:
+          type:
+          - string
+          - 'null'
+          maxLength: 1024
+      required:
+      - items
+      - next_cursor

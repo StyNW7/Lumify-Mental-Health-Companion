@@ -24,8 +24,12 @@ import { Avatar } from '../ui/Badge'
 import { Dropdown, DropdownItem } from '../ui/Controls'
 import { useAuth } from '../../context/AuthContext'
 import { NotificationBell, NotificationCenter } from './NotificationCenter'
+import { groupLabels } from './navConfig'
 import type { NavItem } from './navConfig'
 import type { Role } from '../../types'
+import { DisplayToggles } from '../ui/Toggles'
+import { useLang } from '../../i18n'
+import type { Text } from '../../i18n'
 
 const COLLAPSE_KEY = 'lumify.sidebar.collapsed'
 
@@ -33,18 +37,21 @@ interface DashboardShellProps {
   nav: NavItem[]
   mobileNav: NavItem[]
   role: Role
-  roleLabel: string
-  footerNote: string
+  roleLabel: Text
+  footerNote: Text
 }
 
 export function DashboardShell({
   nav,
   mobileNav,
   role,
-  roleLabel,
-  footerNote,
+  roleLabel: roleText,
+  footerNote: footerText,
 }: DashboardShellProps) {
   const { user, signOut } = useAuth()
+  const { t } = useLang()
+  const roleLabel = t(roleText)
+  const footerNote = t(footerText)
   const navigate = useNavigate()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -94,7 +101,7 @@ export function DashboardShell({
       navigate('/login', { replace: true })
     } catch (e) {
       setLogoutError(
-        e instanceof Error ? e.message : 'Sign-out failed. Please try again.',
+        e instanceof Error ? e.message : t('Sign-out failed. Please try again.', 'Gagal keluar. Coba lagi.'),
       )
     }
   }
@@ -114,7 +121,7 @@ export function DashboardShell({
             type="button"
             onClick={onDismiss}
             className="rounded-xl p-2 text-ink-muted transition hover:bg-muted lg:hidden"
-            aria-label="Close navigation"
+            aria-label={t('Close navigation', 'Tutup navigasi')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -132,7 +139,7 @@ export function DashboardShell({
       )}
 
       <nav
-        aria-label="Dashboard"
+        aria-label={t('Dashboard', 'Dasbor')}
         className={cn(
           'flex-1 overflow-y-auto overflow-x-hidden pb-4',
           railMode ? 'px-2' : 'px-3',
@@ -159,15 +166,15 @@ export function DashboardShell({
                       )}
                       aria-hidden="true"
                     />
-                    {item.group}
+                    {t(groupLabels[item.group])}
                   </p>
                 )
               ) : null}
               <NavLink
                 to={item.to}
                 end={item.end}
-                title={railMode ? item.label : undefined}
-                aria-label={railMode ? item.label : undefined}
+                title={railMode ? t(item.label) : undefined}
+                aria-label={railMode ? t(item.label) : undefined}
                 className={({ isActive }) =>
                   cn(
                     'group relative flex items-center rounded-2xl text-sm font-medium transition-all duration-200 ease-lumify',
@@ -210,10 +217,10 @@ export function DashboardShell({
                     />
                     {railMode ? (
                       <span className="pointer-events-none absolute left-[calc(100%+12px)] z-50 hidden -translate-x-1 whitespace-nowrap rounded-xl bg-brown-dark px-3 py-2 text-xs font-medium text-cream opacity-0 shadow-lift transition-all duration-200 ease-lumify group-hover:block group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:block group-focus-visible:translate-x-0 group-focus-visible:opacity-100 lg:block">
-                        {item.label}
+                        {t(item.label)}
                       </span>
                     ) : (
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{t(item.label)}</span>
                     )}
                   </>
                 )}
@@ -257,7 +264,7 @@ export function DashboardShell({
         href="#dashboard-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-brown focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-cream"
       >
-        Skip to content
+        {t('Skip to content', 'Langsung ke konten')}
       </a>
 
       {/* Desktop sidebar */}
@@ -275,8 +282,8 @@ export function DashboardShell({
           onClick={toggleCollapsed}
           aria-expanded={!collapsed}
           aria-controls="dashboard-main"
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl+B)`}
+          aria-label={collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')}
+          title={`${collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')} (Ctrl+B)`}
           className="absolute -right-3.5 top-[84px] flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface text-brown-soft shadow-soft transition-all duration-200 ease-lumify hover:scale-110 hover:border-apricot-300 hover:text-apricot hover:shadow-lift active:scale-95"
         >
           {collapsed ? (
@@ -291,7 +298,7 @@ export function DashboardShell({
       {sidebarOpen ? (
         <div className="fixed inset-0 z-[60] lg:hidden">
           <div
-            className="absolute inset-0 bg-brown-dark/35 animate-fade-in"
+            className="absolute inset-0 bg-brown-dark/35 animate-fade-in dark:bg-black/60"
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
@@ -308,7 +315,7 @@ export function DashboardShell({
         )}
       >
         {/* Header */}
-        <header className="sticky top-0 z-30 border-b border-line/80 bg-background/75 shadow-[0_1px_16px_rgba(82,58,40,0.04)] backdrop-blur-xl backdrop-saturate-150">
+        <header className="sticky top-0 z-30 border-b border-line/80 bg-background/75 shadow-[0_1px_16px_rgba(82,58,40,0.04)] dark:shadow-[0_1px_16px_rgba(0,0,0,0.35)] backdrop-blur-xl backdrop-saturate-150">
           <div
             className={cn(
               'mx-auto flex h-[72px] w-full items-center justify-between gap-4 px-4 transition-[max-width] duration-300 sm:px-6 lg:px-8',
@@ -320,7 +327,7 @@ export function DashboardShell({
                 type="button"
                 onClick={() => setSidebarOpen(true)}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-brown transition hover:bg-cream lg:hidden"
-                aria-label="Open navigation"
+                aria-label={t('Open navigation', 'Buka navigasi')}
               >
                 <Menu className="h-[18px] w-[18px]" />
               </button>
@@ -329,8 +336,8 @@ export function DashboardShell({
               <button
                 type="button"
                 onClick={toggleCollapsed}
-                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                title={`${collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl+B)`}
+                aria-label={collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')}
+                title={`${collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')} (Ctrl+B)`}
                 className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-brown transition hover:bg-cream lg:flex"
               >
                 {collapsed ? (
@@ -353,23 +360,24 @@ export function DashboardShell({
                   {roleLabel}
                 </p>
                 <p className="truncate text-[15px] font-semibold text-brown-dark">
-                  {current?.label ?? 'Overview'}
+                  {current ? t(current.label) : t('Overview', 'Ringkasan')}
                 </p>
               </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2.5">
+            <div className="flex shrink-0 items-center gap-2">
+              <DisplayToggles className="hidden md:flex" />
               <NotificationBell
                 audience={role}
                 onClick={() => setNotificationsOpen(true)}
               />
               <Dropdown
-                label="Account menu"
+                label={t('Account menu', 'Menu akun')}
                 trigger={
                   <span className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface py-1.5 pl-1.5 pr-3 transition hover:bg-cream">
                     <Avatar initials={user?.avatarInitials ?? 'S'} size="sm" />
                     <span className="hidden text-sm font-medium text-brown-dark sm:block">
-                      {user?.preferredName ?? 'Account'}
+                      {user?.preferredName ?? t('Account', 'Akun')}
                     </span>
                   </span>
                 }
@@ -382,6 +390,9 @@ export function DashboardShell({
                     {user?.email}
                   </p>
                 </div>
+                <div className="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5 md:hidden">
+                  <DisplayToggles />
+                </div>
                 <div className="pt-1.5">
                   <DropdownItem
                     onClick={() =>
@@ -393,11 +404,11 @@ export function DashboardShell({
                     }
                   >
                     <Settings className="h-4 w-4" aria-hidden="true" />
-                    Settings
+                    {t('Settings', 'Pengaturan')}
                   </DropdownItem>
                   <DropdownItem tone="danger" onClick={handleSignOut}>
                     <LogOut className="h-4 w-4" aria-hidden="true" />
-                    Sign out
+                    {t('Sign out', 'Keluar')}
                   </DropdownItem>
                 </div>
               </Dropdown>
@@ -418,7 +429,7 @@ export function DashboardShell({
 
       {/* Mobile bottom navigation */}
       <nav
-        aria-label="Primary"
+        aria-label={t('Primary', 'Utama')}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
       >
         <ul className="flex items-stretch">
@@ -444,7 +455,7 @@ export function DashboardShell({
                       aria-hidden="true"
                     />
                     <item.icon className="h-5 w-5" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{t(item.label)}</span>
                   </>
                 )}
               </NavLink>
@@ -457,7 +468,7 @@ export function DashboardShell({
               className="flex min-h-[60px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium text-ink-muted"
             >
               <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-              More
+              {t('More', 'Lainnya')}
             </button>
           </li>
         </ul>
@@ -467,14 +478,14 @@ export function DashboardShell({
       {moreOpen ? (
         <div className="fixed inset-0 z-[70] lg:hidden">
           <div
-            className="absolute inset-0 bg-brown-dark/35 animate-fade-in"
+            className="absolute inset-0 bg-brown-dark/35 animate-fade-in dark:bg-black/60"
             onClick={() => setMoreOpen(false)}
             aria-hidden="true"
           />
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="More destinations"
+            aria-label={t('More destinations', 'Menu lainnya')}
             className="absolute inset-x-0 bottom-0 max-h-[76vh] overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift animate-scale-in"
           >
             <div
@@ -483,13 +494,13 @@ export function DashboardShell({
             />
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-base font-semibold text-brown-dark">
-                All destinations
+                {t('All destinations', 'Semua menu')}
               </h2>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 className="rounded-xl p-2 text-ink-muted"
-                aria-label="Close"
+                aria-label={t('Close', 'Tutup')}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -505,7 +516,7 @@ export function DashboardShell({
                       className="h-5 w-5 text-brown-soft"
                       aria-hidden="true"
                     />
-                    {item.label}
+                    {t(item.label)}
                   </Link>
                 </li>
               ))}

@@ -142,7 +142,8 @@ export function CountUp({
       cancelAnimationFrame(frame)
     }
   }, [value, duration])
-  const formatted = shown.toLocaleString('en-US', {
+  const numberLocale = document.documentElement.lang === 'id' ? 'id-ID' : 'en-US'
+  const formatted = shown.toLocaleString(numberLocale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })
@@ -156,7 +157,7 @@ export function CountUp({
       </span>
       <span className="sr-only">
         {prefix}
-        {value.toLocaleString('en-US', { minimumFractionDigits: decimals })}
+        {value.toLocaleString(numberLocale, { minimumFractionDigits: decimals })}
         {suffix}
       </span>
     </span>

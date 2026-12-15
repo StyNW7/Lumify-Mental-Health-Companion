@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { cn } from '../../lib/cn'
+import { useLang } from '../../i18n'
+import type { Text } from '../../i18n'
 
 export type VoiceState = 'idle' | 'listening' | 'thinking' | 'speaking'
 
-const stateCopy: Record<VoiceState, string> = {
-  idle: 'Ready when you are',
-  listening: 'Listening',
-  thinking: 'Thinking',
-  speaking: 'Speaking',
+const stateCopy: Record<VoiceState, Text> = {
+  idle: { en: 'ready when you are', id: 'siap kapan pun kamu siap' },
+  listening: { en: 'listening', id: 'mendengarkan' },
+  thinking: { en: 'thinking', id: 'berpikir' },
+  speaking: { en: 'speaking', id: 'berbicara' },
 }
 
 interface VoiceOrbProps {
@@ -24,6 +26,7 @@ interface VoiceOrbProps {
  */
 export function VoiceOrb({ state, safetyMode, size = 260, className }: VoiceOrbProps) {
   const active = state === 'listening' || state === 'speaking'
+  const { t } = useLang()
 
   const palette = safetyMode
     ? { core: '#B5654F', deep: '#8E4B39', light: '#E3B5A6', halo: 'rgba(181,101,79,0.20)', ring: 'rgba(181,101,79,0.32)' }
@@ -34,7 +37,7 @@ export function VoiceOrb({ state, safetyMode, size = 260, className }: VoiceOrbP
       className={cn('relative flex items-center justify-center', className)}
       style={{ width: size, height: size }}
       role="img"
-      aria-label={`Lumify is ${stateCopy[state].toLowerCase()}`}
+      aria-label={`${t('Lumify is', 'Lumify sedang')} ${t(stateCopy[state])}`}
     >
       {/* Ambient halo */}
       <span

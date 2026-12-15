@@ -9,8 +9,11 @@ export function UserDashboardLayout() {
         nav={userNav}
         mobileNav={userMobileNav}
         role="user"
-        roleLabel="Your space"
-        footerNote="Your conversations stay private. You choose what is saved and who can reach you."
+        roleLabel={{ en: 'Your space', id: 'Ruangmu' }}
+        footerNote={{
+          en: 'Your conversations stay private. You choose what is saved and who can reach you.',
+          id: 'Percakapanmu tetap privat. Kamu yang memilih apa yang disimpan dan siapa yang bisa menghubungimu.',
+        }}
       />
       <SosButton />
     </>

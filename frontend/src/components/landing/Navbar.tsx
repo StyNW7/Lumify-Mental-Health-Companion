@@ -7,20 +7,24 @@ import { ButtonLink } from '../ui/Button'
 import { LumifyBear } from '../ui/LumifyBear'
 import { useAuth, homeRouteFor } from '../../context/AuthContext'
 import { ScrollProgressBar, useActiveSection } from './motion'
+import { DisplayToggles } from '../ui/Toggles'
+import { useLang } from '../../i18n'
+import type { Text } from '../../i18n'
 
-export const sectionLinks = [
-  { id: 'framework', label: 'Framework' },
-  { id: 'how-it-works', label: 'How it works' },
-  { id: 'ecosystem', label: 'Ecosystem' },
-  { id: 'features', label: 'Features' },
-  { id: 'safety', label: 'Safety' },
-  { id: 'support', label: 'FAQ' },
+export const sectionLinks: { id: string; label: Text }[] = [
+  { id: 'why', label: { en: 'Problem', id: 'Masalah' } },
+  { id: 'solution', label: { en: 'Solution', id: 'Solusi' } },
+  { id: 'framework', label: { en: 'Framework', id: 'Kerangka' } },
+  { id: 'features', label: { en: 'Features', id: 'Fitur' } },
+  { id: 'safety', label: { en: 'Safety', id: 'Keamanan' } },
+  { id: 'support', label: { en: 'FAQ', id: 'FAQ' } },
 ]
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const { user } = useAuth()
+  const { t } = useLang()
   const { pathname } = useLocation()
   const onHome = pathname === '/'
   const active = useActiveSection(onHome ? sectionLinks.map((s) => s.id) : [])
@@ -50,11 +54,11 @@ export function Navbar() {
       className={cn(
         'sticky top-0 z-50 transition-all duration-300 ease-lumify',
         scrolled || menuOpen
-          ? 'border-b border-line/70 bg-background/85 shadow-[0_1px_20px_rgba(82,58,40,0.05)] backdrop-blur-xl backdrop-saturate-150'
+          ? 'border-b border-line/70 bg-background/85 shadow-[0_1px_20px_rgba(82,58,40,0.05)] backdrop-blur-xl backdrop-saturate-150 dark:shadow-[0_1px_20px_rgba(0,0,0,0.4)]'
           : 'border-b border-transparent bg-transparent',
       )}
     >
-      <nav className="container-lumify flex h-[72px] items-center justify-between gap-3" aria-label="Main">
+      <nav className="container-lumify flex h-[72px] items-center justify-between gap-3" aria-label={t('Main', 'Utama')}>
         <Logo wordmarkClassName="max-[359px]:hidden" />
 
         <ul className="hidden items-center gap-1 rounded-full border border-line/70 bg-surface/70 p-1 shadow-card backdrop-blur lg:flex">
@@ -72,17 +76,18 @@ export function Navbar() {
                       : 'text-ink-secondary hover:bg-cream hover:text-brown-dark',
                   )}
                 >
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               </li>
             )
           })}
         </ul>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <DisplayToggles className="hidden md:flex" />
           {user ? (
             <ButtonLink to={homeRouteFor(user.role)} size="sm" className="group">
-              Open Lumify
+              {t('Open Lumify', 'Buka Lumify')}
               <ArrowRight
                 className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -91,10 +96,10 @@ export function Navbar() {
           ) : (
             <>
               <ButtonLink to="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">
-                Log In
+                {t('Log in', 'Masuk')}
               </ButtonLink>
               <ButtonLink to="/signup" size="sm" className="group">
-                Get Started
+                {t('Get started', 'Mulai')}
                 <ArrowRight
                   className="hidden h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 sm:block"
                   aria-hidden="true"
@@ -107,7 +112,7 @@ export function Navbar() {
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
-            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-label={menuOpen ? t('Close menu', 'Tutup menu') : t('Open menu', 'Buka menu')}
             className="flex h-10 w-10 items-center justify-center rounded-xl text-brown transition hover:bg-muted lg:hidden"
           >
             {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
@@ -120,6 +125,10 @@ export function Navbar() {
           id="mobile-menu"
           className="absolute inset-x-0 top-[72px] h-[calc(100svh-72px)] animate-fade-in overflow-y-auto border-t border-line/70 bg-background/95 backdrop-blur-xl lg:hidden"
         >
+          <div className="container-lumify flex items-center justify-between pt-5 md:hidden">
+            <span className="text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">{t('Display', 'Tampilan')}</span>
+            <DisplayToggles />
+          </div>
           <ul className="container-lumify space-y-1 py-6">
             {sectionLinks.map((link, index) => (
               <li key={link.id} className="animate-fade-up" style={{ animationDelay: `${index * 40}ms` }}>
@@ -131,7 +140,7 @@ export function Navbar() {
                     active === link.id && 'bg-cream',
                   )}
                 >
-                  {link.label}
+                  {t(link.label)}
                   <ArrowRight className="h-5 w-5 text-apricot" aria-hidden="true" />
                 </Link>
               </li>
@@ -140,10 +149,10 @@ export function Navbar() {
           {!user ? (
             <div className="container-lumify flex flex-col gap-3 pb-10">
               <ButtonLink to="/signup" size="lg" fullWidth>
-                Get Started
+                {t('Get started', 'Mulai')}
               </ButtonLink>
               <ButtonLink to="/login" variant="secondary" size="lg" fullWidth>
-                Log In
+                {t('Log in', 'Masuk')}
               </ButtonLink>
             </div>
           ) : null}
@@ -155,34 +164,36 @@ export function Navbar() {
   )
 }
 
-const footerGroups: { title: string; links: { href: string; label: string }[] }[] = [
+const footerGroups: { title: Text; links: { href: string; label: Text }[] }[] = [
   {
-    title: 'Lumify',
+    title: { en: 'Lumify', id: 'Lumify' },
     links: [
-      { href: '#why', label: 'Why Lumify' },
-      { href: '#framework', label: 'Detect · Support · Grow' },
-      { href: '#how-it-works', label: 'How it works' },
-      { href: '#ecosystem', label: 'Ecosystem' },
+      { href: '#why', label: { en: 'The problem', id: 'Masalahnya' } },
+      { href: '#solution', label: { en: 'Problem → Solution', id: 'Masalah → Solusi' } },
+      { href: '#framework', label: { en: 'Detect · Support · Grow', id: 'Detect · Support · Grow' } },
+      { href: '#how-it-works', label: { en: 'How it works', id: 'Cara kerja' } },
     ],
   },
   {
-    title: 'Product',
+    title: { en: 'Product', id: 'Produk' },
     links: [
-      { href: '#features', label: 'Features' },
-      { href: '#accessibility', label: 'Accessibility' },
-      { href: '#impact', label: 'Impact & roadmap' },
+      { href: '#ecosystem', label: { en: 'Ecosystem', id: 'Ekosistem' } },
+      { href: '#features', label: { en: 'Features', id: 'Fitur' } },
+      { href: '#accessibility', label: { en: 'Accessibility', id: 'Aksesibilitas' } },
+      { href: '#impact', label: { en: 'Impact & roadmap', id: 'Dampak & peta jalan' } },
     ],
   },
   {
-    title: 'Trust',
+    title: { en: 'Trust', id: 'Kepercayaan' },
     links: [
-      { href: '#safety', label: 'Safety & privacy' },
-      { href: '#support', label: 'Support & FAQ' },
+      { href: '#safety', label: { en: 'Safety & privacy', id: 'Keamanan & privasi' } },
+      { href: '#support', label: { en: 'Support & FAQ', id: 'Dukungan & FAQ' } },
     ],
   },
 ]
 
 export function Footer() {
+  const { t } = useLang()
   return (
     <footer className="grain relative border-t border-line bg-gradient-to-b from-cream/70 to-cream/40">
       <div className="container-lumify py-12 lg:py-16">
@@ -197,14 +208,17 @@ export function Footer() {
               <span className="text-sage-deep">Grow.</span>
             </p>
             <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-              A mental health companion for early intervention, built with care in Indonesia.
+              {t(
+                'A digital wellbeing and mental health companion for early support, built with care in Indonesia.',
+                'Teman digital wellbeing dan kesehatan mental untuk dukungan sejak dini, dibuat dengan sepenuh hati di Indonesia.',
+              )}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">
             {footerGroups.map((group) => (
-              <div key={group.title}>
-                <p className="text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">{group.title}</p>
+              <div key={group.title.en}>
+                <p className="text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">{t(group.title)}</p>
                 <ul className="mt-4 space-y-2.5">
                   {group.links.map((link) => (
                     <li key={link.href}>
@@ -212,7 +226,7 @@ export function Footer() {
                         to={{ pathname: '/', hash: link.href }}
                         className="text-sm text-ink-secondary transition-colors hover:text-brown-dark"
                       >
-                        {link.label}
+                        {t(link.label)}
                       </Link>
                     </li>
                   ))}
@@ -224,8 +238,10 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col gap-4 border-t border-line pt-7 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-xl text-xs leading-relaxed text-ink-muted">
-            Lumify is an emotional support companion and is not a substitute for professional mental
-            health care. In an emergency in Indonesia, call 112 or SEJIWA 119 ext. 8.
+            {t(
+              'Lumify is an emotional support companion and is not a substitute for professional mental health care. In an emergency in Indonesia, call 112 or SEJIWA 119 ext. 8.',
+              'Lumify adalah teman pendukung emosional dan bukan pengganti layanan kesehatan mental profesional. Dalam keadaan darurat di Indonesia, hubungi 112 atau SEJIWA 119 ext. 8.',
+            )}
           </p>
           <p className="text-xs text-ink-muted">© {new Date().getFullYear()} Lumify</p>
         </div>

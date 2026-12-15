@@ -23,6 +23,7 @@ export const axisProps = {
 interface TooltipEntry {
   value?: number | string
   color?: string
+  name?: string
   payload?: { label?: string }
 }
 
@@ -45,7 +46,7 @@ export function LumifyTooltip({ active, payload, label, suffix, labelFormatter }
         {payload.map((item, index) => (
           <div key={index} className="flex items-center gap-2 text-xs">
             <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white"
+              className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-surface"
               style={{ background: (item.color as string) ?? chartColors.apricot }}
             />
             <span className="tabular font-semibold text-brown-dark">
@@ -54,6 +55,8 @@ export function LumifyTooltip({ active, payload, label, suffix, labelFormatter }
             </span>
             {item.payload?.label ? (
               <span className="text-ink-muted">· {item.payload.label}</span>
+            ) : item.name ? (
+              <span className="text-ink-muted">· {item.name}</span>
             ) : null}
           </div>
         ))}

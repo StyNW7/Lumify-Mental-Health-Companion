@@ -43,7 +43,7 @@ export function LumifyBear({
       width={width}
       height={height}
       className={cn(
-        'pointer-events-none block h-auto shrink-0 overflow-hidden mix-blend-multiply',
+        'pointer-events-none block h-auto shrink-0 overflow-hidden mix-blend-multiply dark:mix-blend-normal',
         className,
       )}
     >

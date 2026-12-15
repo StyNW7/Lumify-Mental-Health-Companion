@@ -2,8 +2,10 @@ import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { homeRouteFor, useAuth } from '../context/AuthContext'
 import type { Role } from '../types'
+import { useLang } from '../i18n'
 
 function LoadingScreen() {
+  const { t } = useLang()
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-4">
@@ -11,7 +13,7 @@ function LoadingScreen() {
           className="h-8 w-8 animate-spin rounded-full border-2 border-apricot border-t-transparent"
           aria-hidden="true"
         />
-        <p className="text-sm text-ink-secondary">Loading Lumify</p>
+        <p className="text-sm text-ink-secondary">{t('Loading Lumify', 'Memuat Lumify')}</p>
       </div>
     </div>
   )

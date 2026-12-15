@@ -54,7 +54,7 @@ func (c *Chat) start(ctx context.Context, r *platform.Request) (platform.Result,
 		return platform.Result{}, platform.Fail(403, "policy_blocked", "This account cannot start a conversation.")
 	}
 	if !s.Config.SupportsVoiceLocale(locale) {
-		return platform.Result{}, platform.Fail(403, "policy_blocked", "Talk to Lumify supports English only. Set your profile language to English first.")
+		return platform.Result{}, platform.Fail(403, "policy_blocked", "Talk to Lumify does not support this language on this server yet. Switch the language to English.")
 	}
 	// A new conversation supersedes any abandoned one (closed tab, lost network).
 	if _, e = r.Tx.Exec(ctx, `UPDATE conversation_sessions SET state='interrupted',ended_at=now() WHERE owner_id=$1 AND state='active'`, r.Owner()); e != nil {

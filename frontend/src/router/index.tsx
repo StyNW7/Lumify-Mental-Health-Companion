@@ -6,6 +6,7 @@ import { UserDashboardLayout } from '../layouts/UserDashboardLayout'
 import { GuardianDashboardLayout } from '../layouts/GuardianDashboardLayout'
 import { ProtectedRoute, RoleRoute } from './guards'
 import Home from '../pages/public/Home'
+import { useLang } from '../i18n'
 
 // The landing page ships in the initial bundle; everything else is split so the
 // first visit does not pay for the dashboard and charting libraries.
@@ -13,6 +14,8 @@ const NotFound = lazy(() => import('../pages/public/NotFound'))
 
 const Login = lazy(() => import('../pages/auth/Login'))
 const SignUp = lazy(() => import('../pages/auth/SignUp'))
+const ForgotPassword = lazy(() => import('../pages/auth/ForgotPassword'))
+const ResetPassword = lazy(() => import('../pages/auth/ResetPassword'))
 const Onboarding = lazy(() => import('../pages/auth/Onboarding'))
 
 const UserOverview = lazy(() => import('../pages/user/Overview'))
@@ -70,6 +73,8 @@ const UserSettings = lazy(() =>
   })),
 )
 const Motivation = lazy(() => import('../pages/user/Motivation'))
+const WellbeingCheck = lazy(() => import('../pages/user/WellbeingCheck'))
+const Focus = lazy(() => import('../pages/user/Focus'))
 const Sos = lazy(() => import('../pages/user/Sos'))
 const Community = lazy(() => import('../pages/user/Community'))
 const GuardianOverview = lazy(() =>
@@ -90,6 +95,7 @@ const legacySections = [
 ]
 
 function RouteFallback() {
+  const { t } = useLang()
   return (
     <div
       className="flex min-h-[50vh] items-center justify-center"
@@ -100,7 +106,7 @@ function RouteFallback() {
         className="h-7 w-7 animate-spin rounded-full border-2 border-apricot border-t-transparent"
         aria-hidden="true"
       />
-      <span className="sr-only">Loading</span>
+      <span className="sr-only">{t('Loading', 'Memuat')}</span>
     </div>
   )
 }
@@ -128,9 +134,11 @@ export function AppRouter() {
           path="/guardian"
           element={<Navigate to="/app/guardian" replace />}
         />
-        <Route path="/auth/complete" element={<Login />} />
+        <Route path="/auth/complete" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/onboarding" element={<Onboarding />} />
 
         <Route
@@ -147,6 +155,8 @@ export function AppRouter() {
           <Route path="lumify" element={<TalkToLumify />} />
           <Route path="mood" element={<MoodPatterns />} />
           <Route path="motivation" element={<Motivation />} />
+          <Route path="check" element={<WellbeingCheck />} />
+          <Route path="focus" element={<Focus />} />
           <Route path="sos" element={<Sos />} />
           <Route path="community" element={<Community />} />
           <Route path="journal" element={<Journal />} />

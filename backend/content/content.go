@@ -8,3 +8,9 @@ import _ "embed"
 //
 //go:embed voice-fallback.en-US.json
 var VoiceFallbackEnUS []byte
+
+// VoiceFallbackIdID is the owner-authorized Indonesian fallback pack, used
+// when a person sets their language to Bahasa Indonesia.
+//
+//go:embed voice-fallback.id-ID.json
+var VoiceFallbackIdID []byte

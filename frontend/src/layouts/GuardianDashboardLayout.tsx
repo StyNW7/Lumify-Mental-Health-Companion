@@ -7,8 +7,11 @@ export function GuardianDashboardLayout() {
       nav={guardianNav}
       mobileNav={guardianMobileNav}
       role="guardian"
-      roleLabel="Guardian view"
-      footerNote="Private conversations remain private. You see wellbeing patterns and safety signals only."
+      roleLabel={{ en: 'Guardian view', id: 'Tampilan pendamping' }}
+      footerNote={{
+        en: 'Private conversations remain private. You see wellbeing patterns and safety signals only.',
+        id: 'Percakapan pribadi tetap pribadi. Kamu hanya melihat pola kesejahteraan dan sinyal keselamatan.',
+      }}
     />
   )
 }

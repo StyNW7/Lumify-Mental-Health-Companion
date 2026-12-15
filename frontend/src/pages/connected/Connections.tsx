@@ -16,7 +16,8 @@ import { useAuth } from '../../context/AuthContext'
 import { Button } from '../../components/ui/Button'
 import { Screen, Panel, Field, Feedback, RemoteState } from './shared'
 import { inputClass, useRemote, useAction, date, words } from './state'
-import { isValidPhone, normalizePhone, PHONE_HINT } from '../../lib/format'
+import { isValidPhone, normalizePhone, phoneHint } from '../../lib/format'
+import { useLang } from '../../i18n'
 
 export function CirclePage() {
   const contacts = useRemote<Contact[]>('/v1/trusted-contacts', true)
@@ -25,13 +26,17 @@ export function CirclePage() {
   const [relationship, setRelationship] =
     useState<Contact['relationship']>('friend')
   const action = useAction()
+  const { t } = useLang()
   return (
     <Screen
-      title="Circle of trust"
-      description="Adding a contact does not grant access or send an alert."
+      title={t('Circle of Trust', 'Lingkar Kepercayaan')}
+      description={t(
+        'The people you would reach out to on a hard day. Adding a contact does not grant access or send an alert.',
+        'Orang-orang yang akan kamu hubungi di hari yang berat. Menambahkan kontak tidak memberi akses atau mengirim peringatan.',
+      )}
     >
       <Panel>
-        <h2 className="text-xl font-semibold">Add a contact</h2>
+        <h2 className="text-[17px] font-semibold text-brown-dark">{t('Add a contact', 'Tambah kontak')}</h2>
         <form
           className="space-y-3"
           onSubmit={(e) => {
@@ -40,7 +45,7 @@ export function CirclePage() {
               const normalized = normalizePhone(phone)
               setPhone(normalized)
               if (normalized && !isValidPhone(normalized))
-                throw new Error(PHONE_HINT)
+                throw new Error(phoneHint())
               await api('/v1/trusted-contacts', {
                 method: 'POST',
                 body: {
@@ -55,7 +60,7 @@ export function CirclePage() {
             })
           }}
         >
-          <Field label="Name">
+          <Field label={t('Name', 'Nama')}>
             <input
               className={inputClass}
               required
@@ -64,7 +69,7 @@ export function CirclePage() {
               onChange={(e) => setName(e.target.value)}
             />
           </Field>
-          <Field label="Phone (optional, with country code)">
+          <Field label={t('Phone (optional, with country code)', 'Telepon (opsional, dengan kode negara)')}>
             <input
               className={inputClass}
               type="tel"
@@ -74,7 +79,7 @@ export function CirclePage() {
               onBlur={(e) => setPhone(normalizePhone(e.target.value))}
             />
           </Field>
-          <Field label="Relationship">
+          <Field label={t('Relationship', 'Hubungan')}>
             <select
               className={inputClass}
               value={relationship}
@@ -83,12 +88,14 @@ export function CirclePage() {
               }
             >
               {['friend', 'family', 'guardian', 'other'].map((r) => (
-                <option key={r}>{r}</option>
+                <option key={r} value={r}>
+                  {words(r)}
+                </option>
               ))}
             </select>
           </Field>
           <Button type="submit" loading={action.busy}>
-            Add contact
+            {t('Add contact', 'Tambah kontak')}
           </Button>
           <Feedback {...action} />
         </form>
@@ -118,6 +125,7 @@ function ContactCard({
   const [phone, setPhone] = useState(contact.phone ?? '')
   const [invite, setInvite] = useState<Invite | null>(null)
   const [kind, setKind] = useState<'trusted' | 'guardian'>('trusted')
+  const { t } = useLang()
   return (
     <Panel>
       <form
@@ -128,7 +136,7 @@ function ContactCard({
             const normalized = normalizePhone(phone)
             setPhone(normalized)
             if (normalized && !isValidPhone(normalized))
-              throw new Error(PHONE_HINT)
+              throw new Error(phoneHint())
             await api(`/v1/trusted-contacts/${contact.id}`, {
               method: 'PATCH',
               body: {
@@ -141,7 +149,7 @@ function ContactCard({
           })
         }}
       >
-        <Field label="Contact name">
+        <Field label={t('Contact name', 'Nama kontak')}>
           <input
             className={inputClass}
             required
@@ -150,7 +158,7 @@ function ContactCard({
             onChange={(e) => setName(e.target.value)}
           />
         </Field>
-        <Field label="Phone">
+        <Field label={t('Phone', 'Telepon')}>
           <input
             className={inputClass}
             type="tel"
@@ -160,39 +168,39 @@ function ContactCard({
             onBlur={(e) => setPhone(normalizePhone(e.target.value))}
           />
         </Field>
-        <p>
+        <p className="text-sm text-ink-secondary">
           {words(contact.relationship)} · {words(contact.status)}
         </p>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" loading={action.busy}>
-            Save contact
+            {t('Save contact', 'Simpan kontak')}
           </Button>
           <Button
             type="button"
             variant="ghost"
             disabled={action.busy}
             onClick={() => {
-              if (window.confirm('Delete this contact and revoke its links?'))
+              if (window.confirm(t('Delete this contact and revoke its links?', 'Hapus kontak ini dan cabut koneksinya?')))
                 void action.run(async () => {
                   await api(`/v1/trusted-contacts/${contact.id}`, {
                     method: 'DELETE',
                   })
                   reload()
-                }, 'Deleted.')
+                }, t('Deleted.', 'Terhapus.'))
             }}
           >
-            Delete
+            {t('Delete', 'Hapus')}
           </Button>
         </div>
       </form>
-      <Field label="Invite as">
+      <Field label={t('Invite as', 'Undang sebagai')}>
         <select
           className={inputClass}
           value={kind}
           onChange={(e) => setKind(e.target.value as typeof kind)}
         >
-          <option value="trusted">Trusted contact</option>
-          <option value="guardian">Guardian</option>
+          <option value="trusted">{t('Trusted contact', 'Kontak terpercaya')}</option>
+          <option value="guardian">{t('Guardian', 'Pendamping')}</option>
         </select>
       </Field>
       <Button
@@ -207,14 +215,14 @@ function ContactCard({
                 body: { contact_id: contact.id, kind },
               }),
             )
-          }, 'Invitation created. Share the code privately.')
+          }, t('Invitation created. Share the code privately.', 'Undangan dibuat. Bagikan kodenya secara pribadi.'))
         }
       >
-        Create invitation
+        {t('Create invitation', 'Buat undangan')}
       </Button>
       {invite && (
         <div>
-          <p>Invitation code · expires {date(invite.expires_at)}</p>
+          <p className="text-sm text-ink-secondary">{t('Invitation code · expires', 'Kode undangan · berlaku sampai')} {date(invite.expires_at)}</p>
           <code className="block break-all rounded-xl bg-background p-3">
             {invite.code}
           </code>
@@ -231,10 +239,10 @@ function ContactCard({
                 method: 'POST',
                 body: { contact_id: contact.id, reason: 'user_request' },
               })
-            }, 'Request created. Review and confirm it in Support requests below.')
+            }, t('Request created. Review and confirm it in Support requests below.', 'Permintaan dibuat. Tinjau dan konfirmasi di bagian Permintaan dukungan di bawah.'))
           }
         >
-          Prepare support request
+          {t('Prepare support request', 'Siapkan permintaan dukungan')}
         </Button>
       )}
       <Feedback {...action} />
@@ -248,12 +256,15 @@ export function LinksPanel() {
   const action = useAction()
   const [code, setCode] = useState('')
   const [scope, setScope] = useState<Grant['scope']>('wellbeing_pulse')
+  const { t } = useLang()
   return (
     <Panel>
-      <h2 className="text-xl font-semibold">Connections and sharing</h2>
-      <p>
-        Accept an invitation, then wait for the owner to approve the link. The
-        owner selects each sharing permission.
+      <h2 className="text-[17px] font-semibold text-brown-dark">{t('Connections and sharing', 'Koneksi dan berbagi')}</h2>
+      <p className="text-sm text-ink-secondary">
+        {t(
+          'Accept an invitation, then wait for the owner to approve the link. The owner selects each sharing permission.',
+          'Terima undangan, lalu tunggu pemilik menyetujui koneksinya. Pemilik memilih setiap izin berbagi.',
+        )}
       </p>
       <form
         className="space-y-3"
@@ -266,7 +277,7 @@ export function LinksPanel() {
           })
         }}
       >
-        <Field label="Invitation code">
+        <Field label={t('Invitation code', 'Kode undangan')}>
           <input
             className={inputClass}
             required
@@ -277,7 +288,7 @@ export function LinksPanel() {
           />
         </Field>
         <Button type="submit" loading={action.busy}>
-          Accept invitation
+          {t('Accept invitation', 'Terima undangan')}
         </Button>
       </form>
       <Feedback {...action} />
@@ -285,11 +296,11 @@ export function LinksPanel() {
       <RemoteState remote={grants} />
       {links.value?.map((link) => (
         <div key={link.id} className="space-y-3 border-t border-line pt-4">
-          <h3 className="font-semibold">
+          <h3 className="font-semibold text-brown-dark">
             {link.subject_display_name} → {link.recipient_display_name}
           </h3>
-          <p>
-            {link.kind} · {link.status}
+          <p className="text-sm text-ink-secondary">
+            {words(link.kind)} · {words(link.status)}
           </p>
           {link.subject_id === profile?.id && link.status === 'accepted' && (
             <Button
@@ -305,12 +316,12 @@ export function LinksPanel() {
                 })
               }
             >
-              Approve connection
+              {t('Approve connection', 'Setujui koneksi')}
             </Button>
           )}
           {link.subject_id === profile?.id && link.status === 'active' && (
             <>
-              <Field label="Permission to share">
+              <Field label={t('Permission to share', 'Izin berbagi')}>
                 <select
                   className={inputClass}
                   value={scope}
@@ -348,7 +359,7 @@ export function LinksPanel() {
                   })
                 }
               >
-                Grant selected permission
+                {t('Grant selected permission', 'Berikan izin yang dipilih')}
               </Button>
             </>
           )}
@@ -356,7 +367,7 @@ export function LinksPanel() {
             ?.filter((g) => g.link_id === link.id && !g.revoked_at)
             .map((g) => (
               <div key={g.id} className="flex flex-wrap items-center gap-3">
-                <span>{words(g.scope)}</span>
+                <span className="text-sm text-brown-dark">{words(g.scope)}</span>
                 {link.subject_id === profile?.id && (
                   <Button
                     type="button"
@@ -366,10 +377,10 @@ export function LinksPanel() {
                       void action.run(async () => {
                         await api(`/v1/grants/${g.id}`, { method: 'DELETE' })
                         grants.reload()
-                      }, 'Permission revoked.')
+                      }, t('Permission revoked.', 'Izin dicabut.'))
                     }
                   >
-                    Revoke permission
+                    {t('Revoke permission', 'Cabut izin')}
                   </Button>
                 )}
               </div>
@@ -381,18 +392,16 @@ export function LinksPanel() {
               disabled={action.busy}
               onClick={() => {
                 if (
-                  window.confirm(
-                    'Revoke this connection and all its permissions?',
-                  )
+                  window.confirm(t('Revoke this connection and all its permissions?', 'Cabut koneksi ini beserta semua izinnya?'))
                 )
                   void action.run(async () => {
                     await api(`/v1/links/${link.id}`, { method: 'DELETE' })
                     links.reload()
                     grants.reload()
-                  }, 'Connection revoked.')
+                  }, t('Connection revoked.', 'Koneksi dicabut.'))
               }}
             >
-              Revoke connection
+              {t('Revoke connection', 'Cabut koneksi')}
             </Button>
           )}
         </div>
@@ -403,33 +412,34 @@ export function LinksPanel() {
 export function SupportRequestsPanel() {
   const remote = useRemote<SupportRequest[]>('/v1/support-requests', true)
   const action = useAction()
+  const { t } = useLang()
   return (
     <Panel>
-      <h2 className="text-xl font-semibold">Support requests</h2>
-      <p>
-        Provider acceptance does not mean that the recipient has read the
-        request.
+      <h2 className="text-[17px] font-semibold text-brown-dark">{t('Support requests', 'Permintaan dukungan')}</h2>
+      <p className="text-sm text-ink-secondary">
+        {t(
+          'Provider acceptance does not mean that the recipient has read the request.',
+          'Diterima penyedia tidak berarti penerima sudah membaca permintaannya.',
+        )}
       </p>
       <Button type="button" variant="ghost" onClick={remote.reload}>
-        Refresh requests
+        {t('Refresh requests', 'Muat ulang permintaan')}
       </Button>
       <Feedback {...action} />
       <RemoteState remote={remote} empty={!remote.value?.length} />
       {remote.value?.map((r) => (
         <div key={r.id} className="space-y-3 border-t border-line py-3">
-          <p>
+          <p className="text-sm text-brown-dark">
             {words(r.state)} · {date(r.created_at)}
           </p>
-          <p className="text-sm">Expires {date(r.expires_at)}</p>
+          <p className="text-xs text-ink-muted">{t('Expires', 'Berakhir')} {date(r.expires_at)}</p>
           {r.state === 'awaiting_permission' && (
             <Button
               type="button"
               disabled={action.busy}
               onClick={() => {
                 if (
-                  window.confirm(
-                    'Send this support request to the selected contact?',
-                  )
+                  window.confirm(t('Send this support request to the selected contact?', 'Kirim permintaan dukungan ini ke kontak yang dipilih?'))
                 )
                   void action.run(async () => {
                     await api(`/v1/support-requests/${r.id}/confirm`, {
@@ -437,10 +447,10 @@ export function SupportRequestsPanel() {
                       body: { confirmed: 'yes', version: r.version },
                     })
                     remote.reload()
-                  }, 'Request confirmed. Check its delivery state below.')
+                  }, t('Request confirmed. Check its delivery state below.', 'Permintaan dikonfirmasi. Cek status pengirimannya di bawah.'))
               }}
             >
-              Confirm sending
+              {t('Confirm sending', 'Konfirmasi kirim')}
             </Button>
           )}
           {['awaiting_permission', 'queued'].includes(r.state) && (
@@ -454,10 +464,10 @@ export function SupportRequestsPanel() {
                     method: 'DELETE',
                   })
                   remote.reload()
-                }, 'Cancelled.')
+                }, t('Cancelled.', 'Dibatalkan.'))
               }
             >
-              Cancel request
+              {t('Cancel request', 'Batalkan permintaan')}
             </Button>
           )}
         </div>
@@ -466,29 +476,36 @@ export function SupportRequestsPanel() {
   )
 }
 export function SupportPage() {
-  const resources = useRemote<SupportResource[]>('/v1/support-resources', true)
+  const { t, locale } = useLang()
+  const resources = useRemote<SupportResource[]>(`/v1/support-resources?locale=${locale}`, true)
   const referrals = useRemote<Referral[]>('/v1/referrals', true)
   const action = useAction()
   return (
     <Screen
-      title="Professional support"
-      description="Reviewed resources and your own contact records. Lumify does not book appointments."
+      title={t('Professional support', 'Bantuan profesional')}
+      description={t(
+        'Reviewed services in Indonesia and your own contact records. Lumify does not book appointments.',
+        'Layanan terverifikasi di Indonesia dan catatan kontakmu sendiri. Lumify tidak membuat janji temu.',
+      )}
     >
       <Feedback {...action} />
       <RemoteState remote={resources} empty={!resources.value?.length} />
       {resources.value?.map((r) => (
         <Panel key={r.id}>
-          <h2 className="text-xl font-semibold">{r.name}</h2>
-          <p>
-            {r.region} · {r.locale} · {r.availability_text}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[17px] font-semibold text-brown-dark">{r.name}</h2>
+            <span className="rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-brown-700">{words(r.kind)}</span>
+          </div>
+          <p className="text-sm text-ink-secondary">
+            {r.region} · {r.availability_text}
           </p>
           <a
-            className="underline"
+            className="text-sm font-semibold text-apricot-700 underline underline-offset-4"
             href={r.access_url}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Visit resource
+            {t('Visit resource', 'Kunjungi layanan')}
           </a>
           {r.phone && (
             <a className="block underline" href={`tel:${r.phone}`}>
@@ -509,20 +526,20 @@ export function SupportPage() {
               })
             }
           >
-            Add to my contact records
+            {t('Add to my contact records', 'Tambahkan ke catatan kontakku')}
           </Button>
         </Panel>
       ))}
       <Panel>
-        <h2 className="text-xl font-semibold">My contact records</h2>
+        <h2 className="text-[17px] font-semibold text-brown-dark">{t('My contact records', 'Catatan kontakku')}</h2>
         <RemoteState remote={referrals} empty={!referrals.value?.length} />
         {referrals.value?.map((r) => (
           <div key={r.id} className="space-y-3 border-t border-line py-3">
             <p>
               {resources.value?.find((x) => x.id === r.resource_id)?.name ??
-                'Support resource'}
+                t('Support resource', 'Layanan dukungan')}
             </p>
-            <Field label="Status reported by you">
+            <Field label={t('Status reported by you', 'Status menurutmu')}>
               <select
                 className={inputClass}
                 disabled={action.busy}
@@ -554,14 +571,14 @@ export function SupportPage() {
               variant="ghost"
               disabled={action.busy}
               onClick={() => {
-                if (window.confirm('Delete this contact record?'))
+                if (window.confirm(t('Delete this contact record?', 'Hapus catatan kontak ini?')))
                   void action.run(async () => {
                     await api(`/v1/referrals/${r.id}`, { method: 'DELETE' })
                     referrals.reload()
-                  }, 'Deleted.')
+                  }, t('Deleted.', 'Terhapus.'))
               }}
             >
-              Delete record
+              {t('Delete record', 'Hapus catatan')}
             </Button>
           </div>
         ))}
@@ -573,22 +590,23 @@ export function AlertsPage() {
   const remote = useRemote<Alert[]>('/v1/alerts', true)
   const action = useAction()
   const [reach, setReach] = useState<ReachOut | null>(null)
+  const { t } = useLang()
   return (
     <Screen
-      title="Safety alerts"
-      description="Only alerts addressed to your account appear here."
+      title={t('Safety alerts', 'Peringatan keamanan')}
+      description={t('Only alerts addressed to your account appear here.', 'Hanya peringatan untuk akunmu yang muncul di sini.')}
     >
       <Button type="button" variant="secondary" onClick={remote.reload}>
-        Refresh alerts
+        {t('Refresh alerts', 'Muat ulang peringatan')}
       </Button>
       <Feedback {...action} />
       <RemoteState remote={remote} empty={!remote.value?.length} />
       {remote.value?.map((a) => (
         <Panel key={a.id}>
-          <h2 className="text-xl font-semibold">
-            Check in with {a.subject_display_name}
+          <h2 className="text-[17px] font-semibold text-brown-dark">
+            {t('Check in with', 'Sapa')} {a.subject_display_name}
           </h2>
-          <p>
+          <p className="text-sm text-ink-secondary">
             {words(a.state)} · {date(a.created_at)}
           </p>
           <Button
@@ -598,10 +616,10 @@ export function AlertsPage() {
               void action.run(async () => {
                 await api(`/v1/alerts/${a.id}/acknowledge`, { method: 'POST' })
                 remote.reload()
-              }, 'Acknowledged.')
+              }, t('Acknowledged.', 'Sudah ditandai.'))
             }
           >
-            Acknowledge
+            {t('Acknowledge', 'Tandai sudah dibaca')}
           </Button>
           <Button
             type="button"
@@ -613,20 +631,20 @@ export function AlertsPage() {
               }, '')
             }
           >
-            Contact options
+            {t('Contact options', 'Pilihan kontak')}
           </Button>
         </Panel>
       ))}
       {reach && (
         <Panel>
-          <h2 className="text-xl font-semibold">Reach out</h2>
-          <p>{reach.message_template}</p>
+          <h2 className="text-[17px] font-semibold text-brown-dark">{t('Reach out', 'Menyapa')}</h2>
+          <p className="text-sm text-ink">{reach.message_template}</p>
           {reach.phone ? (
             <a className="underline" href={`tel:${reach.phone}`}>
-              Call {reach.phone}
+              {t('Call', 'Telepon')} {reach.phone}
             </a>
           ) : (
-            <p>No phone number has been shared.</p>
+            <p className="text-sm text-ink-secondary">{t('No phone number has been shared.', 'Belum ada nomor telepon yang dibagikan.')}</p>
           )}
         </Panel>
       )}

@@ -180,7 +180,7 @@ func fresh(r *platform.Request) bool {
 }
 func (s *Service) createExport(ctx context.Context, r *platform.Request) (platform.Result, error) {
 	if !fresh(r) {
-		return platform.Result{}, platform.Fail(403, "forbidden", "Sign in again before exporting data.")
+		return platform.Result{}, platform.Fail(403, "forbidden", "Confirm your password before exporting data.")
 	}
 	var count int
 	e := r.Tx.QueryRow(ctx, `SELECT count(*) FROM data_jobs WHERE owner_id=$1 AND kind='export' AND state IN ('queued','running','ready')`, r.Owner()).Scan(&count)
@@ -194,9 +194,12 @@ func (s *Service) createExport(ctx context.Context, r *platform.Request) (platfo
 	return platform.Result{Status: 202, Body: v}, e
 }
 func (s *Service) createDeletion(ctx context.Context, r *platform.Request) (platform.Result, error) {
+	if platform.IsDemoAccount(r.Owner()) {
+		return platform.Result{}, platform.DemoLocked()
+	}
 	account := r.String("scope") == "account"
 	if account && !fresh(r) {
-		return platform.Result{}, platform.Fail(403, "forbidden", "Sign in again before deleting the account.")
+		return platform.Result{}, platform.Fail(403, "forbidden", "Confirm your password before deleting the account.")
 	}
 	kind := "delete_history"
 	var receiptHash any
@@ -222,6 +225,10 @@ func (s *Service) createDeletion(ctx context.Context, r *platform.Request) (plat
 			return platform.Result{}, e
 		}
 		if _, e = r.Tx.Exec(ctx, `UPDATE auth_sessions SET revoked_at=now() WHERE owner_id=$1`, r.Owner()); e != nil {
+			return platform.Result{}, e
+		}
+		// Free the email address at once so it can be registered again.
+		if _, e = r.Tx.Exec(ctx, `DELETE FROM password_credentials WHERE owner_id=$1`, r.Owner()); e != nil {
 			return platform.Result{}, e
 		}
 	}
@@ -345,7 +352,7 @@ func (s *Service) export(ctx context.Context, id, owner, lease string, generatio
 		return e
 	}
 	result["profile"] = profile
-	for name, fields := range map[string]string{"journals": "id,topic,reflection,insights,created_at,updated_at", "mood_entries": "id,label,source,occurred_at,timezone,created_at,updated_at", "memories": "id,text,category,created_at,updated_at"} {
+	for name, fields := range map[string]string{"journals": "id,topic,reflection,insights,created_at,updated_at", "mood_entries": "id,label,source,occurred_at,timezone,created_at,updated_at", "memories": "id,text,category,created_at,updated_at", "wellbeing_checks": "id,kind,answers,score,band,created_at", "focus_sessions": "id,minutes,completed_at"} {
 		items, e := platform.Rows(ctx, tx, "SELECT to_jsonb(x) FROM (SELECT "+fields+" FROM "+name+" WHERE owner_id=$1 ORDER BY created_at,id LIMIT 50001) x", owner)
 		if e != nil {
 			return e
@@ -428,7 +435,7 @@ func (s *Service) delete(ctx context.Context, id, owner, kind, lease string) err
 		return e
 	}
 	// Children precede sessions. Retained contacts/links never carry conversation text.
-	for _, table := range []string{"support_requests", "safety_events", "journals", "mood_entries", "memories", "conversation_sessions"} {
+	for _, table := range []string{"support_requests", "safety_events", "journals", "mood_entries", "memories", "wellbeing_checks", "focus_sessions", "conversation_sessions"} {
 		for {
 			if e = ctx.Err(); e != nil {
 				return e
@@ -496,7 +503,7 @@ func (s *Service) Retention(ctx context.Context) {
 		return
 	}
 	defer tx.Rollback(context.Background())
-	queries := []string{`DELETE FROM idempotency_records WHERE expires_at<=now()`, `DELETE FROM auth_flows WHERE expires_at<now()`, `DELETE FROM mobile_login_codes WHERE expires_at<now()`, `DELETE FROM auth_sessions WHERE refresh_expires_at<now()`, `DELETE FROM audit_events WHERE created_at<now()-interval '90 days'`, `DELETE FROM deletion_ledger WHERE expires_at<now()`, `DELETE FROM data_jobs WHERE kind='delete_account' AND expires_at<now()`, `DELETE FROM support_requests WHERE created_at<now()-interval '30 days'`, `DELETE FROM safety_events WHERE expires_at<now() AND NOT EXISTS(SELECT 1 FROM support_requests q WHERE q.safety_event_id=safety_events.id)`, `DELETE FROM session_drafts WHERE expires_at<now()`, `DELETE FROM pending_safety_events WHERE expires_at<now()`}
+	queries := []string{`DELETE FROM idempotency_records WHERE expires_at<=now()`, `DELETE FROM auth_sessions WHERE refresh_expires_at<now()`, `DELETE FROM audit_events WHERE created_at<now()-interval '90 days'`, `DELETE FROM deletion_ledger WHERE expires_at<now()`, `DELETE FROM data_jobs WHERE kind='delete_account' AND expires_at<now()`, `DELETE FROM support_requests WHERE created_at<now()-interval '30 days'`, `DELETE FROM safety_events WHERE expires_at<now() AND NOT EXISTS(SELECT 1 FROM support_requests q WHERE q.safety_event_id=safety_events.id)`, `DELETE FROM session_drafts WHERE expires_at<now()`, `DELETE FROM pending_safety_events WHERE expires_at<now()`}
 	for _, q := range queries {
 		if _, e = tx.Exec(ctx, q); e != nil {
 			return

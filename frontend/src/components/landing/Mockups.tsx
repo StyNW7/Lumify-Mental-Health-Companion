@@ -1,5 +1,6 @@
 import { BatteryMedium, Mic, ShieldCheck, Wifi } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { useLang } from '../../i18n'
 import { Waveform } from '../voice/VoiceOrb'
 
 /**
@@ -17,7 +18,7 @@ export function CompanionMockup({ className }: { className?: string }) {
         className,
       )}
       role="img"
-      aria-label="Illustration of the Lumify Companion device"
+      aria-label="Lumify Companion"
     >
       {/* Inner contour and a soft top-left light source */}
       <span className="absolute inset-3 rounded-[42%_42%_46%_46%/48%_48%_40%_40%] border border-white/55" />
@@ -43,20 +44,21 @@ export function CompanionMockup({ className }: { className?: string }) {
 
 /** Phone frame showing a compact Lumify conversation surface. */
 export function PhoneMockup({ className }: { className?: string }) {
+  const { t } = useLang()
   return (
     <div
       className={cn(
-        'relative w-[240px] shrink-0 rounded-[40px] bg-gradient-to-b from-brown-700 to-brown-900 p-[7px]',
+        'relative w-[240px] shrink-0 rounded-[40px] bg-gradient-to-b from-brown-700 to-brown-900 p-[7px] dark:from-[#4a382a] dark:to-[#1f1712]',
         'shadow-[0_28px_60px_rgba(82,58,40,0.30),inset_0_1px_0_rgba(255,255,255,0.18)]',
         className,
       )}
       role="img"
-      aria-label="Illustration of the Lumify app on a phone"
+      aria-label={t('Illustration of the Lumify app on a phone', 'Ilustrasi aplikasi Lumify di ponsel')}
     >
       <div className="relative overflow-hidden rounded-[33px] bg-background">
         {/* Notch */}
         <span
-          className="absolute left-1/2 top-2 z-10 h-4 w-16 -translate-x-1/2 rounded-full bg-brown-900"
+          className="absolute left-1/2 top-2 z-10 h-4 w-16 -translate-x-1/2 rounded-full bg-brown-900 dark:bg-[#1f1712]"
           aria-hidden="true"
         />
 
@@ -69,7 +71,7 @@ export function PhoneMockup({ className }: { className?: string }) {
         </div>
 
         <div className="px-4 pb-5">
-          <p className="text-[11px] font-medium text-ink-muted">Talk to Lumify</p>
+          <p className="text-[11px] font-medium text-ink-muted">{t('Talk to Lumify', 'Ngobrol dengan Lumify')}</p>
 
           <div className="mt-3 flex justify-center">
             <div className="relative flex h-[96px] w-[96px] items-center justify-center rounded-full bg-gradient-to-br from-[#F2DDBE] to-[#D4954D] shadow-[0_10px_26px_rgba(212,149,77,0.38),inset_0_2px_8px_rgba(255,255,255,0.5)]">
@@ -82,22 +84,24 @@ export function PhoneMockup({ className }: { className?: string }) {
               </span>
             </div>
           </div>
-          <p className="mt-3 text-center text-[11px] font-semibold text-brown">Listening</p>
+          <p className="mt-3 text-center text-[11px] font-semibold text-brown">{t('Listening', 'Mendengarkan')}</p>
 
           <div className="mt-4 space-y-2">
             <div className="ml-6 rounded-2xl rounded-tr-md bg-gradient-to-br from-brown-600 to-brown-800 px-3 py-2 text-[10px] leading-relaxed text-cream shadow-card">
-              I have been feeling really overwhelmed today.
+              {t('I have been feeling really overwhelmed today.', 'Hari ini aku merasa benar-benar kewalahan.')}
             </div>
             <div className="mr-4 rounded-2xl rounded-tl-md bg-cream px-3 py-2 text-[10px] leading-relaxed text-brown-dark shadow-card">
-              That sounds like a lot to carry. Would you like to talk about it, or slow things down
-              first?
+              {t(
+                'That sounds like a lot to carry. Would you like to talk about it, or slow things down first?',
+                'Kedengarannya berat sekali. Mau cerita, atau kita tenangkan diri dulu sejenak?',
+              )}
             </div>
           </div>
 
           <div className="mt-4 flex items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2 shadow-inset">
             <ShieldCheck className="h-3 w-3 shrink-0 text-sage" />
             <span className="text-[9px] leading-tight text-ink-secondary">
-              Nothing is saved unless you choose to keep it.
+              {t('Nothing is saved unless you choose to keep it.', 'Tidak ada yang disimpan kecuali kamu memilihnya.')}
             </span>
           </div>
         </div>

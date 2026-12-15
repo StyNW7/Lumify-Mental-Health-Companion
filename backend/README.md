@@ -1,7 +1,7 @@
 # Lumify backend
 
-A stateless Go API (Go 1.27.1, standard `net/http`, PostgreSQL via pgx). It owns login (OIDC
-sessions), wellbeing records, conversations and the AI safety pipeline, guardian permissions,
+A stateless Go API (Go 1.27.1, standard `net/http`, PostgreSQL via pgx). It owns login (email +
+password accounts, argon2id, cookie sessions), wellbeing records, conversations and the AI safety pipeline, guardian permissions,
 support resources, data export/deletion, and Companion device pairing.
 
 ## Run
@@ -19,7 +19,7 @@ Database migrations (`internal/store/migrations`) run automatically on the first
   cron calls `/api/cron` (protected by `CRON_SECRET`) for retention clean-up.
 - No in-memory state between requests: review drafts (encrypted), safety offers and export
   files are stored in PostgreSQL, so any number of instances can run.
-- Public URL, allowed origin and login callback default to the Vercel production domain.
+- Public URL and allowed origin default to the Vercel production domain.
 
 ## Layout
 
@@ -30,7 +30,7 @@ Database migrations (`internal/store/migrations`) run automatically on the first
 | `serverless` | Request entry, host defaults, opportunistic jobs, cron |
 | `internal/app` | Wires every module into one HTTP handler |
 | `internal/httpapi` | Routing and validation from `contract.json` (generated from `openapi.yaml`) |
-| `internal/auth` | OIDC login, cookie sessions, CSRF |
+| `internal/auth` | Sign-up, login, password reset/change, re-authentication, cookie sessions, CSRF |
 | `internal/conversation` | Talk to Lumify (HTTP turns), review drafts |
 | `internal/safety` | Assess → reply → check pipeline with reviewed fallbacks |
 | `internal/wellbeing` | Mood, journal, toolkit content, preferences, memories |

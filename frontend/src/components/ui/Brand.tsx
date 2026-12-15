@@ -55,7 +55,7 @@ export function Logo({
 
   if (!to) return content
   return (
-    <Link to={to} aria-label="Lumify home" className="rounded-2xl">
+    <Link to={to} aria-label="Lumify" className="rounded-2xl">
       {content}
     </Link>
   )

@@ -70,7 +70,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6">
       <div
-        className="absolute inset-0 bg-brown-900/40 backdrop-blur-[3px] animate-fade-in"
+        className="absolute inset-0 bg-brown-900/40 backdrop-blur-[3px] animate-fade-in dark:bg-black/60"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -101,7 +101,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             type="button"
             onClick={onClose}
             className="-mr-1 shrink-0 rounded-xl p-2 text-ink-muted transition-all duration-200 hover:rotate-90 hover:bg-muted hover:text-brown-dark"
-            aria-label="Close dialog"
+            aria-label="Close / Tutup"
           >
             <X className="h-5 w-5" />
           </button>
@@ -147,7 +147,7 @@ export function Drawer({ open, onClose, title, children, side = 'right', width =
   return createPortal(
     <div className="fixed inset-0 z-[95]">
       <div
-        className="absolute inset-0 bg-brown-900/40 backdrop-blur-[2px] animate-fade-in"
+        className="absolute inset-0 bg-brown-900/40 backdrop-blur-[2px] animate-fade-in dark:bg-black/60"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -167,7 +167,7 @@ export function Drawer({ open, onClose, title, children, side = 'right', width =
             type="button"
             onClick={onClose}
             className="rounded-xl p-2 text-ink-muted transition hover:bg-muted hover:text-brown-dark"
-            aria-label="Close panel"
+            aria-label="Close / Tutup"
           >
             <X className="h-5 w-5" />
           </button>

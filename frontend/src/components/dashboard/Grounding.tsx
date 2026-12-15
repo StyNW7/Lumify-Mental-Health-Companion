@@ -2,23 +2,25 @@ import { useEffect, useState } from 'react'
 import { Check, RotateCcw } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
+import { useLang } from '../../i18n'
 
 const senses = [
-  { count: 5, sense: 'see', hint: 'Look around. Name five things you can see.' },
-  { count: 4, sense: 'touch', hint: 'Notice four things you can feel or touch.' },
-  { count: 3, sense: 'hear', hint: 'Listen for three sounds, near or far.' },
-  { count: 2, sense: 'smell', hint: 'Find two things you can smell.' },
-  { count: 1, sense: 'taste', hint: 'Notice one thing you can taste.' },
+  { count: 5, sense: 'see', title: { en: '5 things you can see', id: '5 hal yang bisa kamu lihat' }, hint: { en: 'Look around. Name five things you can see.', id: 'Lihat sekelilingmu. Sebutkan lima hal yang kamu lihat.' } },
+  { count: 4, sense: 'touch', title: { en: '4 things you can touch', id: '4 hal yang bisa kamu sentuh' }, hint: { en: 'Notice four things you can feel or touch.', id: 'Rasakan empat hal yang bisa kamu sentuh.' } },
+  { count: 3, sense: 'hear', title: { en: '3 things you can hear', id: '3 hal yang bisa kamu dengar' }, hint: { en: 'Listen for three sounds, near or far.', id: 'Dengarkan tiga suara, dekat atau jauh.' } },
+  { count: 2, sense: 'smell', title: { en: '2 things you can smell', id: '2 hal yang bisa kamu cium' }, hint: { en: 'Find two things you can smell.', id: 'Temukan dua aroma di sekitarmu.' } },
+  { count: 1, sense: 'taste', title: { en: '1 thing you can taste', id: '1 hal yang bisa kamu kecap' }, hint: { en: 'Notice one thing you can taste.', id: 'Rasakan satu rasa di mulutmu.' } },
 ]
 
 /** Interactive 5-4-3-2-1 grounding: one sense at a time, at your own pace. */
 export function GroundingSteps() {
   const [done, setDone] = useState(0)
+  const { t } = useLang()
   const finished = done >= senses.length
   return (
     <div>
       <div className="mb-4 flex items-center justify-between text-xs font-semibold text-ink-muted">
-        <span>Progress</span>
+        <span>{t('Progress', 'Progres')}</span>
         <span className="tabular">
           {Math.min(done, senses.length)} / {senses.length}
         </span>
@@ -55,12 +57,12 @@ export function GroundingSteps() {
                 </span>
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-brown-dark">
-                    {step.count} {step.count === 1 ? 'thing' : 'things'} you can {step.sense}
+                    {t(step.title)}
                   </span>
-                  <span className="block text-xs text-ink-secondary">{step.hint}</span>
+                  <span className="block text-xs text-ink-secondary">{t(step.hint)}</span>
                 </span>
                 {state === 'current' ? (
-                  <span className="ml-auto shrink-0 text-xs font-semibold text-apricot-700">Tap when done</span>
+                  <span className="ml-auto shrink-0 text-xs font-semibold text-apricot-700">{t('Tap when done', 'Ketuk jika selesai')}</span>
                 ) : null}
               </button>
             </li>
@@ -69,10 +71,10 @@ export function GroundingSteps() {
       </ol>
       {finished ? (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-4">
-          <p className="text-sm font-medium text-brown-dark">Well done. You are here, right now.</p>
+          <p className="text-sm font-medium text-brown-dark">{t('Well done. You are here, right now.', 'Bagus sekali. Kamu ada di sini, saat ini.')}</p>
           <Button variant="secondary" size="sm" onClick={() => setDone(0)}>
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Again
+            {t('Again', 'Ulangi')}
           </Button>
         </div>
       ) : null}
@@ -81,14 +83,15 @@ export function GroundingSteps() {
 }
 
 const phases = [
-  { label: 'Breathe in', seconds: 4, grow: true },
-  { label: 'Hold', seconds: 4, grow: true },
-  { label: 'Breathe out', seconds: 6, grow: false },
+  { label: { en: 'Breathe in', id: 'Tarik napas' }, seconds: 4, grow: true },
+  { label: { en: 'Hold', id: 'Tahan' }, seconds: 4, grow: true },
+  { label: { en: 'Breathe out', id: 'Hembuskan' }, seconds: 6, grow: false },
 ]
 
 /** Calm visual breathing: 4 in, 4 hold, 6 out. Optional minute timer. */
 export function BreathingCircle({ minutes }: { minutes?: number }) {
   const [phase, setPhase] = useState(2)
+  const { t } = useLang()
   const [left, setLeft] = useState(minutes ? minutes * 60 : 0)
   const running = !minutes || left > 0
   useEffect(() => {
@@ -118,7 +121,7 @@ export function BreathingCircle({ minutes }: { minutes?: number }) {
           style={{ transitionDuration: `${current.seconds * 1000}ms` }}
         />
         <span className="relative text-center text-sm font-semibold text-brown-dark" aria-live="polite">
-          {running ? current.label : 'Nicely done'}
+          {running ? t(current.label) : t('Nicely done', 'Bagus sekali')}
         </span>
       </div>
       {minutes ? (
@@ -128,7 +131,7 @@ export function BreathingCircle({ minutes }: { minutes?: number }) {
           </span>
           {!running ? (
             <Button size="sm" variant="secondary" onClick={() => setLeft(minutes * 60)}>
-              Start again
+              {t('Start again', 'Mulai lagi')}
             </Button>
           ) : null}
         </div>

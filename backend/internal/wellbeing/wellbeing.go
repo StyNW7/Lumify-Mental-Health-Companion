@@ -54,6 +54,10 @@ func (s *Service) Handlers() map[string]platform.Handler {
 		"listSupportResources": s.listSupportResources,
 		"getSupportResource":   s.getSupportResource,
 		"getSafetyPlan":        s.getSafetyPlan,
+		"listWellbeingCheck":   s.listChecks,
+		"createWellbeingCheck": s.createCheck,
+		"listFocusSession":     s.listFocus,
+		"createFocusSession":   s.createFocus,
 		"setSafetyPlan":        s.setSafetyPlan,
 	}
 }

@@ -1,95 +1,68 @@
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-} from 'recharts'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import type { Trends } from '../../api/schema'
-import { axisProps, chartColors } from '../../components/charts/chartTheme'
+import { LumifyTooltip, chartColors } from '../../components/charts/chartTheme'
+import { useTheme } from '../../context/ThemeContext'
+import { useLang } from '../../i18n'
 import { moods, words } from './state'
-const colors = [
-  chartColors.terracotta,
-  chartColors.brownSoft,
-  chartColors.custard,
-  chartColors.apricot,
-  chartColors.sage,
-  chartColors.grid,
-]
+
 export function TrendChart({ value }: { value: Trends }) {
+  const { isDark } = useTheme()
+  const { t } = useLang()
+  const grid = isDark ? '#2E2620' : chartColors.grid
+  const axis = isDark ? '#8F8173' : chartColors.axis
+  const colors = [
+    chartColors.terracotta,
+    isDark ? '#9B8069' : chartColors.brownSoft,
+    isDark ? '#BDB26F' : chartColors.custard,
+    chartColors.apricot,
+    chartColors.sage,
+    isDark ? '#4A3E34' : chartColors.grid,
+  ]
+  const axisProps = { tick: { fill: axis, fontSize: 11, fontWeight: 500 }, tickLine: false, axisLine: false }
   const rows = value.buckets.map((b) => ({
     date: b.start_date,
     ...Object.fromEntries(
-      moods.map((m) => [
-        m,
-        b.state === 'available'
-          ? (b.counts.find((c) => c.label === m)?.count ?? 0)
-          : null,
-      ]),
+      moods.map((m) => [m, b.state === 'available' ? (b.counts.find((c) => c.label === m)?.count ?? 0) : null]),
     ),
   }))
-  if (
-    !value.buckets.some(
-      (b) => b.state === 'available' && b.counts.some((c) => c.count > 0),
-    )
-  )
+  if (!value.buckets.some((b) => b.state === 'available' && b.counts.some((c) => c.count > 0)))
     return (
       <p className="py-12 text-center text-sm text-ink-secondary">
-        Your pattern will appear when enough check-ins are available.
+        {t('Your pattern will appear when enough check-ins are available.', 'Polamu akan muncul setelah cukup banyak check-in.')}
       </p>
     )
   return (
     <div className="space-y-4">
-      <div
-        className="h-64 w-full min-w-0"
-        aria-label="Mood check-in counts by date"
-      >
+      <div className="h-64 w-full min-w-0" aria-label={t('Mood check-in counts by date', 'Jumlah check-in mood per tanggal')}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows}>
-            <CartesianGrid stroke={chartColors.grid} vertical={false} />
-            <XAxis
-              dataKey="date"
-              {...axisProps}
-              tickFormatter={(v) => String(v).slice(5)}
-            />
+            <CartesianGrid stroke={grid} vertical={false} />
+            <XAxis dataKey="date" {...axisProps} tickFormatter={(v) => String(v).slice(5)} />
             <YAxis {...axisProps} allowDecimals={false} />
-            <Tooltip />
+            <Tooltip cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(82,58,40,0.05)' }} content={<LumifyTooltip />} />
             {moods.map((m, i) => (
-              <Bar
-                key={m}
-                dataKey={m}
-                name={words(m)}
-                stackId="mood"
-                fill={colors[i]}
-              />
+              <Bar key={m} dataKey={m} name={words(m)} stackId="mood" fill={colors[i]} radius={i === moods.length - 1 ? [4, 4, 0, 0] : 0} />
             ))}
           </BarChart>
         </ResponsiveContainer>
       </div>
       <div className="flex flex-wrap gap-3 text-xs text-ink-secondary">
         {moods.map((m, i) => (
-          <span className="inline-flex items-center gap-1.5 capitalize" key={m}>
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{ background: colors[i] }}
-            />
+          <span className="inline-flex items-center gap-1.5" key={m}>
+            <span className="h-2 w-2 rounded-full" style={{ background: colors[i] }} />
             {words(m)}
           </span>
         ))}
       </div>
       <details className="text-sm text-ink-secondary">
-        <summary className="cursor-pointer font-medium text-brown">
-          View data table
-        </summary>
+        <summary className="cursor-pointer font-medium text-brown">{t('View data table', 'Lihat tabel data')}</summary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-left">
             <thead>
               <tr>
-                <th className="p-2">Period</th>
+                <th className="p-2">{t('Period', 'Periode')}</th>
                 {moods.map((m) => (
-                  <th className="p-2 capitalize" key={m}>
+                  <th className="p-2" key={m}>
                     {words(m)}
                   </th>
                 ))}
@@ -103,7 +76,7 @@ export function TrendChart({ value }: { value: Trends }) {
                     <td className="p-2" key={m}>
                       {b.state === 'available'
                         ? (b.counts.find((c) => c.label === m)?.count ?? 0)
-                        : 'Not enough data'}
+                        : t('Not enough data', 'Data belum cukup')}
                     </td>
                   ))}
                 </tr>

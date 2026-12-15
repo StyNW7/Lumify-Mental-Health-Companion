@@ -1,6 +1,6 @@
 export type Error = { code: "unauthenticated" | "forbidden" | "not_found" | "invalid_request" | "version_conflict" | "idempotency_conflict" | "request_in_progress" | "rate_limited" | "dependency_unavailable" | "draft_expired" | "policy_blocked" | "claim_expired" | "device_owned" | "recipient_unavailable" | "invalid_state" | "unsupported_language"; message: string; request_id: string; fields: ({ field: string; code: string })[] }
 
-export type Profile = { id: string; display_name: string; locale: "id-ID" | "en-US"; timezone: string; roles: ("user" | "guardian")[]; eligibility: "pending" | "allowed" | "blocked"; age_band: "under_18" | "18_plus" | "unknown"; deleting: boolean; version: number; shared_phone: string | null }
+export type Profile = { id: string; display_name: string; email?: string | null; locale: "id-ID" | "en-US"; timezone: string; roles: ("user" | "guardian")[]; eligibility: "pending" | "allowed" | "blocked"; age_band: "under_18" | "18_plus" | "unknown"; deleting: boolean; version: number; shared_phone: string | null; demo?: boolean }
 
 export type ProfileUpdate = { display_name: string; locale: "id-ID" | "en-US"; timezone: string; roles: ("user" | "guardian")[]; age_band: "under_18" | "18_plus" | "unknown"; version: number; shared_phone: string | null }
 
@@ -132,16 +132,6 @@ export type DeletionCreate = { scope: "history" | "account"; confirmation: "dele
 
 export type DataJob = { id: string; kind: "export" | "delete_history" | "delete_account"; state: "queued" | "running" | "waiting_provider" | "ready" | "complete" | "failed" | "expired"; created_at: string; expires_at: string | null; download_path: string | null; receipt: string | null }
 
-export type AuthStart = { client: "web" | "mobile"; return_path: "/app" | "/guardian"; mobile_challenge?: string }
-
-export type AuthRedirect = { authorization_url: string; expires_at: string }
-
-export type MobileExchange = { code: string; verifier: string }
-
-export type Tokens = { access_token: string; refresh_token: string; expires_in: number }
-
-export type Refresh = { refresh_token: string }
-
 export type Health = { status: "ok" }
 
 export type GrantApproval = { version: number }
@@ -177,3 +167,23 @@ export type AlertPage = { items: (Alert)[]; next_cursor: string | null }
 export type Csrf = { token: string }
 
 export type ExportData = { schema_version: "1"; exported_at: string; profile: Profile; journals: (Journal)[]; moods: (MoodEntry)[]; memories: (Memory)[] }
+
+export type SignUp = { email: string; password: string; display_name: string; locale?: "id-ID" | "en-US"; timezone?: string }
+
+export type LogIn = { email: string; password: string }
+
+export type PasswordChange = { current_password: string; new_password: string }
+
+export type Reauthenticate = { password: string }
+
+export type WellbeingCheckCreate = { kind: "who5" | "digital_balance"; answers: (number)[] }
+
+export type WellbeingCheck = { id: string; kind: "who5" | "digital_balance"; answers: (number)[]; score: number; band: "low" | "fair" | "good"; created_at: string }
+
+export type WellbeingCheckPage = { items: (WellbeingCheck)[]; next_cursor: string | null }
+
+export type FocusSessionCreate = { minutes: number }
+
+export type FocusSession = { id: string; minutes: number; completed_at: string }
+
+export type FocusSessionPage = { items: (FocusSession)[]; next_cursor: string | null }

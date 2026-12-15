@@ -1,8 +1,10 @@
 import { format, parseISO } from 'date-fns'
+import { id as idLocale } from 'date-fns/locale'
+import { currentLang } from '../i18n/core.ts'
 
 export function formatDate(iso: string, pattern = 'd MMM yyyy') {
   try {
-    return format(parseISO(iso), pattern)
+    return format(parseISO(iso), pattern, currentLang() === 'id' ? { locale: idLocale } : undefined)
   } catch {
     return iso
   }
@@ -10,9 +12,11 @@ export function formatDate(iso: string, pattern = 'd MMM yyyy') {
 
 export function greeting(date = new Date()) {
   const h = date.getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 18) return 'Good afternoon'
-  return 'Good evening'
+  const id = currentLang() === 'id'
+  if (h < 11) return id ? 'Selamat pagi' : 'Good morning'
+  if (h < 15) return id ? 'Selamat siang' : 'Good afternoon'
+  if (h < 18) return id ? 'Selamat sore' : 'Good afternoon'
+  return id ? 'Selamat malam' : 'Good evening'
 }
 
 export function initials(name: string) {
@@ -40,3 +44,9 @@ export function isValidPhone(value: string) {
 
 export const PHONE_HINT =
   'Use the international format with a country code, for example +6281297894752.'
+
+export function phoneHint() {
+  return currentLang() === 'id'
+    ? 'Gunakan format internasional dengan kode negara, misalnya +6281297894752.'
+    : PHONE_HINT
+}

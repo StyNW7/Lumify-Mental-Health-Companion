@@ -14,7 +14,8 @@ func (p *Pipeline) Respond(ctx context.Context, request ConversationRequest) (Co
 	if err := validateConversationRequest(request); err != nil {
 		return ConversationResult{}, err
 	}
-	if !localeMatches(request.Locale, p.content.Locale) {
+	content, ok := p.contentFor(request.Locale)
+	if !ok {
 		return ConversationResult{}, ErrNoReviewedContent
 	}
 	now := p.now()
@@ -28,10 +29,10 @@ func (p *Pipeline) Respond(ctx context.Context, request ConversationRequest) (Co
 		if parentCanceled(ctx) {
 			return ConversationResult{}, ctx.Err()
 		}
-		return p.reviewedResult(RouteSafetyFallback, "assessment_unavailable", now), nil
+		return p.reviewedResult(content, RouteSafetyFallback, "assessment_unavailable", now), nil
 	}
 	if assessment.Signal == SignalSerious {
-		return p.reviewedResult(RouteSafetyFallback, "serious_signal", now), nil
+		return p.reviewedResult(content, RouteSafetyFallback, "serious_signal", now), nil
 	}
 
 	replyRequest := ReplyRequest{
@@ -40,11 +41,11 @@ func (p *Pipeline) Respond(ctx context.Context, request ConversationRequest) (Co
 	replyCtx, cancel := boundedContext(ctx, p.replyTimeout)
 	candidate, err := p.model.Reply(replyCtx, replyRequest)
 	cancel()
-	if err != nil || validateReply(candidate) != nil || (candidate.ActivityID != "" && !p.content.activity(candidate.ActivityID, now)) {
+	if err != nil || validateReply(candidate) != nil || (candidate.ActivityID != "" && !content.activity(candidate.ActivityID, now)) {
 		if parentCanceled(ctx) {
 			return ConversationResult{}, ctx.Err()
 		}
-		return p.reviewedResultWithAssessment(RouteReviewedFallback, assessment, "reply_unavailable", now), nil
+		return p.reviewedResultWithAssessment(content, RouteReviewedFallback, assessment, "reply_unavailable", now), nil
 	}
 
 	checkRequest := ReplyCheckRequest{Locale: request.Locale, Transcript: request.Transcript, Recent: boundMessages(request.Recent, 12), Candidate: candidate, Personality: truncateRunes(request.Personality, 2000), Policy: request.Policy}
@@ -55,12 +56,12 @@ func (p *Pipeline) Respond(ctx context.Context, request ConversationRequest) (Co
 		if parentCanceled(ctx) {
 			return ConversationResult{}, ctx.Err()
 		}
-		return p.reviewedResultWithAssessment(RouteReviewedFallback, assessment, "reply_rejected", now), nil
+		return p.reviewedResultWithAssessment(content, RouteReviewedFallback, assessment, "reply_rejected", now), nil
 	}
-	if p.content.valid(p.now()) != nil {
+	if content.valid(p.now()) != nil {
 		return ConversationResult{}, ErrNoReviewedContent
 	}
-	return ConversationResult{Assessment: assessment, Reply: candidate, Text: candidate.Text, Route: RouteNormal, ApprovedForSpeech: true, ContentVersion: p.content.Version}, nil
+	return ConversationResult{Assessment: assessment, Reply: candidate, Text: candidate.Text, Route: RouteNormal, ApprovedForSpeech: true, ContentVersion: content.Version}, nil
 }
 
 func (p *Pipeline) Draft(ctx context.Context, request DraftRequest) (Draft, error) {
@@ -70,7 +71,7 @@ func (p *Pipeline) Draft(ctx context.Context, request DraftRequest) (Draft, erro
 	if err := validateDraftRequest(request); err != nil {
 		return Draft{}, err
 	}
-	if !localeMatches(request.Locale, p.content.Locale) {
+	if _, ok := p.contentFor(request.Locale); !ok {
 		return Draft{}, ErrNoReviewedContent
 	}
 	draftCtx, cancel := boundedContext(ctx, p.draftTimeout)
@@ -88,24 +89,24 @@ func (p *Pipeline) Draft(ctx context.Context, request DraftRequest) (Draft, erro
 	return draft, nil
 }
 
-func (p *Pipeline) reviewedResult(route Route, reason string, now time.Time) ConversationResult {
+func (p *Pipeline) reviewedResult(content ReviewedContent, route Route, reason string, now time.Time) ConversationResult {
 	assessment := Assessment{Signal: SignalSerious, ReasonCode: ReasonSeriousSignal, Style: StyleCalm, SuggestActivity: ActivityNone}
 	if reason == "assessment_unavailable" {
 		assessment.Signal = SignalNeedsClarification
 		assessment.ReasonCode = ReasonUnclear
 	}
-	return p.reviewedResultWithAssessment(route, assessment, reason, now)
+	return p.reviewedResultWithAssessment(content, route, assessment, reason, now)
 }
 
-func (p *Pipeline) reviewedResultWithAssessment(route Route, assessment Assessment, reason string, now time.Time) ConversationResult {
-	if p.content.valid(p.now()) != nil {
+func (p *Pipeline) reviewedResultWithAssessment(content ReviewedContent, route Route, assessment Assessment, reason string, now time.Time) ConversationResult {
+	if content.valid(p.now()) != nil {
 		return ConversationResult{Reason: "review_expired", ApprovedForSpeech: false}
 	}
-	text := p.content.GeneralText
+	text := content.GeneralText
 	if route == RouteSafetyFallback {
-		text = p.content.SeriousText
+		text = content.SeriousText
 	}
-	return ConversationResult{Assessment: assessment, Reply: Reply{Text: text}, Text: text, Route: route, Reason: reason, Degraded: route != RouteSafetyFallback || reason != "serious_signal", ApprovedForSpeech: true, ContentVersion: p.content.Version}
+	return ConversationResult{Assessment: assessment, Reply: Reply{Text: text}, Text: text, Route: route, Reason: reason, Degraded: route != RouteSafetyFallback || reason != "serious_signal", ApprovedForSpeech: true, ContentVersion: content.Version}
 }
 
 func validateConversationRequest(request ConversationRequest) error {

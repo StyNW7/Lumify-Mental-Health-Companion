@@ -11,7 +11,7 @@ func TestContractCompiles(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(ops) != 90 {
+	if len(ops) != 94 {
 		t.Fatalf("operations=%d", len(ops))
 	}
 }
@@ -45,18 +45,24 @@ func TestProfileRequest(t *testing.T) {
 	}
 }
 
-func TestOIDCCallbackRedirectIsPartOfContract(t *testing.T) {
+func TestPasswordAuthIsPartOfContract(t *testing.T) {
 	ops, e := contracts()
 	if e != nil {
 		t.Fatal(e)
 	}
+	want := map[string]string{"signUp": "201", "logIn": "200", "changePassword": "204", "reauthenticate": "204"}
 	for _, o := range ops {
-		if o.ID == "oidcCallback" {
-			if _, ok := o.Responses["302"]; !ok {
-				t.Fatal("callback redirect absent from generated contract")
+		if o.ID == "startLogin" || o.ID == "requestPasswordReset" || o.ID == "resetPassword" {
+			t.Fatalf("removed operation %s is still in the contract", o.ID)
+		}
+		if code, ok := want[o.ID]; ok {
+			if _, present := o.Responses[code]; !present {
+				t.Fatalf("%s lacks its %s response", o.ID, code)
 			}
-			return
+			delete(want, o.ID)
 		}
 	}
-	t.Fatal("callback absent")
+	if len(want) != 0 {
+		t.Fatalf("missing operations: %v", want)
+	}
 }

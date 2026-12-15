@@ -38,27 +38,27 @@ func TestPostgresMigrationsAndInvariants(t *testing.T) {
 		WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`).Scan(&tableCount); err != nil {
 		t.Fatalf("count tables: %v", err)
 	}
-	if tableCount != 31 { // 30 domain tables plus schema_migrations.
-		t.Fatalf("got %d public tables, want 31", tableCount)
+	if tableCount != 33 { // 32 domain tables plus schema_migrations.
+		t.Fatalf("got %d public tables, want 33", tableCount)
 	}
 
 	var nullable string
 	if err := pool.QueryRow(ctx, `
 		SELECT is_nullable
 		FROM information_schema.columns
-		WHERE table_schema='public' AND table_name='mobile_login_codes' AND column_name='auth_time'`).Scan(&nullable); err != nil {
-		t.Fatalf("read mobile auth_time column: %v", err)
+		WHERE table_schema='public' AND table_name='password_credentials' AND column_name='password_hash'`).Scan(&nullable); err != nil {
+		t.Fatalf("read password_hash column: %v", err)
 	}
 	if nullable != "NO" {
-		t.Fatalf("mobile_login_codes.auth_time is %s nullable, want NOT NULL", nullable)
+		t.Fatalf("password_credentials.password_hash is %s nullable, want NOT NULL", nullable)
 	}
 
 	var migrationCount int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM schema_migrations`).Scan(&migrationCount); err != nil {
 		t.Fatalf("count applied migrations: %v", err)
 	}
-	if migrationCount != 8 {
-		t.Fatalf("got %d applied migrations, want 8", migrationCount)
+	if migrationCount != 11 {
+		t.Fatalf("got %d applied migrations, want 11", migrationCount)
 	}
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatalf("second Migrate returned error: %v", err)

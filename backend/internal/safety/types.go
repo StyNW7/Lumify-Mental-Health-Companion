@@ -237,6 +237,9 @@ type ConversationResult struct {
 type PipelineConfig struct {
 	Model             Model
 	Reviewed          ReviewedContent
+	// Alternates are reviewed packs for other languages. A request uses the
+	// pack whose language matches its locale; Reviewed is checked first.
+	Alternates        []ReviewedContent
 	Now               func() time.Time
 	AssessmentTimeout time.Duration
 	ReplyTimeout      time.Duration
@@ -247,6 +250,7 @@ type PipelineConfig struct {
 type Pipeline struct {
 	model             Model
 	content           ReviewedContent
+	alternates        []ReviewedContent
 	now               func() time.Time
 	assessmentTimeout time.Duration
 	replyTimeout      time.Duration
@@ -273,12 +277,26 @@ func NewPipeline(config PipelineConfig) *Pipeline {
 	return &Pipeline{
 		model:             config.Model,
 		content:           config.Reviewed,
+		alternates:        config.Alternates,
 		now:               config.Now,
 		assessmentTimeout: config.AssessmentTimeout,
 		replyTimeout:      config.ReplyTimeout,
 		checkTimeout:      config.CheckTimeout,
 		draftTimeout:      config.DraftTimeout,
 	}
+}
+
+// contentFor returns the reviewed pack for a request locale.
+func (p *Pipeline) contentFor(locale string) (ReviewedContent, bool) {
+	if localeMatches(locale, p.content.Locale) {
+		return p.content, true
+	}
+	for _, c := range p.alternates {
+		if localeMatches(locale, c.Locale) && c.valid(p.now()) == nil {
+			return c, true
+		}
+	}
+	return ReviewedContent{}, false
 }
 
 // Enabled is false when either credentials-backed model support or reviewed

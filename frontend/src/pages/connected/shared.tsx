@@ -3,6 +3,8 @@ import { PageHeader, EmptyState } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
 import { NotebookPen } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
+import { useLang } from '../../i18n'
+
 export function Screen({
   title,
   description,
@@ -26,22 +28,16 @@ export function Panel({ children }: { children: ReactNode }) {
     </Card>
   )
 }
-export function Feedback({
-  error,
-  message,
-}: {
-  error?: string
-  message?: string
-}) {
+export function Feedback({ error, message }: { error?: string; message?: string }) {
   return (
     <>
       {error && (
-        <p role="alert" className="text-terracotta-dark">
+        <p role="alert" className="text-sm text-terracotta-dark">
           {error}
         </p>
       )}
       {message && (
-        <p role="status" className="text-sage-deep">
+        <p role="status" className="text-sm text-sage-deep">
           {message}
         </p>
       )}
@@ -55,13 +51,21 @@ export function RemoteState({
   remote: { error: string; loading: boolean; reload: () => void }
   empty?: boolean
 }) {
-  if (remote.loading) return <p role="status">Loading…</p>
+  const { t } = useLang()
+  if (remote.loading)
+    return (
+      <div role="status" className="space-y-3">
+        <span className="sr-only">{t('Loading…', 'Memuat…')}</span>
+        <div className="skeleton h-5 w-2/3" />
+        <div className="skeleton h-5 w-1/2" />
+      </div>
+    )
   if (remote.error)
     return (
       <div>
         <Feedback error={remote.error} />
         <Button type="button" variant="ghost" onClick={remote.reload}>
-          Retry
+          {t('Retry', 'Coba lagi')}
         </Button>
       </div>
     )
@@ -69,21 +73,15 @@ export function RemoteState({
     <EmptyState
       icon={NotebookPen}
       bear="reading"
-      title="Nothing here yet"
-      description="Saved information will appear here when it is available."
+      title={t('Nothing here yet', 'Belum ada apa-apa')}
+      description={t('Saved information will appear here when it is available.', 'Informasi yang tersimpan akan muncul di sini.')}
     />
   ) : null
 }
-export function Field({
-  label,
-  children,
-}: {
-  label: string
-  children: ReactNode
-}) {
+export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block space-y-2 text-sm font-medium">
-      <span>{label}</span>
+      <span className="text-brown-dark">{label}</span>
       {children}
     </label>
   )

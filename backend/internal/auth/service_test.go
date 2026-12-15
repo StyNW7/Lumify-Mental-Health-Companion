@@ -2,20 +2,13 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/rsa"
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/StyNW7/Lumify/backend/internal/platform"
 	"github.com/StyNW7/Lumify/backend/internal/testutil"
-	"github.com/coreos/go-oidc/v3/oidc"
-	"github.com/coreos/go-oidc/v3/oidc/oidctest"
 )
 
 func TestProfilePreferencesAndConsentUseOwnerTransaction(t *testing.T) {
@@ -104,53 +97,6 @@ func TestProfilePreferencesAndConsentUseOwnerTransaction(t *testing.T) {
 	}
 }
 
-func TestAuthenticateAndRefreshRotateAndRevokeReuse(t *testing.T) {
-	pool := testutil.Database(t)
-	owner := testutil.Owner(t, pool)
-	cancelled := 0
-	service := &Service{Pool: pool, Config: testutil.Config(), CancelOwner: func(string) { cancelled++ }}
-	access := platform.Token()
-	refresh := platform.Token()
-	session := platform.ID()
-	now := time.Now().UTC()
-	_, err := pool.Exec(context.Background(), `INSERT INTO auth_sessions(id,owner_id,access_hash,refresh_hash,client,authenticated_at,last_used_at,access_expires_at,refresh_expires_at) VALUES($1,$2,$3,$4,'mobile',$5,$5,$6,$7)`, session, owner, platform.Hash(access), platform.Hash(refresh), now, now.Add(15*time.Minute), now.Add(30*24*time.Hour))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	principal, err := service.Authenticate(context.Background(), httptest.NewRequest(http.MethodGet, "https://app.lumify.test/v1/me", strings.NewReader("")))
-	if err == nil || principal.OwnerID != "" {
-		t.Fatal("unauthenticated request unexpectedly succeeded")
-	}
-	request := httptest.NewRequest(http.MethodGet, "https://app.lumify.test/v1/me", strings.NewReader(""))
-	request.Header.Set("Authorization", "Bearer "+access)
-	principal, err = service.Authenticate(context.Background(), request)
-	if err != nil || principal.OwnerID != owner || principal.SessionID != session {
-		t.Fatalf("authenticate failed: owner=%q session=%q err=%v", principal.OwnerID, principal.SessionID, err)
-	}
-
-	result, err := service.Handlers()["refreshMobileTokens"](context.Background(), &platform.Request{Body: map[string]any{"refresh_token": refresh}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	tokens, ok := result.Body.(map[string]any)
-	if !ok || tokens["access_token"] == access || tokens["refresh_token"] == refresh {
-		t.Fatalf("refresh did not rotate tokens: %#v", result.Body)
-	}
-
-	_, err = service.Handlers()["refreshMobileTokens"](context.Background(), &platform.Request{Body: map[string]any{"refresh_token": refresh}})
-	if err == nil {
-		t.Fatal("refresh-token reuse was accepted")
-	}
-	var revoked *time.Time
-	if err = pool.QueryRow(context.Background(), `SELECT revoked_at FROM auth_sessions WHERE id=$1`, session).Scan(&revoked); err != nil {
-		t.Fatal(err)
-	}
-	if revoked == nil || revoked.IsZero() {
-		t.Fatal("refresh-token reuse did not revoke the session family")
-	}
-}
-
 func TestWebCookieCsrfAndLogout(t *testing.T) {
 	pool := testutil.Database(t)
 	owner := testutil.Owner(t, pool)
@@ -203,138 +149,5 @@ func TestWebCookieCsrfAndLogout(t *testing.T) {
 	}
 	if _, err = service.Authenticate(context.Background(), cookieRequest); err == nil {
 		t.Fatal("revoked web cookie was accepted")
-	}
-}
-
-func TestOIDCMobilePKCECallbackAndExchange(t *testing.T) {
-	pool := testutil.Database(t)
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
-	issuerHandler := &oidctest.Server{PublicKeys: []oidctest.PublicKey{{PublicKey: key.Public(), KeyID: "lumify-test", Algorithm: oidc.RS256}}}
-	var expectedVerifier, expectedNonce, issuerURL string
-	mux := http.NewServeMux()
-	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil || r.Form.Get("code_verifier") == "" {
-			http.Error(w, "invalid verifier", http.StatusBadRequest)
-			return
-		}
-		now := time.Now().UTC()
-		claims := map[string]any{
-			"iss":            issuerURL,
-			"aud":            "lumify-test-client",
-			"sub":            "issuer-subject-1",
-			"exp":            now.Add(time.Hour).Unix(),
-			"iat":            now.Unix(),
-			"auth_time":      now.Unix(),
-			"nonce":          expectedNonce,
-			"name":           "OIDC Person",
-			"email":          "oidc@example.test",
-			"email_verified": true,
-		}
-		payload, _ := json.Marshal(claims)
-		idToken := oidctest.SignIDToken(key, "lumify-test", oidc.RS256, string(payload))
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]any{"access_token": "provider-access", "token_type": "Bearer", "id_token": idToken})
-	})
-	mux.HandleFunc("/", issuerHandler.ServeHTTP)
-	issuer := httptest.NewServer(mux)
-	defer issuer.Close()
-	issuerURL = issuer.URL
-	issuerHandler.SetIssuer(issuer.URL)
-
-	cfg := testutil.Config()
-	cfg.OIDCIssuer = issuer.URL
-	cfg.OIDCClientID = "lumify-test-client"
-	cfg.OIDCRedirectURI = issuer.URL + "/callback"
-	cfg.MobileReturnURI = "lumify://auth"
-	service := &Service{Pool: pool, Config: cfg}
-	expectedVerifier = platform.Token()
-	challenge := hashPKCEVerifier(expectedVerifier)
-	start, err := service.startLogin(context.Background(), &platform.Request{Body: map[string]any{"client": "mobile", "return_path": "/app", "mobile_challenge": challenge}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	redirectURL, err := url.Parse(start.Body.(map[string]any)["authorization_url"].(string))
-	if err != nil {
-		t.Fatal(err)
-	}
-	expectedNonce = redirectURL.Query().Get("nonce")
-	if expectedNonce == "" || redirectURL.Query().Get("code_challenge") == "" || redirectURL.Query().Get("prompt") != "login" || redirectURL.Query().Get("max_age") != "0" {
-		t.Fatalf("authorization URL did not include required parameters: %s", redirectURL.String())
-	}
-	callbackRequest := httptest.NewRequest(http.MethodGet, cfg.OIDCRedirectURI+"?code=one-time-code&state="+url.QueryEscape(redirectURL.Query().Get("state")), nil)
-	callback, err := service.oidcCallback(context.Background(), &platform.Request{HTTP: callbackRequest})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if callback.Status != http.StatusFound || callback.Headers.Get("Location") == "" {
-		t.Fatalf("callback did not return a redirect result: %#v", callback)
-	}
-	location, err := url.Parse(callback.Headers.Get("Location"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	loginCode := location.Query().Get("code")
-	if loginCode == "" || location.Scheme != "lumify" {
-		t.Fatalf("callback leaked an invalid mobile redirect: %s", location.String())
-	}
-	exchange, err := service.exchangeMobileCode(context.Background(), &platform.Request{Body: map[string]any{"code": loginCode, "verifier": expectedVerifier}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	tokens := exchange.Body.(map[string]any)
-	access := tokens["access_token"].(string)
-	request := httptest.NewRequest(http.MethodGet, "https://app.lumify.test/v1/me", nil)
-	request.Header.Set("Authorization", "Bearer "+access)
-	principal, err := service.Authenticate(context.Background(), request)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if principal.Client != "mobile" {
-		t.Fatalf("unexpected mobile principal: %#v", principal)
-	}
-	var storedAuthTime time.Time
-	if err = pool.QueryRow(context.Background(), `SELECT authenticated_at FROM auth_sessions WHERE owner_id=$1`, principal.OwnerID).Scan(&storedAuthTime); err != nil {
-		t.Fatal(err)
-	}
-	if storedAuthTime.IsZero() || storedAuthTime.After(time.Now().UTC()) {
-		t.Fatalf("issuer auth_time was not stored: %s", storedAuthTime)
-	}
-}
-
-func TestIDTokenCannotSubstituteIssueTimeForAuthenticationTime(t *testing.T) {
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	if err != nil {
-		t.Fatal(err)
-	}
-	handler := &oidctest.Server{PublicKeys: []oidctest.PublicKey{{PublicKey: key.Public(), KeyID: "freshness", Algorithm: oidc.RS256}}}
-	issuer := httptest.NewServer(handler)
-	defer issuer.Close()
-	handler.SetIssuer(issuer.URL)
-	provider, err := oidc.NewProvider(context.Background(), issuer.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	service := &Service{Config: platform.Config{OIDCClientID: "client"}}
-	now := time.Now().UTC()
-	claims := map[string]any{"iss": issuer.URL, "aud": "client", "sub": "subject", "exp": now.Add(time.Hour).Unix(), "iat": now.Unix(), "nonce": "expected", "email": "user@example.test", "email_verified": true}
-	sign := func() string {
-		body, _ := json.Marshal(claims)
-		return oidctest.SignIDToken(key, "freshness", oidc.RS256, string(body))
-	}
-	if _, _, _, err = service.verifyIDToken(context.Background(), provider, sign(), platform.Hash("expected")); err == nil {
-		t.Fatal("token issue time accepted as fresh authentication")
-	}
-	old := now.Add(-time.Hour).Truncate(time.Second)
-	claims["auth_time"] = old.Unix()
-	_, _, actual, err := service.verifyIDToken(context.Background(), provider, sign(), platform.Hash("expected"))
-	if err != nil || !actual.Equal(old) {
-		t.Fatal("original authentication time was not preserved")
-	}
-	delete(claims, "email_verified")
-	if _, _, _, err = service.verifyIDToken(context.Background(), provider, sign(), platform.Hash("expected")); err == nil {
-		t.Fatal("unverified email identity accepted")
 	}
 }

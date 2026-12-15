@@ -1,4 +1,5 @@
 import { api } from './client'
+import { currentLang } from '../i18n/core.ts'
 import type {
   ConversationEnded,
   ConversationMessage,
@@ -67,6 +68,9 @@ export function canListen() {
   return typeof window !== 'undefined' && !!recognitionCtor()
 }
 
+const speechLang = () => (currentLang() === 'id' ? 'id-ID' : 'en-US')
+const say = (en: string, id: string) => (currentLang() === 'id' ? id : en)
+
 export function canSpeak() {
   return typeof window !== 'undefined' && 'speechSynthesis' in window
 }
@@ -77,9 +81,9 @@ export function canSpeak() {
  */
 export function listen(onPartial: (text: string) => void) {
   const Ctor = recognitionCtor()
-  if (!Ctor) throw new Error('Voice input is not supported in this browser. You can type instead.')
+  if (!Ctor) throw new Error(say('Voice input is not supported in this browser. You can type instead.', 'Input suara tidak didukung di browser ini. Kamu bisa mengetik.'))
   const recognition = new Ctor()
-  recognition.lang = 'en-US'
+  recognition.lang = speechLang()
   recognition.continuous = false
   recognition.interimResults = true
   let finalText = ''
@@ -96,8 +100,8 @@ export function listen(onPartial: (text: string) => void) {
     recognition.onerror = (event) => {
       if (event.error === 'no-speech' || event.error === 'aborted') resolve(finalText.trim())
       else if (event.error === 'not-allowed' || event.error === 'service-not-allowed')
-        reject(new Error('Microphone permission was denied. You can type instead.'))
-      else reject(new Error('Voice input stopped. You can try again or type instead.'))
+        reject(new Error(say('Microphone permission was denied. You can type instead.', 'Izin mikrofon ditolak. Kamu bisa mengetik.')))
+      else reject(new Error(say('Voice input stopped. You can try again or type instead.', 'Input suara berhenti. Coba lagi atau ketik saja.')))
     }
     recognition.onend = () => resolve(finalText.trim())
   })
@@ -111,13 +115,16 @@ export function speak(text: string) {
     if (!canSpeak()) return resolve()
     window.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(text)
-    utterance.lang = 'en-US'
+    const lang = speechLang()
+    utterance.lang = lang
     utterance.rate = 0.97
     utterance.pitch = 1
     const voices = window.speechSynthesis.getVoices()
+    const matches = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()
     const preferred =
-      voices.find((v) => v.lang === 'en-US' && /natural|aria|jenny|samantha|google us/i.test(v.name)) ??
-      voices.find((v) => v.lang === 'en-US')
+      voices.find((v) => matches(v) && /natural|aria|jenny|samantha|google|gadis|ardi/i.test(v.name)) ??
+      voices.find(matches) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2)))
     if (preferred) utterance.voice = preferred
     utterance.onend = () => resolve()
     utterance.onerror = () => resolve()

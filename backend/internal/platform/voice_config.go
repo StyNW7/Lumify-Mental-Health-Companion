@@ -155,8 +155,11 @@ func (c Config) ValidateVoice() error {
 	return nil
 }
 
+// SupportsVoiceLocale reports whether conversations can run in a locale.
+// English works with every provider. Bahasa Indonesia needs browser speech,
+// where the browser handles listening and speaking and the server only text.
 func (c Config) SupportsVoiceLocale(locale string) bool {
-	return locale == "en-US"
+	return locale == "en-US" || (locale == "id-ID" && c.TTSProvider == "browser")
 }
 
 func (c Config) VoiceProviders() []string {

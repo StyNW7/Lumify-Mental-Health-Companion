@@ -1,4 +1,11 @@
 @tailwind base;
+
+/* Animatable radius for the soft theme reveal (see .theme-switching-soft). */
+@property --theme-reveal {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 @tailwind components;
 @tailwind utilities;
 
@@ -199,9 +206,11 @@
     text-wrap: pretty;
   }
 
+  /* Focus follows each element's own shape (outline tracks border-radius), so
+     rounded buttons and pills keep their form instead of jumping to 12px. */
   :focus-visible {
-    @apply outline-none ring-2 ring-apricot/70 ring-offset-2 ring-offset-background;
-    border-radius: 0.75rem;
+    outline: 2px solid rgb(var(--c-apricot-500) / 0.75);
+    outline-offset: 3px;
   }
 
   ::selection {
@@ -213,8 +222,8 @@
     color: #f7eedf;
   }
 
-  /* Theme switch (View Transitions): the new theme is revealed as a circle
-     from the toggle (ThemeContext), so the default cross-fade is turned off. */
+  /* Theme switch (View Transitions, ThemeContext): the new theme spreads
+     from the toggle. The browser's default cross-fade is replaced. */
   html.theme-switching::view-transition-old(root),
   html.theme-switching::view-transition-new(root) {
     animation: none;
@@ -226,16 +235,30 @@
   html.theme-switching::view-transition-new(root) {
     z-index: 1;
   }
+  /* Soft edge: a radial mask whose radius (--theme-reveal) is animated, with
+     a wide feather so light and dark melt into each other. */
+  html.theme-switching-soft::view-transition-new(root) {
+    -webkit-mask-image: radial-gradient(
+      circle at var(--theme-x) var(--theme-y),
+      #000 max(0px, calc(var(--theme-reveal) - var(--theme-feather))),
+      transparent var(--theme-reveal)
+    );
+    mask-image: radial-gradient(
+      circle at var(--theme-x) var(--theme-y),
+      #000 max(0px, calc(var(--theme-reveal) - var(--theme-feather))),
+      transparent var(--theme-reveal)
+    );
+  }
 
-  /* Fallback for browsers without View Transitions: colours cross-fade.
-     Transform and opacity keep their own transitions (e.g. the sun/moon icon). */
+  /* Fallback for browsers without View Transitions: everything cross-fades
+     together. Transform and opacity keep their own transitions (sun/moon). */
   html.theme-transition,
   html.theme-transition *:not(svg *),
   html.theme-transition *::before,
   html.theme-transition *::after {
     transition-property: background-color, border-color, color, fill, stroke, box-shadow, outline-color, text-decoration-color, transform, opacity !important;
-    transition-duration: 0.45s !important;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition-duration: 0.9s !important;
+    transition-timing-function: cubic-bezier(0.45, 0.05, 0.2, 1) !important;
   }
 
   /* Numerals in stats and charts should never shift width while animating. */
@@ -359,54 +382,11 @@
     background-image: radial-gradient(rgba(190, 161, 133, 0.14) 1px, transparent 1px);
   }
 
-  /* Thin apricot rule used to open dashboard sections. */
-  .rule-accent::before {
-    content: '';
-    display: block;
-    width: 34px;
-    height: 3px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #d4954d, #e3dea4);
-    margin-bottom: 14px;
-  }
-
   /* Hairline that fades out at both ends, softer than a full-width border. */
   .divider-fade {
     height: 1px;
     border: 0;
     background: linear-gradient(90deg, transparent, rgb(var(--c-line)) 18%, rgb(var(--c-line)) 82%, transparent);
-  }
-
-  /* Light sweep across a raised card on hover. */
-  .sheen {
-    position: relative;
-    overflow: hidden;
-  }
-  .sheen::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.5s ease;
-    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
-  }
-  [data-theme='dark'] .sheen::before {
-    background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.06) 50%, transparent 70%);
-  }
-  .sheen:hover::before {
-    opacity: 1;
-  }
-
-  /* Warm gradient fill for display numerals and accent words. */
-  .text-gradient-warm {
-    background: linear-gradient(135deg, #d4954d 0%, #b8763a 55%, #775533 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  [data-theme='dark'] .text-gradient-warm {
-    background-image: linear-gradient(135deg, #f0cc9f 0%, #dda261 55%, #c98f50 100%);
   }
 
   /* Loading placeholder that matches the warm palette. */

@@ -156,7 +156,6 @@ export default function FocusPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Support"
         title={t('Focus & mindful breaks', 'Fokus & jeda sadar')}
         description={t(
           'Work in calm, focused blocks, then rest away from the screen. Good for productivity and for your mind.',

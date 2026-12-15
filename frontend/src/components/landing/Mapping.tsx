@@ -84,7 +84,6 @@ export function SolutionMapSection() {
         <Reveal>
           <SectionHeading
             align="center"
-            eyebrow={t('Problem → Solution', 'Masalah → Solusi')}
             title={t('Every problem has a Lumify answer.', 'Setiap masalah punya jawaban di Lumify.')}
             description={t(
               'Built for Sub-theme 3, Smart Lifestyle & Digital Wellbeing, and SDG 3.4: promote mental health and wellbeing.',
@@ -126,7 +125,7 @@ export function SolutionMapSection() {
           <ul className="mx-auto mt-10 grid max-w-3xl gap-3 sm:grid-cols-3">
             {impact.map((item) => (
               <li key={item.value.en} className="rounded-3xl border border-line bg-surface px-5 py-5 text-center shadow-card">
-                <p className="font-serif text-[34px] leading-none text-gradient-warm">{t(item.value)}</p>
+                <p className="font-serif text-[34px] leading-none text-apricot-700">{t(item.value)}</p>
                 <p className="mt-2 text-xs leading-relaxed text-ink-secondary">{t(item.label)}</p>
               </li>
             ))}

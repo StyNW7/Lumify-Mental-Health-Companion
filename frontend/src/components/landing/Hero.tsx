@@ -14,7 +14,6 @@ import {
   Timer,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { ButtonLink } from '../ui/Button'
 import { Reveal } from '../ui/Brand'
 import { PhoneMockup, StatusChip } from './Mockups'
@@ -127,10 +126,6 @@ export function Hero() {
                 aria-hidden="true"
                 className="absolute inset-x-6 bottom-2 top-10 rounded-[46%_46%_38%_38%/40%_40%_22%_22%] bg-gradient-to-b from-white/50 to-transparent blur-2xl dark:from-apricot/10"
               />
-              <div
-                aria-hidden="true"
-                className="absolute left-1/2 top-[8%] aspect-square w-[88%] -translate-x-1/2 animate-spin-slow rounded-full border border-dashed border-apricot-300/60"
-              />
               <LumifyBear pose="welcome" className="relative w-full max-w-[460px]" />
               <PhoneMockup className="absolute -bottom-10 -left-2 hidden scale-[0.86] sm:block lg:-left-12 lg:scale-95" />
               <StatusChip
@@ -155,16 +150,6 @@ export function Hero() {
           </Reveal>
         </div>
       </div>
-
-      <Link
-        to="/#why"
-        className="group absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 text-[11px] font-semibold uppercase tracking-eyebrow text-ink-muted transition-colors hover:text-brown-dark sm:flex"
-      >
-        {t('Scroll', 'Gulir')}
-        <span className="flex h-9 w-6 justify-center rounded-full border border-line-strong pt-1.5">
-          <span className="h-2 w-1 animate-scroll-cue rounded-full bg-apricot" />
-        </span>
-      </Link>
     </section>
   )
 }
@@ -275,11 +260,7 @@ export function WhySection() {
       <div className="container-lumify">
         <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
           <Reveal>
-            <p className="eyebrow inline-flex items-center gap-2">
-              <span className="h-px w-6 bg-apricot-300" aria-hidden="true" />
-              {t('The problem', 'Masalahnya')}
-            </p>
-            <h2 className="mt-4 heading-serif text-[34px] leading-[1.12] sm:text-[44px] lg:text-[50px]">
+            <h2 className="heading-serif text-[34px] leading-[1.12] sm:text-[44px] lg:text-[50px]">
               {t('More connected than ever. More drained than ever.', 'Makin terhubung, makin terkuras.')}
             </h2>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-ink-secondary sm:text-[17px]">

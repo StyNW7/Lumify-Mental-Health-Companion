@@ -89,7 +89,6 @@ export default function MotivationPage() {
   return (
     <>
       <PageHeader
-        eyebrow={t('Support · Daily motivation', 'Support · Motivasi harian')}
         title={`${greeting()}, ${user?.preferredName ?? t('there', 'teman')}.`}
         description={t('Let’s take today one step at a time, together.', 'Mari jalani hari ini selangkah demi selangkah, bersama.')}
       />

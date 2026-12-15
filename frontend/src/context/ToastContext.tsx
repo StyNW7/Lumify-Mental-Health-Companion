@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import type { ReactNode } from 'react'
 import { Check, Info, TriangleAlert, X } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { prefersReducedMotion } from '../lib/smoothScroll'
+import { EXIT_MS } from '../lib/usePresence'
 
 type ToastTone = 'success' | 'info' | 'warning'
 
@@ -10,6 +12,8 @@ interface Toast {
   title: string
   description?: string
   tone: ToastTone
+  /** True while the toast animates out. */
+  leaving?: boolean
 }
 
 interface ToastContextValue {
@@ -28,7 +32,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
 
   const dismiss = useCallback((id: number) => {
-    setToasts((current) => current.filter((t) => t.id !== id))
+    // Fade out first, then remove, so toasts never vanish in a single frame.
+    setToasts((current) => current.map((t) => (t.id === id ? { ...t, leaving: true } : t)))
+    window.setTimeout(
+      () => setToasts((current) => current.filter((t) => t.id !== id)),
+      prefersReducedMotion() ? 0 : EXIT_MS,
+    )
   }, [])
 
   const toast = useCallback(
@@ -56,7 +65,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               className={cn(
-                'pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-soft animate-scale-in',
+                'pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-soft',
+                item.leaving ? 'animate-scale-out' : 'animate-scale-in',
                 className,
               )}
             >

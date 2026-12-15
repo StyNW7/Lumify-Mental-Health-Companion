@@ -118,8 +118,9 @@ export function Reveal({ children, delay = 0, className, as: Tag = 'div' }: Reve
     <Tag
       ref={ref as never}
       className={cn(
-        'transition-all duration-700 ease-[cubic-bezier(.22,1,.36,1)]',
-        visible ? 'translate-y-0 opacity-100' : 'translate-y-5 opacity-0',
+        // Content settles in: a short rise with a soft focus pull, slow enough to feel calm.
+        'transition-[opacity,transform,filter] duration-[900ms] ease-lumify',
+        visible ? 'translate-y-0 opacity-100' : 'translate-y-3 opacity-0 blur-[3px]',
         className,
       )}
       style={{ transitionDelay: `${delay}ms` }}
@@ -130,7 +131,6 @@ export function Reveal({ children, delay = 0, className, as: Tag = 'div' }: Reve
 }
 
 interface SectionHeadingProps {
-  eyebrow?: string
   title: ReactNode
   description?: string
   align?: 'left' | 'center'
@@ -139,7 +139,6 @@ interface SectionHeadingProps {
 }
 
 export function SectionHeading({
-  eyebrow,
   title,
   description,
   align = 'left',
@@ -154,24 +153,6 @@ export function SectionHeading({
         className,
       )}
     >
-      {eyebrow ? (
-        <p
-          className={cn(
-            'mb-4 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-eyebrow',
-            tone === 'dark' ? 'text-apricot-700' : 'text-custard',
-            align === 'center' && 'justify-center',
-          )}
-        >
-          <span
-            className={cn(
-              'h-px w-6',
-              tone === 'dark' ? 'bg-apricot-300' : 'bg-custard/50',
-            )}
-            aria-hidden="true"
-          />
-          {eyebrow}
-        </p>
-      ) : null}
       <h2
         className={cn(
           'heading-serif text-[34px] leading-[1.12] sm:text-[44px] lg:text-[48px]',

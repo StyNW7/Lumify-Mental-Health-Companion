@@ -46,10 +46,6 @@ export function DailyMotivation({ className }: { className?: string }) {
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 animate-heart-glow rounded-full bg-apricot-200/50 blur-2xl"
-      />
       <div className="relative flex items-start gap-4">
         <LumifyBear pose="love" className="w-14 shrink-0" />
         <div className="min-w-0 flex-1">

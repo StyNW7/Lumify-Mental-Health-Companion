@@ -176,7 +176,8 @@ Untuk mencoba Talk to Lumify secara lokal, isi `GROQ_API_KEY` dan `VOICE_ENABLED
 | --- | --- |
 | `/health/ready` membalas HTML | Request tidak sampai ke service `backend`. Pastikan Root Directory **kosong** dan `vercel.json` (dengan `services`) ada di root repo. |
 | Build gagal: "No Go entrypoint found" | Pastikan `backend/cmd/vercel/main.go` ikut ter-push. |
-| `/health/ready` membalas 503 | Database belum terhubung. Cek integrasi Neon (Langkah 3) lalu redeploy. |
+| `/health/ready` membalas 503 | Lihat field `stage` di JSON-nya. `config`: `detail` menyebut variabel yang salah. `database`: cek integrasi Neon (Langkah 3) lalu redeploy. `migration`: lihat `detail`. |
+| `checksum mismatch for migration …` | File migrasi yang **sudah pernah dijalankan** diubah (termasuk komentar saja). Jangan pernah mengedit file di `backend/internal/store/migrations/` setelah deploy; buat file migrasi baru. Untuk perubahan komentar saja, daftarkan checksum lama di `equivalentChecksums` (`backend/internal/store/migrations.go`). |
 | "Terlalu banyak percobaan masuk" | Akun dikunci 15 menit setelah 8 kata sandi salah. Tunggu lalu coba lagi. |
 | Tombol akun demo gagal | Lihat Vercel Logs untuk `demo accounts unavailable`, lalu redeploy. |
 | Error 403 "Origin is not allowed" | Anda membuka URL preview atau domain lain. Pakai domain produksi, atau isi `PUBLIC_BASE_URL` dan `ALLOWED_WEB_ORIGINS`. |

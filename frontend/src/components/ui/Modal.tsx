@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { usePresence } from '../../lib/usePresence'
 
 interface ModalProps {
   open: boolean
@@ -21,6 +22,7 @@ const sizes = {
 }
 
 export function Modal({ open, onClose, title, description, children, footer, size = 'md' }: ModalProps) {
+  const { mounted, closing } = usePresence(open)
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
 
@@ -65,12 +67,20 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!mounted) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6">
+    <div
+      className={cn(
+        'fixed inset-0 z-[90] flex items-end justify-center p-0 sm:items-center sm:p-6',
+        closing && 'pointer-events-none',
+      )}
+    >
       <div
-        className="absolute inset-0 bg-brown-900/40 backdrop-blur-[3px] animate-fade-in dark:bg-black/60"
+        className={cn(
+          'absolute inset-0 bg-brown-900/40 backdrop-blur-[3px] dark:bg-black/60',
+          closing ? 'animate-fade-out' : 'animate-fade-in',
+        )}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -81,7 +91,8 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-label={title}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-float animate-slide-up sm:animate-scale-in sm:rounded-3xl',
+          'relative z-10 flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-surface shadow-float sm:rounded-3xl',
+          closing ? 'animate-slide-down sm:animate-scale-out' : 'animate-slide-up sm:animate-scale-in',
           sizes[size],
         )}
       >
@@ -100,7 +111,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
           <button
             type="button"
             onClick={onClose}
-            className="-mr-1 shrink-0 rounded-xl p-2 text-ink-muted transition-all duration-200 hover:rotate-90 hover:bg-muted hover:text-brown-dark"
+            className="-mr-1 shrink-0 rounded-xl p-2 text-ink-muted transition hover:bg-muted hover:text-brown-dark"
             aria-label="Close / Tutup"
           >
             <X className="h-5 w-5" />
@@ -128,6 +139,7 @@ interface DrawerProps {
 }
 
 export function Drawer({ open, onClose, title, children, side = 'right', width = 'max-w-sm' }: DrawerProps) {
+  const { mounted, closing } = usePresence(open)
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent) => {
@@ -142,12 +154,20 @@ export function Drawer({ open, onClose, title, children, side = 'right', width =
     }
   }, [open, onClose])
 
-  if (!open) return null
+  if (!mounted) return null
+
+  const motion =
+    side === 'right'
+      ? closing ? 'animate-slide-out-right' : 'animate-slide-in-right'
+      : closing ? 'animate-slide-out-left' : 'animate-slide-in-left'
 
   return createPortal(
-    <div className="fixed inset-0 z-[95]">
+    <div className={cn('fixed inset-0 z-[95]', closing && 'pointer-events-none')}>
       <div
-        className="absolute inset-0 bg-brown-900/40 backdrop-blur-[2px] animate-fade-in dark:bg-black/60"
+        className={cn(
+          'absolute inset-0 bg-brown-900/40 backdrop-blur-[2px] dark:bg-black/60',
+          closing ? 'animate-fade-out' : 'animate-fade-in',
+        )}
         onClick={onClose}
         aria-hidden="true"
       />
@@ -156,7 +176,8 @@ export function Drawer({ open, onClose, title, children, side = 'right', width =
         aria-modal="true"
         aria-label={title}
         className={cn(
-          'absolute inset-y-0 flex w-full flex-col bg-surface shadow-float animate-slide-in-right',
+          'absolute inset-y-0 flex w-full flex-col bg-surface shadow-float',
+          motion,
           width,
           side === 'right' ? 'right-0' : 'left-0',
         )}

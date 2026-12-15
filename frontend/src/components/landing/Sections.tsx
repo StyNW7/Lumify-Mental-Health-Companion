@@ -235,7 +235,6 @@ export function FrameworkSection() {
             <div className="grid items-center gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
               <div>
                 <SectionHeading
-                  eyebrow={t('The Lumify framework', 'Kerangka Lumify')}
                   title={
                     <>
                       <span className="text-brown-600">Detect.</span>{' '}
@@ -420,7 +419,6 @@ export function JourneySection() {
           <Reveal delay={60}>
             <SectionHeading
               align="center"
-              eyebrow={t('How Lumify works', 'Cara kerja Lumify')}
               title={t('From a first check-in to the right help.', 'Dari check-in pertama hingga bantuan yang tepat.')}
               description={t('Six simple steps, at your own pace.', 'Enam langkah sederhana, sesuai ritmemu.')}
             />
@@ -507,7 +505,6 @@ export function EcosystemSection() {
           <SectionHeading
             tone="light"
             align="center"
-            eyebrow={t('The Lumify ecosystem', 'Ekosistem Lumify')}
             title={t('Not just a plush. A friend that is there for you.', 'Bukan sekadar boneka. Teman yang selalu ada untukmu.')}
             description={t('A Companion you can hug and talk to, and an app for any device. Together or on their own.', 'Companion yang bisa dipeluk dan diajak bicara, serta aplikasi untuk semua perangkat. Bersama atau terpisah.')}
           />
@@ -715,7 +712,6 @@ export function FeaturesSection() {
         <Reveal>
           <SectionHeading
             align="center"
-            eyebrow={t('Features', 'Fitur')}
             title={t('Everything you need. Nothing you don’t.', 'Semua yang kamu butuhkan. Tanpa yang tidak perlu.')}
             description={t('One for the person feeling it, one for the person helping.', 'Untuk yang merasakannya, dan untuk yang mendampingi.')}
           />
@@ -755,7 +751,7 @@ export function FeaturesSection() {
           <ul key={audience} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {features[audience].map((feature, index) => (
               <li key={feature.title.en} className="animate-fade-up" style={{ animationDelay: `${index * 50}ms` }}>
-                <div className="sheen group flex h-full items-start gap-4 rounded-3xl border border-line bg-surface p-6 shadow-card transition-all duration-300 ease-lumify hover:-translate-y-1 hover:border-apricot-200 hover:shadow-lift">
+                <div className="group flex h-full items-start gap-4 rounded-3xl border border-line bg-surface p-6 shadow-card transition-all duration-300 ease-lumify hover:-translate-y-1 hover:border-apricot-200 hover:shadow-lift">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cream to-cream-deep text-brown shadow-inset transition-all duration-300 ease-lumify group-hover:from-apricot-400 group-hover:to-apricot group-hover:text-white group-hover:shadow-apricot-glow">
                     <feature.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
@@ -826,7 +822,6 @@ export function InclusiveSection() {
           <div>
             <Reveal>
               <SectionHeading
-                eyebrow={t('Inclusive by design', 'Inklusif sejak awal')}
                 title={t('Built for everyone.', 'Dibuat untuk semua.')}
                 description={t('Including people who are blind, low-vision or deaf.', 'Termasuk teman tunanetra, low vision, maupun tunarungu.')}
               />
@@ -941,7 +936,6 @@ export function SafetySection() {
             <Reveal>
               <SectionHeading
                 tone="light"
-                eyebrow={t('Safety, privacy & ethics', 'Keamanan, privasi & etika')}
                 title={t('AI should know its limits.', 'AI harus tahu batasnya.')}
                 description={t('Some moments need a person, not more AI. And your story stays yours.', 'Ada momen yang butuh manusia, bukan AI. Dan ceritamu tetap milikmu.')}
               />
@@ -1079,7 +1073,6 @@ export function ImpactSection() {
           <div>
             <Reveal>
               <SectionHeading
-                eyebrow={t('Impact', 'Dampak')}
                 title={t('Healthier digital lives for Indonesia Emas 2045.', 'Hidup digital yang lebih sehat untuk Indonesia Emas 2045.')}
                 description={t('Our goal: one million people supported early, before stress becomes a crisis.', 'Target kami: satu juta orang terbantu lebih awal, sebelum stres menjadi krisis.')}
               />
@@ -1220,7 +1213,6 @@ export function SupportSection() {
         <Reveal>
           <SectionHeading
             align="center"
-            eyebrow={t('Support', 'Dukungan')}
             title={t('You never have to go through it alone.', 'Kamu tidak harus melaluinya sendirian.')}
             description={t('When you need more, Lumify helps you reach people.', 'Saat butuh lebih, Lumify membantumu menjangkau orang lain.')}
           />

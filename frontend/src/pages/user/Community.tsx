@@ -25,14 +25,13 @@ export default function CommunityPage() {
   return (
     <>
       <PageHeader
-        eyebrow={t('Grow · Community', 'Grow · Komunitas')}
         title={t('You are not the only one.', 'Kamu tidak sendirian.')}
         description={t('Anonymous, moderated support rooms and a mood map are on the way.', 'Ruang dukungan anonim yang dimoderasi dan peta suasana hati sedang disiapkan.')}
         action={<Badge tone="apricot">{t('Coming soon', 'Segera hadir')}</Badge>}
       />
 
       <section aria-labelledby="rooms" className="mb-8">
-        <h2 id="rooms" className="rule-accent mb-4 text-[17px] font-semibold tracking-headline text-brown-dark">
+        <h2 id="rooms" className="mb-4 text-[17px] font-semibold tracking-headline text-brown-dark">
           {t('Support rooms', 'Ruang dukungan')}
         </h2>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

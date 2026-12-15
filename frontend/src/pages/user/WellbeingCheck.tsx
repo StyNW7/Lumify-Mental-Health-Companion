@@ -163,7 +163,6 @@ export default function WellbeingCheckPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Detect"
         title={t('Wellbeing check', 'Cek kesejahteraan')}
         description={t(
           'Two short check-ins to notice stress early: how you feel, and how your screen habits affect you. About 2 minutes. Not a diagnosis.',

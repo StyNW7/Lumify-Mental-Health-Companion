@@ -23,7 +23,6 @@ export default function SosPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Support · SOS"
         title={t('You are not alone.', 'Kamu tidak sendirian.')}
         description={t('Choose what you need right now. Take it one breath at a time.', 'Pilih yang kamu butuhkan sekarang. Satu napas demi satu napas.')}
       />

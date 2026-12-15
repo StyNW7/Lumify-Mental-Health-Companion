@@ -378,7 +378,7 @@ export default function Overview() {
 
       {/* Quick support */}
       <section aria-labelledby="quick-support" className="mb-5">
-        <h2 id="quick-support" className="rule-accent mb-4 text-[17px] font-semibold tracking-headline text-brown-dark">
+        <h2 id="quick-support" className="mb-4 text-[17px] font-semibold tracking-headline text-brown-dark">
           {t('Quick support', 'Dukungan cepat')}
         </h2>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

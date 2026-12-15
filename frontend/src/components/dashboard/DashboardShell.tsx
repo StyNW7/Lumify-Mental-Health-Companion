@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Link,
   NavLink,
@@ -18,6 +18,8 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { prefersReducedMotion } from '../../lib/smoothScroll'
+import { usePresence } from '../../lib/usePresence'
 import { readStorage, writeStorage } from '../../lib/storage'
 import { Logo } from '../ui/Brand'
 import { Avatar } from '../ui/Badge'
@@ -56,14 +58,15 @@ export function DashboardShell({
   const navigate = useNavigate()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  // Read the saved width before the first paint, so the sidebar does not
+  // visibly collapse on every page load.
+  const [collapsed, setCollapsed] = useState(() => readStorage<boolean>(COLLAPSE_KEY, false))
+  const mainRef = useRef<HTMLElement>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [logoutError, setLogoutError] = useState('')
-
-  useEffect(() => {
-    setCollapsed(readStorage<boolean>(COLLAPSE_KEY, false))
-  }, [])
+  const drawer = usePresence(sidebarOpen)
+  const moreSheet = usePresence(moreOpen)
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((current) => {
@@ -88,6 +91,16 @@ export function DashboardShell({
     setSidebarOpen(false)
     setMoreOpen(false)
     window.scrollTo({ top: 0, behavior: 'auto' })
+    // New page content settles in gently instead of swapping abruptly.
+    if (!prefersReducedMotion()) {
+      mainRef.current?.animate(
+        [
+          { opacity: 0, transform: 'translateY(8px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 520, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      )
+    }
   }, [location.pathname])
 
   const current = nav.find((item) =>
@@ -296,14 +309,22 @@ export function DashboardShell({
       </aside>
 
       {/* Mobile / tablet drawer */}
-      {sidebarOpen ? (
-        <div className="fixed inset-0 z-[60] lg:hidden">
+      {drawer.mounted ? (
+        <div className={cn('fixed inset-0 z-[60] lg:hidden', drawer.closing && 'pointer-events-none')}>
           <div
-            className="absolute inset-0 bg-brown-dark/35 animate-fade-in dark:bg-black/60"
+            className={cn(
+              'absolute inset-0 bg-brown-dark/35 dark:bg-black/60',
+              drawer.closing ? 'animate-fade-out' : 'animate-fade-in',
+            )}
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="absolute inset-y-0 left-0 w-[280px] bg-surface shadow-lift animate-slide-in-right">
+          <aside
+            className={cn(
+              'absolute inset-y-0 left-0 w-[280px] bg-surface shadow-lift',
+              drawer.closing ? 'animate-slide-out-left' : 'animate-slide-in-left',
+            )}
+          >
             {sidebarContent(false, () => setSidebarOpen(false))}
           </aside>
         </div>
@@ -418,6 +439,7 @@ export function DashboardShell({
         </header>
 
         <main
+          ref={mainRef}
           id="dashboard-main"
           className={cn(
             'mx-auto w-full px-4 pb-28 pt-7 transition-[max-width] duration-300 ease-[cubic-bezier(.22,1,.36,1)] sm:px-6 lg:px-8 lg:pb-14',
@@ -477,10 +499,13 @@ export function DashboardShell({
       </nav>
 
       {/* "More" bottom sheet */}
-      {moreOpen ? (
-        <div className="fixed inset-0 z-[70] lg:hidden">
+      {moreSheet.mounted ? (
+        <div className={cn('fixed inset-0 z-[70] lg:hidden', moreSheet.closing && 'pointer-events-none')}>
           <div
-            className="absolute inset-0 bg-brown-dark/35 animate-fade-in dark:bg-black/60"
+            className={cn(
+              'absolute inset-0 bg-brown-dark/35 dark:bg-black/60',
+              moreSheet.closing ? 'animate-fade-out' : 'animate-fade-in',
+            )}
             onClick={() => setMoreOpen(false)}
             aria-hidden="true"
           />
@@ -488,7 +513,10 @@ export function DashboardShell({
             role="dialog"
             aria-modal="true"
             aria-label={t('More destinations', 'Menu lainnya')}
-            className="absolute inset-x-0 bottom-0 max-h-[76vh] overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift animate-scale-in"
+            className={cn(
+              'absolute inset-x-0 bottom-0 max-h-[76vh] overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift',
+              moreSheet.closing ? 'animate-slide-down' : 'animate-slide-up',
+            )}
           >
             <div
               className="mx-auto mb-4 h-1 w-10 rounded-full bg-line"

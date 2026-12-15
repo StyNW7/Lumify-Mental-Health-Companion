@@ -5,8 +5,6 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
   tone?: 'surface' | 'cream' | 'custard' | 'brown' | 'muted' | 'terracotta'
   interactive?: boolean
   padding?: 'none' | 'sm' | 'md' | 'lg'
-  /** Adds a light sweep on hover. Only meaningful with `interactive`. */
-  sheen?: boolean
 }
 
 const tones = {
@@ -30,7 +28,6 @@ export function Card({
   tone = 'surface',
   interactive,
   padding = 'md',
-  sheen,
   className,
   children,
   ...props
@@ -41,8 +38,7 @@ export function Card({
         'rounded-3xl border shadow-card transition-all duration-300 ease-lumify',
         tones[tone],
         paddings[padding],
-        interactive && 'hover:-translate-y-1 hover:border-apricot-200 hover:shadow-lift',
-        sheen && 'sheen',
+        interactive && 'hover:-translate-y-0.5 hover:border-apricot-200 hover:shadow-lift',
         className,
       )}
       {...props}
@@ -106,7 +102,7 @@ export function SectionTitle({
 }) {
   return (
     <div className={cn('mb-4 flex flex-wrap items-end justify-between gap-3', className)}>
-      <h2 className="rule-accent text-lg font-semibold tracking-headline text-brown-dark">
+      <h2 className="text-lg font-semibold tracking-headline text-brown-dark">
         {children}
       </h2>
       {action ? <div className="shrink-0 pb-1">{action}</div> : null}

@@ -107,27 +107,58 @@ export default {
         inset: 'var(--shadow-inset)',
         ring: 'var(--shadow-ring)',
       },
+      /* One calm motion language: every plain `transition` eases out softly
+         over 300ms instead of Tailwind's snappy 150ms default. */
+      transitionDuration: {
+        DEFAULT: '300ms',
+        400: '400ms',
+        600: '600ms',
+        800: '800ms',
+      },
       transitionTimingFunction: {
+        DEFAULT: 'cubic-bezier(.22,1,.36,1)',
         lumify: 'cubic-bezier(.22,1,.36,1)',
         'lumify-out': 'cubic-bezier(.16,1,.3,1)',
       },
       keyframes: {
         'fade-up': {
-          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         'fade-in': { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
         'scale-in': {
-          '0%': { opacity: '0', transform: 'scale(.97)' },
+          '0%': { opacity: '0', transform: 'scale(.98) translateY(4px)' },
           '100%': { opacity: '1', transform: 'scale(1)' },
         },
         'slide-in-right': {
           '0%': { transform: 'translateX(100%)' },
           '100%': { transform: 'translateX(0)' },
         },
+        'slide-in-left': {
+          '0%': { transform: 'translateX(-100%)' },
+          '100%': { transform: 'translateX(0)' },
+        },
         'slide-up': {
           '0%': { transform: 'translateY(100%)' },
           '100%': { transform: 'translateY(0)' },
+        },
+        /* Exits: quicker than entrances, easing away rather than snapping. */
+        'fade-out': { '0%': { opacity: '1' }, '100%': { opacity: '0' } },
+        'scale-out': {
+          '0%': { opacity: '1', transform: 'scale(1)' },
+          '100%': { opacity: '0', transform: 'scale(.98) translateY(4px)' },
+        },
+        'slide-down': {
+          '0%': { transform: 'translateY(0)' },
+          '100%': { transform: 'translateY(100%)' },
+        },
+        'slide-out-right': {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(100%)' },
+        },
+        'slide-out-left': {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-100%)' },
         },
         breathe: {
           '0%,100%': { transform: 'scale(1)', opacity: '.55' },
@@ -153,37 +184,25 @@ export default {
           '0%': { transform: 'translateX(0)' },
           '100%': { transform: 'translateX(-50%)' },
         },
-        'heart-glow': {
-          '0%,100%': { opacity: '.55', transform: 'scale(.94)' },
-          '50%': { opacity: '1', transform: 'scale(1.06)' },
-        },
-        'spin-slow': { '100%': { transform: 'rotate(360deg)' } },
-        'gradient-pan': {
-          '0%,100%': { backgroundPosition: '0% 50%' },
-          '50%': { backgroundPosition: '100% 50%' },
-        },
-        'scroll-cue': {
-          '0%': { transform: 'translateY(0)', opacity: '0' },
-          '30%': { opacity: '1' },
-          '100%': { transform: 'translateY(14px)', opacity: '0' },
-        },
       },
       animation: {
-        'fade-up': 'fade-up .6s cubic-bezier(.22,1,.36,1) both',
-        'fade-in': 'fade-in .5s ease both',
-        'scale-in': 'scale-in .25s cubic-bezier(.22,1,.36,1) both',
-        'slide-in-right': 'slide-in-right .3s cubic-bezier(.22,1,.36,1) both',
-        'slide-up': 'slide-up .32s cubic-bezier(.22,1,.36,1) both',
+        'fade-up': 'fade-up .7s cubic-bezier(.22,1,.36,1) both',
+        'fade-in': 'fade-in .6s cubic-bezier(.22,1,.36,1) both',
+        'scale-in': 'scale-in .36s cubic-bezier(.22,1,.36,1) both',
+        'slide-in-right': 'slide-in-right .45s cubic-bezier(.22,1,.36,1) both',
+        'slide-in-left': 'slide-in-left .45s cubic-bezier(.22,1,.36,1) both',
+        'slide-up': 'slide-up .45s cubic-bezier(.22,1,.36,1) both',
+        'fade-out': 'fade-out .28s cubic-bezier(.4,0,.6,1) both',
+        'scale-out': 'scale-out .28s cubic-bezier(.4,0,.6,1) both',
+        'slide-down': 'slide-down .28s cubic-bezier(.4,0,.6,1) both',
+        'slide-out-right': 'slide-out-right .28s cubic-bezier(.4,0,.6,1) both',
+        'slide-out-left': 'slide-out-left .28s cubic-bezier(.4,0,.6,1) both',
         breathe: 'breathe 6s ease-in-out infinite',
         'orb-pulse': 'orb-pulse 3.5s ease-in-out infinite',
         float: 'float 7s ease-in-out infinite',
         shimmer: 'shimmer 2.4s linear infinite',
         'ring-out': 'ring-out 2.8s cubic-bezier(.22,1,.36,1) infinite',
         marquee: 'marquee 38s linear infinite',
-        'heart-glow': 'heart-glow 3.2s ease-in-out infinite',
-        'spin-slow': 'spin-slow 40s linear infinite',
-        'gradient-pan': 'gradient-pan 10s ease-in-out infinite',
-        'scroll-cue': 'scroll-cue 1.8s cubic-bezier(.22,1,.36,1) infinite',
       },
     },
   },

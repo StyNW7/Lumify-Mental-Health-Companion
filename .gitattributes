@@ -1,0 +1,2 @@
+# Applied migrations are checksummed byte for byte: keep them LF everywhere.
+backend/internal/store/migrations/*.sql text eol=lf

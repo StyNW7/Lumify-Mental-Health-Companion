@@ -54,10 +54,11 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		body := map[string]any{"code": "dependency_unavailable", "message": "Lumify is starting. Please try again in a moment.", "request_id": platform.ID(), "fields": []any{}}
 		var se *startupError
 		if errors.As(err, &se) {
-			// Stage and (for configuration) the message name what to fix;
-			// they never include secret values or connection strings.
+			// Stage and (for configuration and migrations) the message name
+			// what to fix; they never include secret values or connection
+			// strings (store errors are already sanitised).
 			body["stage"] = se.stage
-			if se.stage == "config" {
+			if se.stage == "config" || se.stage == "migration" {
 				body["detail"] = se.err.Error()
 			}
 		}
@@ -147,10 +148,19 @@ func applyHostDefaults() {
 		}
 	}
 	setDefault("DATABASE_URL", os.Getenv("POSTGRES_URL"))
-	if host := os.Getenv("VERCEL_PROJECT_PRODUCTION_URL"); host != "" {
-		origin := "https://" + strings.TrimSuffix(host, "/")
-		setDefault("PUBLIC_BASE_URL", origin)
-		setDefault("ALLOWED_WEB_ORIGINS", origin)
+	if host := strings.TrimSuffix(os.Getenv("VERCEL_PROJECT_PRODUCTION_URL"), "/"); host != "" {
+		setDefault("PUBLIC_BASE_URL", "https://"+host)
+		// A custom domain is often served on both the apex and www (one
+		// redirecting to the other); browsers send whichever one is open.
+		origins := []string{"https://" + host}
+		if !strings.HasSuffix(host, ".vercel.app") {
+			if bare, ok := strings.CutPrefix(host, "www."); ok {
+				origins = append(origins, "https://"+bare)
+			} else {
+				origins = append(origins, "https://www."+host)
+			}
+		}
+		setDefault("ALLOWED_WEB_ORIGINS", strings.Join(origins, ","))
 	}
 	setDefault("CONTENT_PACK_PATH", contentPack())
 	setDefault("TEXT_PROVIDER", "groq")

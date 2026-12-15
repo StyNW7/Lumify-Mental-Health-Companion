@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"embed"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -22,6 +23,34 @@ import (
 var migrationsFS embed.FS
 
 const migrationLockKey int64 = 0x534f42414d4947
+
+// equivalentChecksums lists earlier revisions of applied migrations whose
+// edits did not change their SQL (comment-only), as hex SHA-256 of the file.
+// A database that recorded one of them is treated as up to date. Never add a
+// revision here whose statements differ: change schema in a new migration.
+var equivalentChecksums = map[int64][]string{
+	// 009: header comment reworded ("OIDC handoff" -> "old login handoff").
+	// The CRLF entries cover a database migrated from a Windows checkout.
+	9: {
+		"4e3764ad7955214500f93ee2c55288f4d8817683606d2ffdeaea5fd089640f03", // original, LF
+		"d3f638b42b2afbe945127bfcee5a60d0ddad27045f9b52c1e8cd6c2f32b8d738", // original, CRLF
+		"44ae9c1980fbdeafe3ee736700b1c4e8735d5b1bebed651366d2deaad26b2bf0", // current, CRLF
+	},
+}
+
+// checksumMatches reports whether a recorded checksum is the migration's
+// current checksum or a known comment-only revision of it.
+func checksumMatches(version int64, recorded []byte, current [sha256.Size]byte) bool {
+	if bytesEqual(recorded, current[:]) {
+		return true
+	}
+	for _, known := range equivalentChecksums[version] {
+		if hex.EncodeToString(recorded) == known {
+			return true
+		}
+	}
+	return false
+}
 
 type migration struct {
 	version  int64
@@ -112,7 +141,7 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) (retErr error) {
 	for _, current := range migrationsInOrder(migrations) {
 		previous, ok := recorded[current.version]
 		if ok {
-			if previous.name != current.name || !bytesEqual(previous.checksum, current.checksum[:]) {
+			if previous.name != current.name || !checksumMatches(current.version, previous.checksum, current.checksum) {
 				return fmt.Errorf("store: checksum mismatch for migration %03d_%s", current.version, current.name)
 			}
 			continue

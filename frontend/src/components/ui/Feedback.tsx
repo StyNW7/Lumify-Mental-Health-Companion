@@ -197,7 +197,6 @@ interface PageHeaderProps {
   title: string
   description?: string
   action?: ReactNode
-  eyebrow?: string
 }
 
 const pageBears: Record<string, BearPose> = {
@@ -228,7 +227,6 @@ export function PageHeader({
   title,
   description,
   action,
-  eyebrow,
 }: PageHeaderProps) {
   const { pathname } = useLocation()
   const pose = pageBears[pathname]
@@ -241,7 +239,6 @@ export function PageHeader({
       <div className="flex min-w-0 items-center gap-4 sm:gap-6">
         {pose && <LumifyBear pose={pose} className="w-14 sm:w-20" />}
         <div className="min-w-0">
-          {eyebrow ? <p className="eyebrow mb-2.5">{eyebrow}</p> : null}
           <h1 className="text-[30px] font-semibold leading-[1.12] tracking-headline text-brown-dark sm:text-[36px]">
             {title}
           </h1>

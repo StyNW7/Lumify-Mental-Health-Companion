@@ -8,9 +8,9 @@ Estimasi waktu: ±30–45 menit. Ikuti berurutan.
 ## Arsitektur
 
 ```text
-Browser ──► Vercel (1 project, 1 domain, gratis)
-              ├─ Frontend React (frontend/ → frontend/dist)
-              └─ /v1/* dan /health/*  →  api/index.go (backend Go sebagai serverless function)
+Browser ──► Vercel (1 project, 1 domain, gratis) — 2 "services" di vercel.json
+              ├─ service "frontend"  (frontend/, Vite)         ← semua path lain
+              └─ service "backend"   (backend/, Go server)     ← /v1/*, /health/*, /api/*
                        ├─► Neon   — PostgreSQL gratis (dipasang lewat integrasi Vercel)
                        ├─► Auth0  — login gratis (email / Google)
                        └─► Groq   — AI gratis untuk "Talk to Lumify"
@@ -36,8 +36,8 @@ Browser ──► Vercel (1 project, 1 domain, gratis)
 | --- | --- | --- |
 | `.env.production` | Variabel untuk Vercel; key enkripsi & `CRON_SECRET` sudah dibuat acak | **Tidak** |
 | `.env` | Untuk menjalankan lokal | **Tidak** |
-| `vercel.json` | Build frontend, function Go, rewrite, cron, header keamanan | Ya |
-| `api/index.go`, `go.mod` | Titik masuk function Go | Ya |
+| `vercel.json` | 2 services (`frontend`, `backend`), rewrite publik, cron, header keamanan | Ya |
+| `backend/cmd/vercel/main.go` | Titik masuk service `backend` (listen di `$PORT`) | Ya |
 
 **Simpan cadangan isi `.env.production`** (mis. di password manager). Jika
 `DATA_ENCRYPTION_KEY` hilang, data terenkripsi tidak bisa dibaca lagi.
@@ -52,8 +52,10 @@ Browser ──► Vercel (1 project, 1 domain, gratis)
 ## Langkah 2 — Buat project di Vercel
 
 1. Masuk ke <https://vercel.com> dengan akun GitHub → **Add New → Project** → pilih repo Lumify.
-2. **Root Directory: biarkan kosong (root repo).** Jangan pilih `frontend`.
-3. **Framework Preset: Other**. Build/Output tidak perlu diubah; semuanya diatur `vercel.json`.
+2. **Root Directory: biarkan kosong (root repo).** Jangan pilih `frontend` atau `backend`.
+3. Vercel membaca `vercel.json` dan mendeteksi **2 services**: `frontend` (Vite) dan
+   `backend` (Go). Jangan ubah Build/Output Settings; semuanya diatur per service di
+   `vercel.json`. Node.js: 22.x atau lebih baru.
 4. Klik **Deploy**. Deploy pertama boleh "berhasil tapi belum bisa login"; itu normal karena
    variabel belum diisi.
 5. Catat domain produksi Anda, mis. `https://lumify-xyz.vercel.app`
@@ -147,10 +149,10 @@ Butuh: **Node.js ≥ 22.12** dan **Go 1.27.1**.
    LUMIFY_TEST_OIDC=true node tests/oidc-provider.mjs
    ```
    PowerShell: `$env:LUMIFY_TEST_OIDC="true"; node tests/oidc-provider.mjs`
-3. API, mode yang sama persis dengan Vercel (terminal 2). `.env` dibaca otomatis:
+3. API, sama persis dengan yang berjalan di Vercel (terminal 2). `.env` dibaca otomatis:
    ```bash
    cd backend
-   go run ./cmd/vercel-local
+   go run ./cmd/vercel
    ```
 4. Frontend (terminal 3):
    ```bash
@@ -166,7 +168,8 @@ Untuk mencoba Talk to Lumify secara lokal, isi `GROQ_API_KEY` dan `VOICE_ENABLED
 
 | Gejala | Penyebab dan solusi |
 | --- | --- |
-| `/health/ready` membalas HTML | Root Directory di Vercel salah. Harus **kosong** (root repo), bukan `frontend`. |
+| `/health/ready` membalas HTML | Request tidak sampai ke service `backend`. Pastikan Root Directory **kosong** dan `vercel.json` (dengan `services`) ada di root repo. |
+| Build gagal: "No Go entrypoint found" | Pastikan `backend/cmd/vercel/main.go` ikut ter-push. |
 | `/health/ready` membalas 503 | Database belum terhubung. Cek integrasi Neon (Langkah 3) lalu redeploy. |
 | Error `redirect_uri` saat login | Callback di Auth0 harus sama persis dengan `https://DOMAIN/v1/auth/callback`. |
 | Error 403 "Origin is not allowed" | Anda membuka URL preview atau domain lain. Pakai domain produksi, atau isi `PUBLIC_BASE_URL` dan `ALLOWED_WEB_ORIGINS`. |
@@ -178,9 +181,11 @@ Untuk mencoba Talk to Lumify secara lokal, isi `GROQ_API_KEY` dan `VOICE_ENABLED
 
 ## Catatan teknis
 
-- Fungsi Go: `api/index.go` → `backend/serverless`. Batas durasi 60 detik (`vercel.json`).
+- Service `backend`: `backend/cmd/vercel` (server Go yang listen di `$PORT`) → `backend/serverless`.
+  Path asli diteruskan apa adanya (`/v1/me` tetap `/v1/me`), jadi tidak ada prefix yang perlu diubah.
+- Tidak ada *service binding*: frontend memanggil API dari browser lewat path publik `/v1` di
+  domain yang sama, dan backend tidak memanggil frontend.
 - Koneksi database per instance dibatasi (maks 4, tanpa koneksi idle) agar hemat kuota Neon.
-- Opsi lama tetap ada bila suatu saat butuh server sendiri: `backend/cmd/api` (server
-  long-running dengan voice WebSocket streaming), `backend/Dockerfile`, dan `compose.yaml`.
-  Semuanya opsional dan **tidak** dipakai untuk deploy Vercel.
+- Konten awal (toolkit grounding/napas/refleksi, panduan orang tua, dan daftar layanan
+  profesional Indonesia) dibuat otomatis oleh migrasi `008_starter_content.sql`.
 - Jangan pernah menaruh secret di variabel `VITE_*`; semuanya terlihat di browser.

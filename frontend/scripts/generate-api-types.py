@@ -5,7 +5,7 @@ from pathlib import Path
 import yaml
 
 root = Path(__file__).resolve().parents[2]
-schemas = yaml.safe_load((root / 'docs/implementation/contracts/openapi.yaml').read_text())['components']['schemas']
+schemas = yaml.safe_load((root / 'backend/openapi.yaml').read_text(encoding='utf-8'))['components']['schemas']
 
 def type_of(value):
     if '$ref' in value:

@@ -254,7 +254,8 @@ func New(ctx context.Context, pool *pgxpool.Pool, cfg platform.Config) (*App, er
 }
 
 // Run starts the database workers and returns. The HTTP listener is owned by
-// cmd/api so tests and other embedders can use App.Handler directly.
+// the embedding server so tests can use App.Handler directly. Serverless
+// deployments do not call Run.
 func (a *App) Run(ctx context.Context) {
 	if a == nil || ctx == nil {
 		return

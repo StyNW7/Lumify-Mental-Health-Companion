@@ -108,6 +108,10 @@ func TestOwnerRecordsVersionTrendsAndContent(t *testing.T) {
 	_ = r.Tx.Rollback(ctx)
 
 	contentID := platform.ID()
+	// Start from an empty library: migration 008 seeds starter content.
+	if _, err = p.Exec(ctx, `DELETE FROM content_items WHERE kind<>'coach'`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err = p.Exec(ctx, `INSERT INTO content_items(id,kind,title,locale,steps,review_status,reviewer_id,reviewed_at,review_expires_at)
 		VALUES($1,'grounding','Grounding','id-ID',$2::jsonb,'approved','reviewer',now(),now()+interval '1 day')`, contentID, `[ {"text":"Breathe","duration_seconds":10,"audio_url":null} ]`); err != nil {
 		t.Fatal(err)

@@ -103,7 +103,7 @@ The following evidence is required before a sewn-in pilot unit:
 - `cmake` host tests pass and the ESP-IDF build has no warnings that affect
   transport, audio, storage, or OTA.
 - JSON events and binary frames validate against
-  `../docs/implementation/contracts/voice-events.schema.json` and the v1 voice
+  `backend/internal/conversation/voice-events.schema.json` and the v1 voice
   specification. Control frames stay at or below 16 KiB; input frames are
   exactly 644 bytes and output frames are bounded to 9,608 bytes.
 - A known waveform proves microphone sign/shift conversion. Capture is verified

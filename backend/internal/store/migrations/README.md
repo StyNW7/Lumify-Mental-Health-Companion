@@ -1,7 +1,7 @@
 # Store migrations
 
 The SQL files are embedded by the Go migration runner. `001_initial.sql` is
-the authoritative database DDL from `docs/implementation/database/001_initial.sql`.
+the authoritative database DDL.
 It retains the source file's outer `BEGIN` and `COMMIT`; the runner removes
 only those two script-level statements and applies the effective body inside
 one transaction together with its `schema_migrations` record.

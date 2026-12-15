@@ -483,7 +483,11 @@ export function ContentPage({ coach = false }: { coach?: boolean }) {
   return (
     <Screen
       title={coach ? 'Parent coach' : 'Your toolkit'}
-      description="Content reviewed for this service. If no content is available, it will appear after the team publishes it."
+      description={
+        coach
+          ? 'Short guides for listening and supporting someone, without intruding.'
+          : 'Short guided exercises for calmer moments. Try one whenever you need it.'
+      }
     >
       <RemoteState remote={remote} empty={!remote.value?.length} />
       {remote.value?.map((c) => (

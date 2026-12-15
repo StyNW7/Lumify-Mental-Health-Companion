@@ -35,7 +35,7 @@ export function DevicesPage() {
   }, [claim, reload])
   return (
     <Screen
-      title="My Lumify"
+      title="Lumify Companion"
       description="Device status comes from its latest server report."
     >
       <RemoteState remote={remote} empty={!remote.value?.length} />

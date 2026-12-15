@@ -95,6 +95,10 @@ func TestWellbeingHTTPContractAndIsolation(t *testing.T) {
 	send("GET", "/v1/journals", "", "", 200)
 	send("GET", "/v1/mood-trends?from=2026-09-01&to=2026-09-08", "", "", 200)
 	contentID := platform.ID()
+	// Start from an empty library: migration 008 seeds starter content.
+	if _, err := p.Exec(context.Background(), `DELETE FROM content_items WHERE kind<>'coach'`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := p.Exec(context.Background(), `INSERT INTO content_items(id,kind,title,locale,steps,review_status,reviewer_id,reviewed_at,review_expires_at) VALUES($1,'breathing','Test activity','id-ID','[{"text":"Test step","duration_seconds":1,"audio_url":null}]','approved','test-reviewer',now(),now()+interval '1 hour')`, contentID); err != nil {
 		t.Fatal(err)
 	}

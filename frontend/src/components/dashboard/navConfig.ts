@@ -8,11 +8,9 @@ import {
   MessagesSquare,
   Sun,
   LockKeyhole,
-  MessageCircle,
   Mic,
   NotebookPen,
   Settings,
-  ShieldCheck,
   Sparkles,
   Stethoscope,
   TrendingUp,
@@ -48,13 +46,9 @@ export const userNav: NavItem[] = [
 ]
 
 export const guardianNav: NavItem[] = [
-  { to: '/app/guardian', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/app/guardian/wellbeing', label: 'Wellbeing Pulse', icon: Activity },
-  { to: '/app/guardian/trends', label: 'Mood Trends', icon: TrendingUp },
+  { to: '/app/guardian', label: 'Wellbeing & Trends', icon: Activity, end: true },
   { to: '/app/guardian/alerts', label: 'Safety Alerts', icon: Bell },
-  { to: '/app/guardian/reach-out', label: 'Reach Out', icon: MessageCircle },
   { to: '/app/guardian/coach', label: 'Parent Coach', icon: BookOpenText },
-  { to: '/app/guardian/safety', label: 'Safety & Connection', icon: ShieldCheck },
   { to: '/app/guardian/settings', label: 'Settings', icon: Settings },
 ]
 
@@ -68,7 +62,6 @@ export const userMobileNav: NavItem[] = [
 
 export const guardianMobileNav: NavItem[] = [
   { to: '/app/guardian', label: 'Home', icon: LayoutDashboard, end: true },
-  { to: '/app/guardian/trends', label: 'Trends', icon: TrendingUp },
   { to: '/app/guardian/alerts', label: 'Alerts', icon: Bell },
   { to: '/app/guardian/coach', label: 'Coach', icon: BookOpenText },
 ]

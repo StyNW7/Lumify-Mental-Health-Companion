@@ -71,4 +71,7 @@ guide/
 /iot/sdkconfig.old
 /backend/private-data/
 /private-data/
+
+# Vercel CLI and editor/design tool caches
 .vercel/
+.impeccable/

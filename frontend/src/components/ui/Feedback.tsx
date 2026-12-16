@@ -208,6 +208,7 @@ const pageBears: Record<string, BearPose> = {
   '/app/user/motivation': 'excited',
   '/app/user/sos': 'love',
   '/app/user/community': 'walking',
+  '/app/user/learn': 'reading',
   '/app/user/journal': 'reading',
   '/app/user/toolkit': 'sleeping',
   '/app/user/circle': 'love',

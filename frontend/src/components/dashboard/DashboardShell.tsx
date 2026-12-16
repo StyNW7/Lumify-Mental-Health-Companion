@@ -354,27 +354,6 @@ export function DashboardShell({
                 <Menu className="h-[18px] w-[18px]" />
               </button>
 
-              {/* Desktop toggle, mirrored in the header for discoverability */}
-              <button
-                type="button"
-                onClick={toggleCollapsed}
-                aria-label={collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')}
-                title={`${collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')} (Ctrl+B)`}
-                className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-brown transition hover:bg-cream lg:flex"
-              >
-                {collapsed ? (
-                  <PanelLeftOpen
-                    className="h-[18px] w-[18px]"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <PanelLeftClose
-                    className="h-[18px] w-[18px]"
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-
               <div className="min-w-0">
                 <p className="hidden text-xs text-ink-muted sm:flex sm:items-center sm:gap-1">
                   Lumify

@@ -62,6 +62,8 @@ export type MoodUpdate = { label: "very_low" | "low" | "neutral" | "good" | "ver
 
 export type Journal = { id: string; created_at: string; updated_at: string; version: number; topic: string; reflection: string; insights: (string)[]; session_id: string | null }
 
+export type JournalCreate = { topic: string; reflection: string; insights?: (string)[] }
+
 export type JournalUpdate = { topic: string; reflection: string; insights: (string)[]; version: number }
 
 export type Memory = { id: string; created_at: string; updated_at: string; version: number; text: string; category: "preference" | "person" | "event" | "goal" }

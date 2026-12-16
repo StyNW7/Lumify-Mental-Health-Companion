@@ -50,6 +50,27 @@ func TestOwnerRecordsVersionTrendsAndContent(t *testing.T) {
 	}
 
 	r = testutil.Request(t, p, owner)
+	r.HTTP = httptest.NewRequest("POST", "/v1/journals", nil)
+	r.Body = map[string]any{"topic": "A quieter evening", "reflection": "I closed my laptop at nine and read instead."}
+	journal, err := s.createJournal(ctx, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if journal.Status != 201 || journal.Body.(map[string]any)["topic"] != "A quieter evening" {
+		t.Fatalf("unexpected journal: %#v", journal)
+	}
+	if err = r.Tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	r = testutil.Request(t, p, owner)
+	r.HTTP = httptest.NewRequest("POST", "/v1/journals", nil)
+	r.Body = map[string]any{"topic": "  ", "reflection": "text"}
+	if _, err = s.createJournal(ctx, r); err == nil {
+		t.Fatal("accepted a journal without a title")
+	}
+	_ = r.Tx.Rollback(ctx)
+
+	r = testutil.Request(t, p, owner)
 	r.HTTP = httptest.NewRequest("POST", "/v1/memories", nil)
 	r.Body = map[string]any{"text": "Likes quiet mornings", "category": "preference"}
 	memory, err := s.createMemory(ctx, r)

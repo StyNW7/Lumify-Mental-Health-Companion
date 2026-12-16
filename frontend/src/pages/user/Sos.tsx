@@ -7,6 +7,7 @@ import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grou
 import { cn } from '../../lib/cn'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
+import { SafetyPlanPanel } from '../connected/Account'
 
 type Mode = 'help' | 'breathe' | 'ground'
 
@@ -131,6 +132,10 @@ export default function SosPage() {
             <GroundingSteps />
           </Card>
         ) : null}
+      </div>
+
+      <div id="safety-plan" className="mt-8 scroll-mt-24">
+        <SafetyPlanPanel />
       </div>
 
       <p className="mt-8 text-xs leading-relaxed text-ink-muted">

@@ -33,6 +33,7 @@ func (s *Service) Handlers() map[string]platform.Handler {
 		"updateMoodEntry":      s.updateMood,
 		"deleteMoodEntry":      s.deleteMood,
 		"listJournal":          s.listJournal,
+		"createJournal":        s.createJournal,
 		"getJournal":           s.getJournal,
 		"updateJournal":        s.updateJournal,
 		"deleteJournal":        s.deleteJournal,
@@ -217,6 +218,37 @@ func (s *Service) listJournal(ctx context.Context, r *platform.Request) (platfor
 	}
 	next := nextCursor(s.Config.CursorKey, r.Owner(), "journals", items, n, "created_at")
 	return platform.OK(map[string]any{"items": itemsOrEmpty(items, n), "next_cursor": next}), nil
+}
+
+// createJournal stores an entry the owner wrote themselves. Entries made from
+// a reviewed conversation are created by the conversation save step instead.
+func (s *Service) createJournal(ctx context.Context, r *platform.Request) (platform.Result, error) {
+	topic := strings.TrimSpace(r.String("topic"))
+	reflection := strings.TrimSpace(r.String("reflection"))
+	if topic == "" || reflection == "" {
+		return platform.Result{}, platform.Invalid("A journal entry needs a title and some text.")
+	}
+	if err := validateText(topic, 160, "Title"); err != nil {
+		return platform.Result{}, err
+	}
+	if err := validateText(reflection, maxText, "Entry"); err != nil {
+		return platform.Result{}, err
+	}
+	insights := []string{}
+	if raw, ok := r.Body["insights"]; ok && raw != nil {
+		values, err := stringSlice(raw, 5, 300, 0, "Insights")
+		if err != nil {
+			return platform.Result{}, err
+		}
+		insights = append(insights, values...)
+	}
+	id := platform.ID()
+	if _, err := r.Tx.Exec(ctx, `INSERT INTO journals(id,owner_id,session_id,topic,reflection,insights)
+		VALUES($1,$2,NULL,$3,$4,$5)`, id, r.Owner(), topic, reflection, insights); err != nil {
+		return platform.Result{}, err
+	}
+	item, err := platform.Row(ctx, r.Tx, `SELECT `+journalProjection+` FROM journals WHERE id=$1 AND owner_id=$2`, id, r.Owner())
+	return platform.Created(item), err
 }
 
 func (s *Service) getJournal(ctx context.Context, r *platform.Request) (platform.Result, error) {

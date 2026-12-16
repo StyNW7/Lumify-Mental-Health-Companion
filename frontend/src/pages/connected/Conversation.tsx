@@ -1,7 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { LifeBuoy, Mic, MicOff, Send, Square, Volume2, VolumeX } from 'lucide-react'
+import {
+  BookmarkCheck,
+  Ear,
+  Headphones,
+  LifeBuoy,
+  Lock,
+  MessageCircleHeart,
+  Mic,
+  MicOff,
+  NotebookPen,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Square,
+  UserRound,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { api, ApiError } from '../../api/client'
 import type { Session, Draft, SaveSelection } from '../../api/schema'
 import {
@@ -17,14 +34,26 @@ import {
 import type { ChatMessage } from '../../api/chat'
 import { VoiceOrb } from '../../components/voice/VoiceOrb'
 import { Button } from '../../components/ui/Button'
+import { Card } from '../../components/ui/Card'
+import { Modal } from '../../components/ui/Modal'
+import { PageHeader } from '../../components/ui/Feedback'
 import { LumifyBear } from '../../components/ui/LumifyBear'
+import { useToast } from '../../context/ToastContext'
 import { cn } from '../../lib/cn'
-import { Screen, Panel, Field, Feedback, RemoteState } from './shared'
-import { inputClass, useRemote, useAction, date, words, moods } from './state'
-import { SafetyPlanPanel } from './Account'
+import { moodByValue, moodScale } from '../../lib/mood'
+import { RemoteState } from './shared'
+import { useRemote, date } from './state'
 import { useLang, currentLang } from '../../i18n'
+import type { Text } from '../../i18n'
 
 type Phase = 'idle' | 'starting' | 'ready' | 'listening' | 'thinking' | 'speaking' | 'ending'
+
+const starters: Text[] = [
+  { en: 'I feel overwhelmed by deadlines', id: 'Aku kewalahan dengan deadline' },
+  { en: 'I can’t sleep, my mind won’t stop', id: 'Aku susah tidur, pikiranku nggak berhenti' },
+  { en: 'I just want to vent for a bit', id: 'Aku cuma mau curhat sebentar' },
+  { en: 'Help me calm down', id: 'Bantu aku tenang' },
+]
 
 function problem(error: unknown) {
   const id = currentLang() === 'id'
@@ -50,13 +79,19 @@ export function ConversationPage() {
   const [safety, setSafety] = useState(false)
   const [voiceReplies, setVoiceReplies] = useState(canSpeak())
   const [handsFree, setHandsFree] = useState(false)
+  const [reviewId, setReviewId] = useState<string | null>(null)
+  const [justEnded, setJustEnded] = useState<string | null>(null)
   const session = useRef<string | null>(null)
   const listening = useRef<ReturnType<typeof listen> | null>(null)
   const thread = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
   const history = useRef<ChatMessage[]>([])
   const micSupported = canListen()
+  const speakSupported = canSpeak()
   const { t, setLang } = useLang()
   const [english, setEnglish] = useState(false)
+
+  const pending = (remote.value ?? []).filter((s) => s.state === 'review')
 
   function switchToEnglish() {
     setLang('en')
@@ -67,7 +102,7 @@ export function ConversationPage() {
 
   useEffect(() => {
     thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: 'smooth' })
-  }, [messages, draft])
+  }, [messages, draft, phase])
   useEffect(
     () => () => {
       listening.current?.abort()
@@ -75,8 +110,16 @@ export function ConversationPage() {
     },
     [],
   )
+  // Grow the composer with its text, up to a limit.
+  useEffect(() => {
+    const el = input.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(160, el.scrollHeight)}px`
+  }, [draft])
 
   const active = phase !== 'idle'
+  const busy = phase === 'thinking' || phase === 'ending' || phase === 'starting'
 
   async function ensureSession() {
     if (session.current) return session.current
@@ -93,6 +136,8 @@ export function ConversationPage() {
       return
     }
     setError('')
+    setNotice('')
+    setJustEnded(null)
     setDraft('')
     const before = history.current
     try {
@@ -140,7 +185,7 @@ export function ConversationPage() {
 
   function onType(event: FormEvent) {
     event.preventDefault()
-    if (phase === 'thinking' || phase === 'ending' || phase === 'starting') return
+    if (busy) return
     void submit(draft)
   }
 
@@ -152,11 +197,11 @@ export function ConversationPage() {
     setPhase('ending')
     try {
       const ended = await endConversation(id, history.current)
-      reset(
-        ended.draft_ready
-          ? t('Your reflection is ready to review. Nothing is saved until you choose.', 'Refleksimu siap ditinjau. Tidak ada yang disimpan sampai kamu memilih.')
-          : t('Conversation ended. Nothing was saved.', 'Percakapan selesai. Tidak ada yang disimpan.'),
-      )
+      reset(ended.draft_ready ? '' : t('Conversation ended. Nothing was saved.', 'Percakapan selesai. Tidak ada yang disimpan.'))
+      if (ended.draft_ready) {
+        setJustEnded(id)
+        setReviewId(id)
+      }
       remote.reload()
     } catch (err) {
       setError(problem(err))
@@ -176,365 +221,588 @@ export function ConversationPage() {
     setNotice(message)
   }
 
+  const status =
+    phase === 'listening'
+      ? t('Listening… speak naturally', 'Mendengarkan… bicaralah dengan santai')
+      : phase === 'thinking'
+        ? t('Lumify is thinking…', 'Lumify sedang berpikir…')
+        : phase === 'speaking'
+          ? t('Lumify is speaking', 'Lumify sedang berbicara')
+          : phase === 'starting'
+            ? t('Starting…', 'Memulai…')
+            : phase === 'ending'
+              ? t('Writing your reflection…', 'Menuliskan refleksimu…')
+              : active
+                ? t('Here with you', 'Ada di sini bersamamu')
+                : t('Ready when you are', 'Siap kapan pun kamu siap')
+
   return (
-    <Screen
-      title={t('Talk to Lumify', 'Ngobrol dengan Lumify')}
-      description={t(
-        'Speak or type, in English or Bahasa Indonesia. Lumify replies with care, and nothing is saved until you review it.',
-        'Bicara atau ketik, dalam Bahasa Indonesia atau Inggris. Lumify membalas dengan peduli, dan tidak ada yang disimpan sampai kamu meninjaunya.',
-      )}
-    >
-      <div className="grid items-start gap-5 xl:grid-cols-[1.15fr_1fr]">
-        <Panel>
-          <div className="flex flex-col items-center gap-2 pt-2">
-            <VoiceOrb
-              size={150}
-              safetyMode={safety}
-              state={
-                phase === 'listening'
-                  ? 'listening'
-                  : phase === 'speaking'
-                    ? 'speaking'
-                    : phase === 'thinking' || phase === 'starting' || phase === 'ending'
-                      ? 'thinking'
-                      : 'idle'
-              }
-            />
-            <p role="status" className="text-sm font-medium text-ink-secondary">
-              {phase === 'listening'
-                ? t('Listening… speak naturally', 'Mendengarkan… bicaralah dengan santai')
-                : phase === 'thinking'
-                  ? t('Lumify is thinking…', 'Lumify sedang berpikir…')
-                  : phase === 'speaking'
-                    ? t('Lumify is speaking', 'Lumify sedang berbicara')
-                    : phase === 'starting'
-                      ? t('Starting…', 'Memulai…')
-                      : phase === 'ending'
-                        ? t('Preparing your reflection…', 'Menyiapkan refleksimu…')
-                        : active
-                          ? t('Your turn', 'Giliranmu')
-                          : t('Ready when you are', 'Siap kapan pun kamu siap')}
-            </p>
+    <>
+      <PageHeader
+        title={t('Talk to Lumify', 'Ngobrol dengan Lumify')}
+        description={t(
+          'A safe space to talk, any time. Type or speak in Bahasa Indonesia or English. Lumify listens without judging.',
+          'Ruang aman untuk bercerita, kapan saja. Ketik atau bicara dalam Bahasa Indonesia atau Inggris. Lumify mendengarkan tanpa menghakimi.',
+        )}
+      />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[1fr_330px]">
+        {/* Chat */}
+        <Card padding="none" className="flex h-[min(760px,calc(100vh-220px))] min-h-[560px] flex-col overflow-hidden">
+          {/* Chat header */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+            <div className="flex items-center gap-3">
+              <span className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-cream">
+                <LumifyBear pose="front" className="w-8" />
+                <span
+                  className={cn(
+                    'absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface',
+                    phase === 'listening' ? 'bg-terracotta' : busy ? 'bg-amber' : 'bg-sage',
+                  )}
+                  aria-hidden="true"
+                />
+              </span>
+              <div>
+                <p className="text-[15px] font-semibold text-brown-dark">Lumify</p>
+                <p role="status" className="text-xs text-ink-muted">
+                  {status}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {speakSupported ? (
+                <HeaderToggle
+                  on={voiceReplies}
+                  label={voiceReplies ? t('Voice replies on', 'Balasan suara aktif') : t('Voice replies off', 'Balasan suara mati')}
+                  onClick={() => {
+                    if (voiceReplies) stopSpeaking()
+                    setVoiceReplies(!voiceReplies)
+                  }}
+                >
+                  {voiceReplies ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                </HeaderToggle>
+              ) : null}
+              {micSupported ? (
+                <HeaderToggle
+                  on={handsFree}
+                  label={handsFree ? t('Hands-free on: Lumify listens again after replying', 'Tanpa tangan aktif: Lumify mendengar lagi setelah membalas') : t('Hands-free off', 'Tanpa tangan mati')}
+                  onClick={() => setHandsFree(!handsFree)}
+                >
+                  <Headphones className="h-4 w-4" />
+                </HeaderToggle>
+              ) : null}
+              {active ? (
+                <>
+                  <Button size="sm" variant="ghost" onClick={() => reset(t('Chat cleared. Nothing was saved.', 'Obrolan dihapus. Tidak ada yang disimpan.'))}>
+                    <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">{t('Discard', 'Buang')}</span>
+                  </Button>
+                  <Button size="sm" variant="dark" disabled={phase === 'ending' || messages.length === 0} onClick={() => void finish()}>
+                    <BookmarkCheck className="h-4 w-4" aria-hidden="true" />
+                    {t('End chat', 'Akhiri')}
+                  </Button>
+                </>
+              ) : null}
+            </div>
           </div>
 
           {safety ? (
-            <div className="rounded-2xl border border-terracotta/30 bg-terracotta-soft p-4 text-sm text-terracotta-dark">
+            <div className="border-b border-terracotta/25 bg-terracotta-soft px-5 py-3.5 text-sm text-terracotta-dark">
               <p className="font-semibold">{t('You deserve support from a real person right now.', 'Kamu layak mendapat dukungan dari orang nyata saat ini.')}</p>
-              <p className="mt-1">
-                {t('If you might be in danger, call 112. You can also reach SEJIWA on 119 ext. 8.', 'Jika kamu mungkin dalam bahaya, hubungi 112. Kamu juga bisa menghubungi SEJIWA di 119 ext. 8.')}
+              <p className="mt-0.5">
+                {t('If you might be in danger, call 112. You can also reach SEJIWA on 119 ext. 8.', 'Jika kamu mungkin dalam bahaya, hubungi 112. Kamu juga bisa menghubungi SEJIWA di 119 ext. 8.')}{' '}
+                <Link to="/app/user/sos" className="inline-flex items-center gap-1 font-semibold underline underline-offset-4">
+                  <LifeBuoy className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('Open SOS help', 'Buka bantuan SOS')}
+                </Link>
               </p>
-              <Link
-                to="/app/user/sos"
-                className="mt-3 inline-flex items-center gap-1.5 font-semibold underline underline-offset-4"
-              >
-                <LifeBuoy className="h-4 w-4" aria-hidden="true" />
-                {t('Open SOS help', 'Buka bantuan SOS')}
-              </Link>
             </div>
           ) : null}
 
-          <div
-            ref={thread}
-            className="max-h-[340px] min-h-[160px] space-y-3 overflow-y-auto rounded-2xl bg-cream/50 p-4"
-            aria-live="polite"
-          >
-            {messages.length === 0 && !draft ? (
-              <div className="flex flex-col items-center gap-2 py-6 text-center">
-                <LumifyBear pose="wave" className="w-16" />
-                <p className="text-sm text-ink-secondary">
-                  {t('Say hi, or tell Lumify what is on your mind.', 'Sapa Lumify, atau ceritakan apa yang sedang kamu pikirkan.')}
+          {/* Messages */}
+          <div ref={thread} className="dot-grid flex-1 space-y-4 overflow-y-auto bg-cream-tint/40 px-4 py-6 sm:px-6" aria-live="polite">
+            {messages.length === 0 && phase !== 'listening' ? (
+              <div className="flex h-full flex-col items-center justify-center gap-5 text-center">
+                <VoiceOrb size={132} safetyMode={safety} state={busy ? 'thinking' : 'idle'} />
+                <div>
+                  <h2 className="text-xl font-semibold tracking-headline text-brown-dark">
+                    {t('How are you, really?', 'Apa kabarmu, yang sebenarnya?')}
+                  </h2>
+                  <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
+                    {t(
+                      'Start typing, tap the mic, or pick one of these to begin.',
+                      'Mulai mengetik, ketuk mikrofon, atau pilih salah satu untuk memulai.',
+                    )}
+                  </p>
+                </div>
+                <div className="flex max-w-xl flex-wrap justify-center gap-2">
+                  {starters.map((s) => (
+                    <button
+                      key={s.en}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void submit(t(s))}
+                      className="rounded-full border border-line bg-surface px-3.5 py-2 text-sm text-brown-dark shadow-card transition hover:-translate-y-px hover:border-apricot-300 hover:shadow-soft disabled:opacity-50"
+                    >
+                      {t(s)}
+                    </button>
+                  ))}
+                </div>
+                {justEnded ? (
+                  <button
+                    type="button"
+                    onClick={() => setReviewId(justEnded)}
+                    className="inline-flex items-center gap-2 rounded-2xl border border-apricot-200 bg-apricot-50 px-4 py-2.5 text-sm font-semibold text-apricot-800 transition hover:shadow-soft"
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    {t('Your reflection is ready. Review it', 'Refleksimu sudah siap. Tinjau sekarang')}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {messages.map((m, i) =>
+              m.role === 'assistant' ? (
+                <div key={i} className="flex max-w-[88%] items-end gap-2.5">
+                  <span className="mb-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cream">
+                    <LumifyBear pose="front" className="w-6" />
+                  </span>
+                  <p className="whitespace-pre-wrap rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3 text-[15px] leading-relaxed text-brown-dark shadow-card">
+                    {m.text}
+                  </p>
+                </div>
+              ) : (
+                <div key={i} className="ml-auto flex max-w-[85%] justify-end">
+                  <p className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-gradient-to-br from-brown-600 to-brown-800 px-4 py-3 text-[15px] leading-relaxed text-cream shadow-card">
+                    {m.text}
+                  </p>
+                </div>
+              ),
+            )}
+            {phase === 'listening' ? (
+              <div className="ml-auto flex max-w-[85%] items-center justify-end gap-3">
+                <p className="rounded-2xl rounded-br-md border border-dashed border-brown-300 bg-surface/70 px-4 py-3 text-[15px] italic text-brown">
+                  {draft || t('Listening…', 'Mendengarkan…')}
                 </p>
               </div>
             ) : null}
-            {messages.map((m, i) => (
-              <p
-                key={i}
-                className={cn(
-                  'max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-card',
-                  m.role === 'user'
-                    ? 'ml-auto rounded-tr-md bg-gradient-to-br from-brown-600 to-brown-800 text-cream'
-                    : 'mr-auto rounded-tl-md bg-surface text-brown-dark',
-                )}
-              >
-                {m.text}
-              </p>
-            ))}
-            {phase === 'listening' && draft ? (
-              <p className="ml-auto max-w-[85%] rounded-2xl rounded-tr-md border border-dashed border-brown-300 px-4 py-2.5 text-sm italic text-brown">
-                {draft}
-              </p>
-            ) : null}
             {phase === 'thinking' ? (
-              <p className="mr-auto flex w-16 justify-center gap-1 rounded-2xl bg-surface px-4 py-3 shadow-card" aria-label={t('Lumify is typing', 'Lumify sedang mengetik')}>
-                {[0, 1, 2].map((d) => (
-                  <span key={d} className="h-1.5 w-1.5 animate-pulse rounded-full bg-apricot" style={{ animationDelay: `${d * 150}ms` }} />
-                ))}
-              </p>
+              <div className="flex items-end gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-cream">
+                  <LumifyBear pose="thinking" className="w-6" />
+                </span>
+                <p className="flex gap-1 rounded-2xl rounded-bl-md border border-line bg-surface px-4 py-3.5 shadow-card" aria-label={t('Lumify is typing', 'Lumify sedang mengetik')}>
+                  {[0, 1, 2].map((d) => (
+                    <span key={d} className="h-1.5 w-1.5 animate-pulse rounded-full bg-apricot" style={{ animationDelay: `${d * 150}ms` }} />
+                  ))}
+                </p>
+              </div>
             ) : null}
           </div>
 
-          <form onSubmit={onType} className="flex items-end gap-2">
-            <label className="sr-only" htmlFor="chat-input">
-              {t('Message', 'Pesan')}
-            </label>
-            <textarea
-              id="chat-input"
-              rows={1}
-              value={phase === 'listening' ? '' : draft}
-              disabled={phase === 'listening' || phase === 'ending'}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) onType(e)
-              }}
-              placeholder={micSupported ? t('Type, or tap the mic to talk…', 'Ketik, atau ketuk mikrofon untuk bicara…') : t('Type your message…', 'Ketik pesanmu…')}
-              maxLength={2000}
-              className={cn(inputClass, 'min-h-[48px] flex-1 resize-none')}
-            />
-            {micSupported ? (
-              phase === 'listening' ? (
-                <Button type="button" variant="danger" aria-label={t('Stop listening', 'Berhenti mendengarkan')} onClick={() => listening.current?.stop()}>
-                  <MicOff className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  aria-label={t('Talk', 'Bicara')}
-                  disabled={phase === 'thinking' || phase === 'ending' || phase === 'starting'}
-                  onClick={() => void startListening()}
-                >
-                  <Mic className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              )
+          {/* Composer */}
+          <div className="border-t border-line bg-surface p-3 sm:p-4">
+            {error || notice || english ? (
+              <div className="mb-3 space-y-2">
+                {error ? (
+                  <p role="alert" className="rounded-xl bg-terracotta-soft px-3 py-2 text-sm text-terracotta-dark">
+                    {error}
+                  </p>
+                ) : null}
+                {notice ? (
+                  <p role="status" className="rounded-xl bg-sage-soft px-3 py-2 text-sm text-sage-deep">
+                    {notice}
+                  </p>
+                ) : null}
+                {english ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-cream px-3 py-2">
+                    <p className="text-sm text-brown-dark">{t('This server can only talk in English right now.', 'Server ini saat ini hanya bisa bercakap dalam Bahasa Inggris.')}</p>
+                    <Button type="button" size="sm" onClick={switchToEnglish}>
+                      {t('Switch to English', 'Ganti ke Bahasa Inggris')}
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
-            <Button
-              type="submit"
-              variant="secondary"
-              aria-label={t('Send', 'Kirim')}
-              disabled={!draft.trim() || phase === 'listening' || phase === 'thinking' || phase === 'ending'}
-            >
-              <Send className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </form>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {canSpeak() ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-pressed={voiceReplies}
-                onClick={() => {
-                  if (voiceReplies) stopSpeaking()
-                  setVoiceReplies(!voiceReplies)
+            <form onSubmit={onType} className="flex items-end gap-2">
+              <label className="sr-only" htmlFor="chat-input">
+                {t('Message', 'Pesan')}
+              </label>
+              <textarea
+                id="chat-input"
+                ref={input}
+                rows={1}
+                value={phase === 'listening' ? '' : draft}
+                disabled={phase === 'listening' || phase === 'ending'}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) onType(e)
                 }}
+                placeholder={micSupported ? t('Type a message, or tap the mic to talk…', 'Ketik pesan, atau ketuk mikrofon untuk bicara…') : t('Type your message…', 'Ketik pesanmu…')}
+                maxLength={2000}
+                className="min-h-[48px] flex-1 resize-none rounded-2xl border border-line bg-cream-tint/60 px-4 py-3 text-[15px] text-ink placeholder:text-ink-faint focus:border-apricot focus:outline-none focus:ring-[3px] focus:ring-apricot/20"
+              />
+              {micSupported ? (
+                phase === 'listening' ? (
+                  <button
+                    type="button"
+                    aria-label={t('Stop listening', 'Berhenti mendengarkan')}
+                    onClick={() => listening.current?.stop()}
+                    className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-terracotta text-white shadow-soft"
+                  >
+                    <span className="absolute inset-0 animate-ring-out rounded-2xl bg-terracotta/50" aria-hidden="true" />
+                    <MicOff className="relative h-5 w-5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={t('Talk', 'Bicara')}
+                    disabled={busy}
+                    onClick={() => void startListening()}
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-brown-dark transition hover:border-apricot-300 hover:text-apricot-700 disabled:opacity-50"
+                  >
+                    <Mic className="h-5 w-5" />
+                  </button>
+                )
+              ) : null}
+              <button
+                type="submit"
+                aria-label={t('Send', 'Kirim')}
+                disabled={!draft.trim() || phase === 'listening' || busy}
+                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-apricot-400 to-apricot text-white shadow-apricot-glow transition hover:brightness-105 disabled:opacity-40 disabled:shadow-none"
               >
-                {voiceReplies ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
-                {voiceReplies ? t('Voice replies on', 'Balasan suara aktif') : t('Voice replies off', 'Balasan suara mati')}
-              </Button>
-            ) : null}
-            {micSupported ? (
-              <Button type="button" variant="ghost" size="sm" aria-pressed={handsFree} onClick={() => setHandsFree(!handsFree)}>
-                {handsFree ? t('Hands-free on', 'Tanpa tangan aktif') : t('Hands-free off', 'Tanpa tangan mati')}
-              </Button>
-            ) : null}
-            {active ? (
-              <>
-                <Button type="button" variant="secondary" size="sm" disabled={phase === 'ending'} onClick={() => void finish()}>
-                  {t('End & review', 'Selesai & tinjau')}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" onClick={() => reset(t('Stopped. Nothing was saved.', 'Dihentikan. Tidak ada yang disimpan.'))}>
-                  <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t('Stop', 'Berhenti')}
-                </Button>
-              </>
-            ) : null}
+                <Send className="h-5 w-5" />
+              </button>
+            </form>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div role="radiogroup" aria-label={t('Conversation mode', 'Mode percakapan')} className="inline-flex rounded-xl bg-muted p-0.5">
+                {(['personal', 'private'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === m}
+                    disabled={active}
+                    title={
+                      m === 'personal'
+                        ? t('Lumify may use memories you approved, so replies feel more personal.', 'Lumify boleh memakai memori yang kamu setujui agar balasan terasa lebih personal.')
+                        : t('Lumify uses nothing from before. Best for something sensitive.', 'Lumify tidak memakai apa pun dari sebelumnya. Cocok untuk hal sensitif.')
+                    }
+                    onClick={() => setMode(m)}
+                    className={cn(
+                      'inline-flex items-center gap-1.5 rounded-[10px] px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed',
+                      mode === m ? 'bg-surface text-brown-dark shadow-card' : 'text-ink-muted hover:text-brown-dark',
+                    )}
+                  >
+                    {m === 'personal' ? <UserRound className="h-3 w-3" aria-hidden="true" /> : <Lock className="h-3 w-3" aria-hidden="true" />}
+                    {m === 'personal' ? t('Personal', 'Personal') : t('Private', 'Privat')}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-ink-muted">
+                {mode === 'personal'
+                  ? t('Uses memories you approved', 'Memakai memori yang kamu setujui')
+                  : t('Uses nothing from before', 'Tidak memakai riwayat apa pun')}
+                {' · '}
+                {t('Nothing is saved unless you choose', 'Tidak ada yang tersimpan tanpa pilihanmu')}
+              </p>
+            </div>
           </div>
+        </Card>
 
-          {!active ? (
-            <Field label={t('Conversation mode', 'Mode percakapan')}>
-              <select className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
-                <option value="personal">{t('Personal: use approved memories, review before saving', 'Personal: memakai memori yang disetujui, tinjau sebelum menyimpan')}</option>
-                <option value="private">{t('Private: no memories used', 'Privat: tanpa memori')}</option>
-              </select>
-            </Field>
-          ) : null}
+        {/* Side */}
+        <aside className="space-y-5">
+          <Card padding="lg">
+            <h2 className="text-[15px] font-semibold text-brown-dark">{t('How it works', 'Cara kerjanya')}</h2>
+            <ol className="mt-4 space-y-4">
+              {[
+                { icon: MessageCircleHeart, title: t('Talk freely', 'Bercerita dengan bebas'), text: t('Type or speak. Lumify listens first.', 'Ketik atau bicara. Lumify mendengarkan dulu.') },
+                { icon: BookmarkCheck, title: t('End the chat', 'Akhiri obrolan'), text: t('Lumify writes a short reflection of what you shared.', 'Lumify menuliskan refleksi singkat dari ceritamu.') },
+                { icon: NotebookPen, title: t('Keep what helps', 'Simpan yang membantu'), text: t('Save it to your journal or mood history, or let it go.', 'Simpan ke jurnal atau riwayat mood, atau lepaskan saja.') },
+              ].map((step, i) => (
+                <li key={i} className="flex gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-brown">
+                    <step.icon className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-brown-dark">{step.title}</p>
+                    <p className="text-xs leading-relaxed text-ink-secondary">{step.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+
+          <Card padding="lg">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold text-brown-dark">{t('Reflections to review', 'Refleksi untuk ditinjau')}</h2>
+              {pending.length ? (
+                <span className="rounded-full bg-apricot px-2 py-0.5 text-xs font-semibold text-white tabular">{pending.length}</span>
+              ) : null}
+            </div>
+            <div className="mt-3">
+              <RemoteState remote={remote} />
+              {remote.value && pending.length === 0 ? (
+                <p className="rounded-2xl bg-cream/70 p-4 text-sm leading-relaxed text-ink-secondary">
+                  {t('All caught up. When you end a chat, its reflection waits here for a few days.', 'Semua sudah ditinjau. Saat kamu mengakhiri obrolan, refleksinya menunggu di sini selama beberapa hari.')}
+                </p>
+              ) : null}
+              <ul className="space-y-2">
+                {pending.map((s) => (
+                  <li key={s.id}>
+                    <button
+                      type="button"
+                      onClick={() => setReviewId(s.id)}
+                      className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left transition hover:border-apricot-300 hover:shadow-soft"
+                    >
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-apricot-50 text-apricot-700">
+                        <Sparkles className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-medium text-brown-dark">{date(s.started_at)}</span>
+                        {s.draft_expires_at ? (
+                          <span className="block text-xs text-ink-muted">
+                            {t('Expires', 'Kedaluwarsa')} {date(s.draft_expires_at)}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="text-xs font-semibold text-brown">{t('Review', 'Tinjau')}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
+
+          <Card padding="lg" tone="cream">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-sage-deep" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-semibold text-brown-dark">{t('Lumify is a companion, not a therapist', 'Lumify adalah teman, bukan terapis')}</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                  {t('If things feel too heavy, real people can help.', 'Jika terasa terlalu berat, ada orang nyata yang bisa membantu.')}{' '}
+                  <Link to="/app/user/sos" className="font-semibold text-terracotta-dark underline underline-offset-2">
+                    {t('SOS & safety plan', 'SOS & rencana keselamatan')}
+                  </Link>
+                </p>
+              </div>
+            </div>
+          </Card>
           {!micSupported ? (
-            <p className="text-xs text-ink-muted">
+            <p className="flex items-start gap-2 px-1 text-xs text-ink-muted">
+              <Ear className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {t('Voice input needs Chrome, Edge or Safari. Typing works everywhere.', 'Input suara butuh Chrome, Edge, atau Safari. Mengetik bisa di mana saja.')}
             </p>
           ) : null}
-          {english ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-cream p-4">
-              <p className="text-sm text-brown-dark">
-                {t('This server can only talk in English right now.', 'Server ini saat ini hanya bisa bercakap dalam Bahasa Inggris.')}
-              </p>
-              <Button type="button" size="sm" onClick={switchToEnglish}>
-                {t('Switch to English', 'Ganti ke Bahasa Inggris')}
-              </Button>
-            </div>
-          ) : null}
-          <Feedback error={error} message={notice} />
-        </Panel>
-        <Panel>
-          <h2 className="text-[17px] font-semibold text-brown-dark">{t('Conversations to review', 'Percakapan untuk ditinjau')}</h2>
-          <p className="text-sm text-ink-secondary">
-            {t('Choose what to keep from each conversation. Unreviewed drafts expire.', 'Pilih yang ingin disimpan dari tiap percakapan. Draf yang tidak ditinjau akan kedaluwarsa.')}
-          </p>
-          <Button type="button" variant="ghost" onClick={remote.reload}>
-            {t('Refresh reviews', 'Muat ulang tinjauan')}
-          </Button>
-          <RemoteState remote={remote} empty={!remote.value?.length} />
-          {remote.value?.map((s) => (
-            <ReviewSession key={s.id} session={s} reload={remote.reload} />
-          ))}
-        </Panel>
+        </aside>
       </div>
-      <SafetyPlanPanel />
-    </Screen>
-  )
-}
-function ReviewSession({
-  session,
-  reload,
-}: {
-  session: Session
-  reload: () => void
-}) {
-  const [opened, setOpened] = useState(false)
-  const { t } = useLang()
-  const remote = useRemote<Draft>(
-    opened ? `/v1/sessions/${session.id}/draft` : null,
-  )
-  return (
-    <div className="space-y-3 border-t border-line pt-4">
-      <p className="text-sm text-brown-dark">
-        {date(session.started_at)} · {words(session.state)}
-      </p>
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => setOpened(!opened)}
+
+      <Modal
+        open={!!reviewId}
+        onClose={() => setReviewId(null)}
+        title={t('Your reflection', 'Refleksimu')}
+        description={t('Lumify summarised your chat. Choose what to keep; the rest is deleted.', 'Lumify merangkum obrolanmu. Pilih yang ingin disimpan; sisanya dihapus.')}
+        size="lg"
       >
-        {opened ? t('Close review', 'Tutup tinjauan') : t('Review conversation', 'Tinjau percakapan')}
-      </Button>
-      {opened && (
-        <>
-          <RemoteState remote={remote} />
-          {remote.value && <DraftForm draft={remote.value} reload={reload} />}
-        </>
-      )}
-    </div>
+        {reviewId ? (
+          <ReviewDraft
+            sessionId={reviewId}
+            onDone={() => {
+              setReviewId(null)
+              setJustEnded(null)
+              remote.reload()
+            }}
+          />
+        ) : null}
+      </Modal>
+    </>
   )
 }
-function DraftForm({ draft, reload }: { draft: Draft; reload: () => void }) {
-  const action = useAction()
+
+function HeaderToggle({ on, label, onClick, children }: { on: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={cn(
+        'flex h-9 w-9 items-center justify-center rounded-xl border transition',
+        on ? 'border-apricot-300 bg-apricot-50 text-apricot-700' : 'border-line text-ink-muted hover:text-brown-dark',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+function ReviewDraft({ sessionId, onDone }: { sessionId: string; onDone: () => void }) {
+  const remote = useRemote<Draft>(`/v1/sessions/${sessionId}/draft`)
+  return (
+    <>
+      <RemoteState remote={remote} />
+      {remote.value ? <DraftForm draft={remote.value} onDone={onDone} /> : null}
+    </>
+  )
+}
+
+function DraftForm({ draft, onDone }: { draft: Draft; onDone: () => void }) {
   const { t } = useLang()
+  const { toast } = useToast()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
   const [selection, setSelection] = useState<SaveSelection>({
     version: draft.version,
-    save_journal: false,
-    save_mood: false,
+    save_journal: true,
+    save_mood: draft.mood !== 'unknown',
     mood: draft.mood,
     memory_candidate_ids: [],
   })
+
+  async function run(work: () => Promise<unknown>, message: string) {
+    setBusy(true)
+    setError('')
+    try {
+      await work()
+      toast(message, { tone: 'success' })
+      onDone()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error')
+      setBusy(false)
+    }
+  }
+
+  const nothing = !selection.save_journal && !selection.save_mood && selection.memory_candidate_ids.length === 0
+
   return (
     <form
-      className="space-y-4"
+      className="space-y-5"
       onSubmit={(e) => {
         e.preventDefault()
-        void action.run(async () => {
-          await api(`/v1/sessions/${draft.session_id}/save`, {
-            method: 'POST',
-            body: selection,
-          })
-          reload()
-        }, t('Your selection was saved.', 'Pilihanmu sudah disimpan.'))
+        void run(
+          () => api(`/v1/sessions/${draft.session_id}/save`, { method: 'POST', body: selection }),
+          t('Saved. Thank you for sharing.', 'Tersimpan. Terima kasih sudah bercerita.'),
+        )
       }}
     >
-      <h3 className="font-serif text-xl text-brown-dark">{draft.topic}</h3>
-      <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{draft.reflection}</p>
-      {draft.insights.map((s, i) => (
-        <p key={i}>{s}</p>
-      ))}
-      <p className="text-xs text-ink-muted">{t('Review expires', 'Tinjauan berakhir')} {date(draft.expires_at)}</p>
-      <label className="flex gap-3 text-sm text-brown-dark">
-        <input
-          type="checkbox"
-          className="accent-brown"
+      <div className="rounded-3xl border border-line bg-cream-tint p-5">
+        <h3 className="font-serif text-2xl text-brown-dark">{draft.topic}</h3>
+        <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-ink">{draft.reflection}</p>
+        {draft.insights?.length ? (
+          <ul className="mt-3 space-y-1 text-sm text-ink-secondary">
+            {draft.insights.map((s, i) => (
+              <li key={i}>• {s}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      <fieldset className="space-y-3">
+        <legend className="mb-2 text-sm font-semibold text-brown-dark">{t('What would you like to keep?', 'Apa yang ingin kamu simpan?')}</legend>
+        <KeepOption
           checked={selection.save_journal}
-          onChange={(e) =>
-            setSelection({ ...selection, save_journal: e.target.checked })
-          }
+          onChange={(v) => setSelection({ ...selection, save_journal: v })}
+          title={t('Save as a journal entry', 'Simpan sebagai jurnal')}
+          text={t('You can edit it later in your journal.', 'Bisa kamu ubah nanti di jurnal.')}
         />
-        {t('Save reflection to journal', 'Simpan refleksi ke jurnal')}
-      </label>
-      <label className="flex gap-3 text-sm text-brown-dark">
-        <input
-          type="checkbox"
-          className="accent-brown"
+        <KeepOption
           checked={selection.save_mood}
-          onChange={(e) =>
-            setSelection({ ...selection, save_mood: e.target.checked })
-          }
+          onChange={(v) => setSelection({ ...selection, save_mood: v })}
+          title={t('Add to my mood history', 'Tambahkan ke riwayat mood')}
+          text={t('Lumify’s guess is below. Change it if it feels wrong.', 'Tebakan Lumify ada di bawah. Ubah jika kurang tepat.')}
         />
-        {t('Save mood', 'Simpan mood')}
-      </label>
-      <Field label={t('Mood', 'Mood')}>
-        <select
-          className={inputClass}
-          value={selection.mood}
-          onChange={(e) =>
-            setSelection({
-              ...selection,
-              mood: e.target.value as typeof selection.mood,
-            })
-          }
-        >
-          {moods.map((m) => (
-            <option key={m} value={m}>
-              {words(m)}
-            </option>
-          ))}
-        </select>
-      </Field>
-      {draft.memories.map((m) => (
-        <label key={m.id} className="flex gap-3">
-          <input
-            type="checkbox"
-            checked={selection.memory_candidate_ids.includes(m.id)}
-            onChange={(e) =>
-              setSelection({
-                ...selection,
-                memory_candidate_ids: e.target.checked
-                  ? [...selection.memory_candidate_ids, m.id]
-                  : selection.memory_candidate_ids.filter((id) => id !== m.id),
-              })
-            }
-          />
-          {m.text}
-        </label>
-      ))}
-      <div className="flex gap-3">
-        <Button type="submit" loading={action.busy}>
-          {t('Save selected items', 'Simpan yang dipilih')}
-        </Button>
+        {selection.save_mood ? (
+          <div className="flex flex-wrap gap-2 pl-9">
+            {moodScale.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                aria-pressed={selection.mood === m.value}
+                onClick={() => setSelection({ ...selection, mood: m.value })}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition',
+                  selection.mood === m.value ? 'border-transparent text-white' : 'border-line text-ink-secondary hover:border-line-strong',
+                )}
+                style={selection.mood === m.value ? { background: m.color } : undefined}
+              >
+                <span className="h-2 w-2 rounded-full" style={{ background: m.color }} aria-hidden="true" />
+                {t(moodByValue[m.value].label)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {draft.memories?.length ? (
+          <div className="rounded-2xl border border-line p-4">
+            <p className="text-sm font-semibold text-brown-dark">{t('Things Lumify could remember', 'Hal yang bisa diingat Lumify')}</p>
+            <p className="text-xs text-ink-muted">{t('Only the ones you tick are kept.', 'Hanya yang kamu centang yang disimpan.')}</p>
+            <div className="mt-3 space-y-2">
+              {draft.memories.map((m) => (
+                <label key={m.id} className="flex items-start gap-3 text-sm text-brown-dark">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-[#D4954D]"
+                    checked={selection.memory_candidate_ids.includes(m.id)}
+                    onChange={(e) =>
+                      setSelection({
+                        ...selection,
+                        memory_candidate_ids: e.target.checked
+                          ? [...selection.memory_candidate_ids, m.id]
+                          : selection.memory_candidate_ids.filter((id) => id !== m.id),
+                      })
+                    }
+                  />
+                  {m.text}
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </fieldset>
+
+      <p className="text-xs text-ink-muted">
+        {t('This reflection expires', 'Refleksi ini kedaluwarsa')} {date(draft.expires_at)}.
+      </p>
+      {error ? (
+        <p role="alert" className="text-sm text-terracotta-dark">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-between">
         <Button
           type="button"
           variant="ghost"
-          disabled={action.busy}
-          onClick={() => {
-            if (window.confirm(t('Discard this review?', 'Buang tinjauan ini?')))
-              void action.run(async () => {
-                await api(`/v1/sessions/${draft.session_id}/draft`, {
-                  method: 'DELETE',
-                })
-                reload()
-              }, t('Review discarded.', 'Tinjauan dibuang.'))
-          }}
+          disabled={busy}
+          onClick={() =>
+            void run(
+              () => api(`/v1/sessions/${draft.session_id}/draft`, { method: 'DELETE' }),
+              t('Let go. Nothing was saved.', 'Dilepaskan. Tidak ada yang disimpan.'),
+            )
+          }
         >
-          {t('Discard', 'Buang')}
+          {t('Let it go (delete)', 'Lepaskan (hapus)')}
+        </Button>
+        <Button type="submit" loading={busy} disabled={nothing}>
+          {t('Save my choices', 'Simpan pilihanku')}
         </Button>
       </div>
-      <Feedback {...action} />
     </form>
+  )
+}
+
+function KeepOption({ checked, onChange, title, text }: { checked: boolean; onChange: (v: boolean) => void; title: string; text: string }) {
+  return (
+    <label
+      className={cn(
+        'flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition',
+        checked ? 'border-apricot-300 bg-apricot-50' : 'border-line hover:border-line-strong',
+      )}
+    >
+      <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#D4954D]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        <span className="block text-sm font-semibold text-brown-dark">{title}</span>
+        <span className="block text-xs text-ink-secondary">{text}</span>
+      </span>
+    </label>
   )
 }

@@ -25,6 +25,13 @@ export function Modal({ open, onClose, title, description, children, footer, siz
   const { mounted, closing } = usePresence(open)
   const panelRef = useRef<HTMLDivElement>(null)
   const previouslyFocused = useRef<HTMLElement | null>(null)
+  // Callers often pass an inline onClose. Keeping it in a ref means the focus
+  // effect below runs once per opening, not on every parent render (which
+  // would steal focus from whatever the person is typing into).
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  })
 
   useEffect(() => {
     if (!open) return
@@ -34,7 +41,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose()
+        closeRef.current()
         return
       }
       if (event.key !== 'Tab' || !panelRef.current) return
@@ -65,7 +72,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
       document.body.style.overflow = overflow
       previouslyFocused.current?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!mounted) return null
 

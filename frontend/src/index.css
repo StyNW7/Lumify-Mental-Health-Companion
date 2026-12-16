@@ -508,3 +508,113 @@ html.lenis.lenis-smooth {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+
+/* ---------- Dashboard feature surfaces ---------- */
+
+/* Journal writing area: faint ruled lines that follow the text. */
+.lined-paper {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.9em - 1px),
+    rgb(var(--c-line) / 0.55) calc(1.9em - 1px),
+    rgb(var(--c-line) / 0.55) 1.9em
+  );
+  background-attachment: local;
+  background-position: 0 1rem;
+}
+
+/* MoodMap: warm, quiet basemap so the mood colours carry the meaning. */
+.lumify-map {
+  background: rgb(var(--c-cream-tint));
+  font-family: inherit;
+}
+.lumify-map .leaflet-tile-pane {
+  filter: grayscale(0.85) sepia(0.28) brightness(1.04) contrast(0.92);
+}
+[data-theme='dark'] .lumify-map .leaflet-tile-pane {
+  filter: grayscale(1) invert(0.92) sepia(0.25) brightness(0.85) contrast(0.95);
+}
+.lumify-map .leaflet-heat-pane {
+  filter: blur(18px) saturate(1.25);
+  opacity: 0.78;
+}
+.lumify-map .leaflet-control-zoom a {
+  border-radius: 12px !important;
+  border: 1px solid rgb(var(--c-line)) !important;
+  background: rgb(var(--c-surface)) !important;
+  color: rgb(var(--c-brown-800)) !important;
+  margin-bottom: 4px;
+}
+.lumify-map .leaflet-control-zoom {
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.lumify-map .leaflet-control-attribution {
+  background: rgb(var(--c-surface) / 0.8) !important;
+  color: rgb(var(--c-ink-muted)) !important;
+  border-radius: 8px 0 0 0;
+  font-size: 10px;
+}
+.lumify-map .leaflet-control-attribution a {
+  color: rgb(var(--c-ink-secondary)) !important;
+}
+.lumify-map .leaflet-tooltip {
+  border-radius: 14px;
+  border: 1px solid rgb(var(--c-line));
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+  box-shadow: var(--shadow-lift);
+  padding: 8px 12px;
+}
+.lumify-map .leaflet-tooltip-top::before {
+  border-top-color: rgb(var(--c-surface));
+}
+
+/* Focus timer full-screen ambience. */
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, -4%, 0) scale(1.08);
+  }
+}
+.aurora-blob {
+  animation: aurora-drift 18s ease-in-out infinite;
+}
+
+/* Warm range slider used by companion controls. */
+.lumify-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--c-muted-deep));
+  cursor: pointer;
+}
+.lumify-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid rgb(var(--c-apricot-500));
+  box-shadow: 0 2px 8px rgba(82, 58, 40, 0.25);
+}
+.lumify-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid rgb(var(--c-apricot-500));
+}
+.lumify-range::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: rgb(var(--c-apricot-500));
+}
+.lumify-map path.leaflet-interactive:focus {
+  outline: none;
+}

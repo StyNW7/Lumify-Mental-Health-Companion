@@ -46,7 +46,7 @@ func TestHandlerRegistryIsExactAndComplete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(operations) != 94 || len(registry) != 94 {
+	if len(operations) != 95 || len(registry) != 95 {
 		t.Fatalf("operations=%d handlers=%d", len(operations), len(registry))
 	}
 	for _, id := range operations {

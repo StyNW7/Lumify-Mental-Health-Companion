@@ -1,4 +1,4 @@
-import { ArrowRight, BatteryLow, Clock3, EyeOff, Moon, UserX, Wallet } from 'lucide-react'
+import { ArrowRight, BatteryLow, Clock3, EyeOff, Moon, PenLine, UserX, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Reveal, SectionHeading } from '../ui/Brand'
 import { cn } from '../../lib/cn'
@@ -18,8 +18,17 @@ const rows: { icon: LucideIcon; problem: Text; solution: Text; stages: Stage[] }
     icon: BatteryLow,
     problem: { en: 'Stress and burnout from an always-on life', id: 'Stres dan burnout karena hidup yang selalu "on"' },
     solution: {
-      en: 'Daily mood check-in and the WHO-5 wellbeing check catch strain early.',
+      en: 'Daily mood check-ins and the WHO-5 wellbeing check catch strain early.',
       id: 'Check-in mood harian dan cek kesejahteraan WHO-5 menangkap tekanan sejak dini.',
+    },
+    stages: ['Detect'],
+  },
+  {
+    icon: PenLine,
+    problem: { en: 'Hard to put feelings into words', id: 'Sulit mengungkapkan perasaan lewat kata' },
+    solution: {
+      en: 'A private journal with gentle prompts, mood tags and themes you can spot over time.',
+      id: 'Jurnal privat dengan pemantik, tag mood, dan tema yang terlihat seiring waktu.',
     },
     stages: ['Detect'],
   },
@@ -27,8 +36,8 @@ const rows: { icon: LucideIcon; problem: Text; solution: Text; stages: Stage[] }
     icon: Moon,
     problem: { en: 'Screen overload hurts sleep and focus', id: 'Kelebihan layar merusak tidur dan fokus' },
     solution: {
-      en: 'Digital Balance check, focus sessions with mindful breaks, and a wind-down routine.',
-      id: 'Cek Keseimbangan Digital, sesi fokus dengan jeda sadar, dan rutinitas sebelum tidur.',
+      en: 'Digital Balance check, a full-screen Pomodoro timer with real breaks, and a digital sunset.',
+      id: 'Cek Keseimbangan Digital, timer Pomodoro layar penuh dengan jeda sungguhan, dan digital sunset.',
     },
     stages: ['Detect', 'Support'],
   },
@@ -36,17 +45,17 @@ const rows: { icon: LucideIcon; problem: Text; solution: Text; stages: Stage[] }
     icon: UserX,
     problem: { en: 'Feeling alone, especially at night', id: 'Merasa sendirian, terutama di malam hari' },
     solution: {
-      en: 'Talk to Lumify any time, by voice or text, plus the huggable Companion.',
-      id: 'Ngobrol dengan Lumify kapan saja, lewat suara atau teks, ditambah Companion yang bisa dipeluk.',
+      en: 'Talk to Lumify by voice or text, hug the AIoT Companion, and see on the MoodMap that others feel it too.',
+      id: 'Ngobrol dengan Lumify lewat suara atau teks, peluk Companion AIoT, dan lihat di MoodMap bahwa orang lain juga merasakannya.',
     },
-    stages: ['Support'],
+    stages: ['Support', 'Grow'],
   },
   {
     icon: Clock3,
     problem: { en: 'Problems are noticed too late', id: 'Masalah baru disadari saat sudah berat' },
     solution: {
-      en: 'Weekly insights show your trend and suggest the next small step.',
-      id: 'Wawasan mingguan menunjukkan trenmu dan menyarankan langkah kecil berikutnya.',
+      en: 'Trends and early warnings turn into a wellbeing report you can bring to a counsellor.',
+      id: 'Tren dan peringatan dini menjadi laporan kesejahteraan yang bisa dibawa ke konselor.',
     },
     stages: ['Detect', 'Grow'],
   },
@@ -54,8 +63,8 @@ const rows: { icon: LucideIcon; problem: Text; solution: Text; stages: Stage[] }
     icon: Wallet,
     problem: { en: 'Help feels costly and stigmatised', id: 'Bantuan terasa mahal dan penuh stigma' },
     solution: {
-      en: 'Free and private, with a clear path to your Circle of Trust and real professionals.',
-      id: 'Gratis dan privat, dengan jalur jelas ke Lingkar Kepercayaan dan tenaga profesional.',
+      en: 'Free and private, with anonymous peer rooms, short lessons, and a clear path to Indonesian services.',
+      id: 'Gratis dan privat, dengan ruang sebaya anonim, bacaan singkat, dan jalur jelas ke layanan di Indonesia.',
     },
     stages: ['Grow'],
   },
@@ -63,8 +72,8 @@ const rows: { icon: LucideIcon; problem: Text; solution: Text; stages: Stage[] }
     icon: EyeOff,
     problem: { en: 'Most apps are not built for everyone', id: 'Banyak aplikasi tidak ramah untuk semua' },
     solution: {
-      en: 'Voice mode, larger text, high contrast, dark mode, and two languages.',
-      id: 'Mode suara, teks besar, kontras tinggi, mode gelap, dan dua bahasa.',
+      en: 'Voice mode, a screen-free Companion, larger text, high contrast, dark mode and two languages.',
+      id: 'Mode suara, Companion tanpa layar, teks besar, kontras tinggi, mode gelap, dan dua bahasa.',
     },
     stages: ['Support', 'Grow'],
   },

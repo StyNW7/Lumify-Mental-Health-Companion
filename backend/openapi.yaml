@@ -3641,6 +3641,102 @@ paths:
                 $ref: '#/components/schemas/Error'
       x-requirements: &id003
       - U3
+    post:
+      operationId: createJournal
+      summary: createJournal
+      description: Owner-scoped operation. See Backend-Spec.md for transaction and
+        permission rules.
+      security:
+      - sessionCookie: []
+      - userBearer: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema: *id001
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 0
+          maxLength: 128
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Journal'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Access or policy denied
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Not found or not owned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Conflict or operation in progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '410':
+          description: Expired resource
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          headers:
+            Retry-After:
+              description: Whole seconds. Included for rate-limited or request-in-progress
+                outcomes.
+              schema:
+                type: integer
+                minimum: 1
+        '503':
+          description: Dependency unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-requirements: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JournalCreate'
   /v1/journals/{id}:
     get:
       operationId: getJournal
@@ -9408,6 +9504,28 @@ components:
       - reflection
       - insights
       - session_id
+    JournalCreate:
+      type: object
+      additionalProperties: false
+      properties:
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 160
+        reflection:
+          type: string
+          minLength: 1
+          maxLength: 3000
+        insights:
+          type: array
+          items:
+            type: string
+            minLength: 0
+            maxLength: 300
+          maxItems: 5
+      required:
+      - topic
+      - reflection
     JournalUpdate:
       type: object
       additionalProperties: false

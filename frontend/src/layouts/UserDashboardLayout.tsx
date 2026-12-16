@@ -1,10 +1,12 @@
 import { DashboardShell } from '../components/dashboard/DashboardShell'
 import { userMobileNav, userNav } from '../components/dashboard/navConfig'
 import { SosButton } from '../components/dashboard/Wellbeing'
+import { FocusTimerProvider } from '../context/FocusTimerContext'
+import { FocusImmersive, FocusMini } from '../components/focus/FocusOverlays'
 
 export function UserDashboardLayout() {
   return (
-    <>
+    <FocusTimerProvider>
       <DashboardShell
         nav={userNav}
         mobileNav={userMobileNav}
@@ -16,6 +18,8 @@ export function UserDashboardLayout() {
         }}
       />
       <SosButton />
-    </>
+      <FocusMini />
+      <FocusImmersive />
+    </FocusTimerProvider>
   )
 }

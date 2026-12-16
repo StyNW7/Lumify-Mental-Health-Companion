@@ -7,8 +7,6 @@ import type {
   Invite,
   Policy,
   SupportRequest,
-  SupportResource,
-  Referral,
   Alert,
   ReachOut,
 } from '../../api/schema'
@@ -473,117 +471,6 @@ export function SupportRequestsPanel() {
         </div>
       ))}
     </Panel>
-  )
-}
-export function SupportPage() {
-  const { t, locale } = useLang()
-  const resources = useRemote<SupportResource[]>(`/v1/support-resources?locale=${locale}`, true)
-  const referrals = useRemote<Referral[]>('/v1/referrals', true)
-  const action = useAction()
-  return (
-    <Screen
-      title={t('Professional support', 'Bantuan profesional')}
-      description={t(
-        'Reviewed services in Indonesia and your own contact records. Lumify does not book appointments.',
-        'Layanan terverifikasi di Indonesia dan catatan kontakmu sendiri. Lumify tidak membuat janji temu.',
-      )}
-    >
-      <Feedback {...action} />
-      <RemoteState remote={resources} empty={!resources.value?.length} />
-      {resources.value?.map((r) => (
-        <Panel key={r.id}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[17px] font-semibold text-brown-dark">{r.name}</h2>
-            <span className="rounded-full bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-brown-700">{words(r.kind)}</span>
-          </div>
-          <p className="text-sm text-ink-secondary">
-            {r.region} · {r.availability_text}
-          </p>
-          <a
-            className="text-sm font-semibold text-apricot-700 underline underline-offset-4"
-            href={r.access_url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {t('Visit resource', 'Kunjungi layanan')}
-          </a>
-          {r.phone && (
-            <a className="block underline" href={`tel:${r.phone}`}>
-              {r.phone}
-            </a>
-          )}
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={action.busy}
-            onClick={() =>
-              void action.run(async () => {
-                await api('/v1/referrals', {
-                  method: 'POST',
-                  body: { resource_id: r.id },
-                })
-                referrals.reload()
-              })
-            }
-          >
-            {t('Add to my contact records', 'Tambahkan ke catatan kontakku')}
-          </Button>
-        </Panel>
-      ))}
-      <Panel>
-        <h2 className="text-[17px] font-semibold text-brown-dark">{t('My contact records', 'Catatan kontakku')}</h2>
-        <RemoteState remote={referrals} empty={!referrals.value?.length} />
-        {referrals.value?.map((r) => (
-          <div key={r.id} className="space-y-3 border-t border-line py-3">
-            <p>
-              {resources.value?.find((x) => x.id === r.resource_id)?.name ??
-                t('Support resource', 'Layanan dukungan')}
-            </p>
-            <Field label={t('Status reported by you', 'Status menurutmu')}>
-              <select
-                className={inputClass}
-                disabled={action.busy}
-                value={r.state}
-                onChange={(e) =>
-                  void action.run(async () => {
-                    await api(`/v1/referrals/${r.id}`, {
-                      method: 'PATCH',
-                      body: { state: e.target.value, version: r.version },
-                    })
-                    referrals.reload()
-                  })
-                }
-              >
-                {[
-                  'considering',
-                  'contacted',
-                  'appointment_reported',
-                  'closed',
-                ].map((s) => (
-                  <option key={s} value={s}>
-                    {words(s)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={action.busy}
-              onClick={() => {
-                if (window.confirm(t('Delete this contact record?', 'Hapus catatan kontak ini?')))
-                  void action.run(async () => {
-                    await api(`/v1/referrals/${r.id}`, { method: 'DELETE' })
-                    referrals.reload()
-                  }, t('Deleted.', 'Terhapus.'))
-              }}
-            >
-              {t('Delete record', 'Hapus catatan')}
-            </Button>
-          </div>
-        ))}
-      </Panel>
-    </Screen>
   )
 }
 export function AlertsPage() {

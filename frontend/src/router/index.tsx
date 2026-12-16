@@ -20,11 +20,7 @@ const UserOverview = lazy(() => import('../pages/user/Overview'))
 const MoodPatterns = lazy(() =>
   import('../pages/connected/Wellbeing').then((m) => ({ default: m.MoodPage })),
 )
-const Journal = lazy(() =>
-  import('../pages/connected/Wellbeing').then((m) => ({
-    default: m.JournalPage,
-  })),
-)
+const Journal = lazy(() => import('../pages/user/Journal'))
 const Personalization = lazy(() =>
   import('../pages/connected/Wellbeing').then((m) => ({
     default: m.PersonalizationPage,
@@ -45,11 +41,7 @@ const CircleOfTrust = lazy(() =>
     default: m.CirclePage,
   })),
 )
-const ProfessionalSupport = lazy(() =>
-  import('../pages/connected/Connections').then((m) => ({
-    default: m.SupportPage,
-  })),
-)
+const ProfessionalSupport = lazy(() => import('../pages/user/Support'))
 const SafetyAlerts = lazy(() =>
   import('../pages/connected/Connections').then((m) => ({
     default: m.AlertsPage,
@@ -75,6 +67,7 @@ const WellbeingCheck = lazy(() => import('../pages/user/WellbeingCheck'))
 const Focus = lazy(() => import('../pages/user/Focus'))
 const Sos = lazy(() => import('../pages/user/Sos'))
 const Community = lazy(() => import('../pages/user/Community'))
+const Learn = lazy(() => import('../pages/user/Learn'))
 const GuardianOverview = lazy(() =>
   import('../pages/connected/Guardian').then((m) => ({
     default: m.GuardianPage,
@@ -155,6 +148,7 @@ export function AppRouter() {
           <Route path="focus" element={<Focus />} />
           <Route path="sos" element={<Sos />} />
           <Route path="community" element={<Community />} />
+          <Route path="learn" element={<Learn />} />
           <Route path="journal" element={<Journal />} />
           <Route path="toolkit" element={<Toolkit />} />
           <Route path="circle" element={<CircleOfTrust />} />

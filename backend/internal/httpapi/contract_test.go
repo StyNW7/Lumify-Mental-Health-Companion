@@ -11,7 +11,7 @@ func TestContractCompiles(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if len(ops) != 94 {
+	if len(ops) != 95 {
 		t.Fatalf("operations=%d", len(ops))
 	}
 }

@@ -1,19 +1,13 @@
 import { trendRange } from '../../api/dates'
 import { useState } from 'react'
-import { ButtonLink } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
-import { Modal } from '../../components/ui/Modal'
-import { Input } from '../../components/ui/Field'
 import { CheckIn } from './CheckIn'
 import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grounding'
 import { TrendChart } from './TrendChart'
 import { Badge } from '../../components/ui/Badge'
-import { NotebookPen } from 'lucide-react'
-import { EmptyState, PrivacyNote } from '../../components/ui/Feedback'
+import { PrivacyNote } from '../../components/ui/Feedback'
 import { api } from '../../api/client'
 import type {
   MoodEntry,
-  Journal,
   Memory,
   Preferences,
   Trends,
@@ -83,164 +77,6 @@ export function MoodPage() {
         ))}
       </Panel>
     </Screen>
-  )
-}
-export function JournalPage() {
-  const remote = useRemote<Journal[]>('/v1/journals', true)
-  const [query, setQuery] = useState('')
-  const [active, setActive] = useState<string | null>(null)
-  const entries = remote.value?.filter((e) =>
-    `${e.topic} ${e.reflection}`.toLowerCase().includes(query.toLowerCase()),
-  )
-  const selected = remote.value?.find((e) => e.id === active)
-  const { t } = useLang()
-  return (
-    <Screen
-      title={t('Your journal', 'Jurnalmu')}
-      description={t('A private space for the reflections you choose to keep.', 'Ruang pribadi untuk refleksi yang kamu pilih untuk disimpan.')}
-    >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Input
-          aria-label={t('Search reflections', 'Cari refleksi')}
-          placeholder={t('Search your reflections', 'Cari refleksimu')}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <ButtonLink to="/app/user/lumify" variant="secondary">
-          {t('Start a conversation', 'Mulai percakapan')}
-        </ButtonLink>
-      </div>
-      <RemoteState remote={remote} />
-      {entries?.length === 0 && (
-        <EmptyState
-          icon={NotebookPen}
-          title={query ? t('No matching reflections', 'Tidak ada refleksi yang cocok') : t('Your story starts here', 'Ceritamu dimulai di sini')}
-          description={t('Reflections appear after you review and save a conversation.', 'Refleksi muncul setelah kamu meninjau dan menyimpan percakapan.')}
-        />
-      )}
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {entries?.map((entry) => (
-          <button
-            type="button"
-            className="text-left"
-            key={entry.id}
-            onClick={() => setActive(entry.id)}
-          >
-            <Card
-              interactive
-              padding="lg"
-              className="flex h-full flex-col gap-4"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-ink-muted">
-                  {date(entry.created_at)}
-                </span>
-                <Badge tone="cream">{t('Private', 'Privat')}</Badge>
-              </div>
-              <h2 className="font-serif text-2xl text-brown-dark">
-                {entry.topic}
-              </h2>
-              <p className="line-clamp-3 text-sm leading-relaxed text-ink-secondary">
-                {entry.reflection}
-              </p>
-              <span className="mt-auto text-sm font-medium text-brown">
-                {t('Open reflection →', 'Buka refleksi →')}
-              </span>
-            </Card>
-          </button>
-        ))}
-      </div>
-      <Modal
-        open={!!selected}
-        onClose={() => setActive(null)}
-        title={t('Your reflection', 'Refleksimu')}
-      >
-        {selected && (
-          <JournalCard
-            key={`${selected.id}:${selected.version}`}
-            entry={selected}
-            reload={remote.reload}
-          />
-        )}
-      </Modal>
-    </Screen>
-  )
-}
-
-function JournalCard({
-  entry,
-  reload,
-}: {
-  entry: Journal
-  reload: () => void
-}) {
-  const action = useAction()
-  const { t } = useLang()
-  const [topic, setTopic] = useState(entry.topic)
-  const [reflection, setReflection] = useState(entry.reflection)
-  return (
-    <Panel>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void action.run(async () => {
-            await api(`/v1/journals/${entry.id}`, {
-              method: 'PATCH',
-              body: {
-                topic,
-                reflection,
-                insights: entry.insights,
-                version: entry.version,
-              },
-            })
-            reload()
-          })
-        }}
-      >
-        <p className="text-sm text-ink-secondary">{date(entry.created_at)}</p>
-        <Field label={t('Topic', 'Topik')}>
-          <input
-            className={inputClass}
-            maxLength={160}
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
-          />
-        </Field>
-        <Field label={t('Reflection', 'Refleksi')}>
-          <textarea
-            className={inputClass}
-            rows={5}
-            maxLength={3000}
-            value={reflection}
-            onChange={(e) => setReflection(e.target.value)}
-          />
-        </Field>
-        {entry.insights.map((s, i) => (
-          <p key={i}>{s}</p>
-        ))}
-        <div className="flex gap-3">
-          <Button type="submit" loading={action.busy}>
-            {t('Save changes', 'Simpan perubahan')}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={action.busy}
-            onClick={() => {
-              if (window.confirm(t('Delete this reflection?', 'Hapus refleksi ini?')))
-                void action.run(async () => {
-                  await api(`/v1/journals/${entry.id}`, { method: 'DELETE' })
-                  reload()
-                }, t('Deleted.', 'Terhapus.'))
-            }}
-          >
-            {t('Delete', 'Hapus')}
-          </Button>
-        </div>
-        <Feedback {...action} />
-      </form>
-    </Panel>
   )
 }
 export function PersonalizationPage() {
@@ -498,7 +334,7 @@ export function ContentPage({ coach = false }: { coach?: boolean }) {
   const remote = useRemote<ContentItem[]>(`${coach ? '/v1/parent-coach' : '/v1/toolkit'}?locale=${locale}`, true)
   return (
     <Screen
-      title={coach ? t('Parent coach', 'Panduan pendamping') : t('Grounding & learn', 'Grounding & belajar')}
+      title={coach ? t('Parent coach', 'Panduan pendamping') : t('Grounding & breathing', 'Grounding & napas')}
       description={
         coach
           ? t('Short guides for listening and supporting someone, without intruding.', 'Panduan singkat untuk mendengar dan mendukung seseorang, tanpa mencampuri.')

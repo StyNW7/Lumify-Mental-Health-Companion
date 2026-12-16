@@ -10,6 +10,7 @@ const indonesian: Record<string, string> = {
   account_locked: 'Terlalu banyak percobaan masuk. Tunggu 15 menit lalu coba lagi.',
   no_password: 'Akun ini belum punya kata sandi.',
   demo_account: 'Ini akun demo bersama, jadi perubahan ini dinonaktifkan.',
+  checkin_cooldown: 'Check-in hanya bisa sekali setiap 6 jam. Coba lagi nanti.',
   rate_limited: 'Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi.',
   request_in_progress: 'Permintaan lain sedang diproses. Coba lagi sebentar.',
   version_conflict: 'Data ini baru saja berubah. Muat ulang lalu coba lagi.',

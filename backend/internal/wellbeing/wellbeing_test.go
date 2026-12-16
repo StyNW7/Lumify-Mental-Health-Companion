@@ -188,3 +188,38 @@ func TestInvalidCheckinTime(t *testing.T) {
 		t.Fatalf("old check-in error=%v", err)
 	}
 }
+
+func TestCheckinCooldown(t *testing.T) {
+	ctx := context.Background()
+	p := testutil.Database(t)
+	owner := testutil.Owner(t, p)
+	s := &Service{Pool: p, Config: testutil.Config()}
+	post := func(label string, when time.Time) error {
+		r := testutil.Request(t, p, owner)
+		r.HTTP = httptest.NewRequest("POST", "/v1/mood-entries", nil)
+		r.Body = map[string]any{"label": label, "occurred_at": when.UTC().Format(time.RFC3339Nano), "timezone": "Asia/Jakarta"}
+		_, err := s.createMood(ctx, r)
+		if err == nil {
+			err = r.Tx.Commit(ctx)
+		} else {
+			_ = r.Tx.Rollback(ctx)
+		}
+		return err
+	}
+	if err := post("good", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	// A second check-in inside the window is refused, even when backdated.
+	for _, when := range []time.Time{time.Now(), time.Now().Add(-3 * 24 * time.Hour)} {
+		if err := post("low", when); err == nil || !strings.Contains(err.Error(), "checkin_cooldown") {
+			t.Fatalf("second check-in error=%v", err)
+		}
+	}
+	// Once the window has passed, check-ins open again.
+	if _, err := p.Exec(ctx, `UPDATE mood_entries SET created_at=now()-interval '7 hours' WHERE owner_id=$1`, owner); err != nil {
+		t.Fatal(err)
+	}
+	if err := post("neutral", time.Now()); err != nil {
+		t.Fatalf("check-in after cooldown: %v", err)
+	}
+}

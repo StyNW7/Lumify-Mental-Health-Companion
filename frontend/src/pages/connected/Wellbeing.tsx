@@ -29,6 +29,7 @@ export function MoodPage() {
       description={t('Your own check-ins. These labels are not a clinical score.', 'Check-in milikmu sendiri. Label ini bukan skor klinis.')}
     >
       <CheckIn
+        entries={remote.value}
         onSaved={() => {
           remote.reload()
           trend.reload()

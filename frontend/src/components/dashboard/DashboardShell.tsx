@@ -106,7 +106,7 @@ export function DashboardShell({
   const current = nav.find((item) =>
     item.end
       ? location.pathname === item.to
-      : location.pathname.startsWith(item.to),
+      : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
   )
 
   async function handleSignOut() {

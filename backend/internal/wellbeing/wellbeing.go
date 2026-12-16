@@ -67,6 +67,22 @@ const (
 	maxText = 3000
 )
 
+// CheckInCooldown is the minimum time between two manual mood check-ins.
+const CheckInCooldown = 6 * time.Hour
+
+// CooldownError reports when the next check-in opens. The code is stable so
+// clients can localise it; the message carries the remaining time.
+func CooldownError(last, now time.Time) error {
+	wait := last.Add(CheckInCooldown).Sub(now)
+	if wait < time.Minute {
+		wait = time.Minute
+	}
+	hours := int(wait.Hours())
+	minutes := int(wait.Minutes()) % 60
+	return platform.Fail(429, "checkin_cooldown",
+		fmt.Sprintf("You can check in once every 6 hours. The next check-in opens in %dh %02dm.", hours, minutes))
+}
+
 var moodLabels = [...]string{"very_low", "low", "neutral", "good", "very_good", "unknown"}
 
 const moodProjection = `jsonb_build_object(
@@ -165,6 +181,22 @@ func (s *Service) createMood(ctx context.Context, r *platform.Request) (platform
 	now := time.Now().UTC()
 	if when.Before(now.Add(-7*24*time.Hour)) || when.After(now.Add(5*time.Minute)) {
 		return platform.Result{}, platform.Invalid("Check-in time must be within the allowed range.")
+	}
+	// One check-in per window keeps the mood record honest and stops spamming.
+	// The lock serialises concurrent requests from the same owner, and the
+	// window is measured on server time so a backdated occurred_at cannot
+	// bypass it.
+	if _, err = r.Tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('mood-checkin:' || $1::text, 0))`, r.Owner()); err != nil {
+		return platform.Result{}, err
+	}
+	var last *time.Time
+	if err = r.Tx.QueryRow(ctx, `SELECT max(created_at) FROM mood_entries
+		WHERE owner_id=$1 AND source='check_in' AND created_at > now() - make_interval(secs => $2)`,
+		r.Owner(), CheckInCooldown.Seconds()).Scan(&last); err != nil {
+		return platform.Result{}, err
+	}
+	if last != nil {
+		return platform.Result{}, CooldownError(*last, now)
 	}
 	id := platform.ID()
 	if _, err = r.Tx.Exec(ctx, `INSERT INTO mood_entries(id,owner_id,session_id,label,source,occurred_at,timezone)

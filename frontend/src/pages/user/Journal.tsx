@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '../../api/client'
-import type { Journal } from '../../api/schema'
+import type { Journal, MoodEntry } from '../../api/schema'
 import { PageHeader, EmptyState } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
@@ -31,6 +31,7 @@ import type { MoodLevel } from '../../lib/mood'
 import { readStorage, writeStorage, clearStorage } from '../../lib/storage'
 import { RemoteState } from '../connected/shared'
 import { useRemote } from '../connected/state'
+import { formatWait, useCheckInLock } from '../connected/CheckIn'
 
 const DRAFT_KEY = 'lumify.journal.draft'
 const MAX_BODY = 3000
@@ -566,6 +567,8 @@ function JournalEditor({
   })
   const [tagInput, setTagInput] = useState('')
   const [logMood, setLogMood] = useState(true)
+  const moodEntries = useRemote<MoodEntry[]>(isNew ? '/v1/mood-entries' : null, true)
+  const checkInLock = useCheckInLock(moodEntries.value)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [restored, setRestored] = useState(() => isNew && prompt === null && !!readStorage<Draft | null>(DRAFT_KEY, null)?.body)
@@ -614,7 +617,7 @@ function JournalEditor({
           method: 'POST',
           body: { topic: draft.title.trim(), reflection: draft.body.trim(), insights },
         })
-        if (logMood && draft.mood) {
+        if (logMood && draft.mood && !checkInLock.locked) {
           await api('/v1/mood-entries', {
             method: 'POST',
             body: {
@@ -765,7 +768,14 @@ function JournalEditor({
         </div>
       </div>
 
-      {isNew && draft.mood ? (
+      {isNew && draft.mood && checkInLock.locked ? (
+        <p className="rounded-2xl bg-muted px-4 py-3 text-sm text-ink-secondary">
+          {t(
+            `Your mood is saved with this entry. A separate mood check-in opens again in ${formatWait(checkInLock.remaining, t)} (one every 6 hours).`,
+            `Mood-mu tersimpan bersama jurnal ini. Check-in mood terpisah bisa dilakukan lagi dalam ${formatWait(checkInLock.remaining, t)} (sekali setiap 6 jam).`,
+          )}
+        </p>
+      ) : isNew && draft.mood ? (
         <label className="flex items-center gap-3 rounded-2xl bg-sage-soft/60 px-4 py-3 text-sm text-brown-dark">
           <input type="checkbox" className="h-4 w-4 accent-[#7C9070]" checked={logMood} onChange={(e) => setLogMood(e.target.checked)} />
           {t('Also save this feeling as a mood check-in', 'Simpan juga perasaan ini sebagai check-in mood')}

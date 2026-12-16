@@ -67,6 +67,7 @@ const WellbeingCheck = lazy(() => import('../pages/user/WellbeingCheck'))
 const Focus = lazy(() => import('../pages/user/Focus'))
 const Sos = lazy(() => import('../pages/user/Sos'))
 const Community = lazy(() => import('../pages/user/Community'))
+const MoodMapPage = lazy(() => import('../pages/user/MoodMapPage'))
 const Learn = lazy(() => import('../pages/user/Learn'))
 const GuardianOverview = lazy(() =>
   import('../pages/connected/Guardian').then((m) => ({
@@ -148,6 +149,7 @@ export function AppRouter() {
           <Route path="focus" element={<Focus />} />
           <Route path="sos" element={<Sos />} />
           <Route path="community" element={<Community />} />
+          <Route path="moodmap" element={<MoodMapPage />} />
           <Route path="learn" element={<Learn />} />
           <Route path="journal" element={<Journal />} />
           <Route path="toolkit" element={<Toolkit />} />

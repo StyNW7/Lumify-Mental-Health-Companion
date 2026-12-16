@@ -220,6 +220,7 @@ export default function Overview() {
       <DailyMotivation className="mb-5" />
 
       <CheckIn
+        entries={moodRemote.value}
         onSaved={() => {
           setNow(Date.now())
           moodRemote.reload()

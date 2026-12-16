@@ -1,9 +1,16 @@
 import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   Activity,
   AlertTriangle,
+  BadgeCheck,
   CalendarCheck,
   CheckCircle2,
+  Download,
+  Eye,
+  GraduationCap,
+  Hospital,
+  MapPinned,
   ClipboardCheck,
   ClipboardCopy,
   Clock,
@@ -14,11 +21,11 @@ import {
   Mic,
   NotebookPen,
   Phone,
-  Printer,
   ShieldCheck,
   Sparkles,
   Stethoscope,
   Timer,
+  UserRound,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
@@ -38,7 +45,10 @@ import { useToast } from '../../context/ToastContext'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
 import { cn } from '../../lib/cn'
-import { isMoodLevel, moodByValue } from '../../lib/mood'
+import { isMoodLevel, moodByValue, moodScale } from '../../lib/mood'
+import { ProviderFinder } from '../../components/support/ProviderFinder'
+import type { Need, Provider } from '../../lib/providers'
+import { kindLabel } from '../../lib/providers'
 import { readStorage, writeStorage } from '../../lib/storage'
 import { RemoteState } from '../connected/shared'
 import { useRemote, date, words } from '../connected/state'
@@ -82,6 +92,13 @@ export default function SupportPage() {
   const focus = useRemote<FocusSession[]>('/v1/focus-sessions', true)
   const sessions = useRemote<Session[]>('/v1/sessions', true)
   const [notes, setNotes] = useState(() => readStorage<string>('lumify.support.notes', ''))
+  const [provider, setProvider] = useState<Provider | null>(() => readStorage<Provider | null>('lumify.support.provider', null))
+  const [pdfBusy, setPdfBusy] = useState<'download' | 'preview' | null>(null)
+  const chooseProvider = (p: Provider | null) => {
+    setProvider(p)
+    writeStorage('lumify.support.provider', p)
+    if (p) toast(t('Added to your report', 'Ditambahkan ke laporanmu'), { tone: 'success', description: p.name })
+  }
 
   const [now] = useState(() => Date.now())
   const from = now - period * DAY
@@ -146,6 +163,30 @@ export default function SupportPage() {
 
   const loading = moods.loading || checks.loading || journals.loading || focus.loading
   const concern = report.heavyDays >= 3 || report.who5?.band === 'low'
+  const need: Need = concern && (report.who5?.band === 'low' || report.heavyDays >= 5) ? 'urgent' : concern ? 'soon' : 'routine'
+  const recommendation = {
+    urgent: {
+      title: t('Talk to a professional this week', 'Bicaralah dengan tenaga profesional minggu ini'),
+      text: t(
+        'Several heavy days and a low WHO-5 score. A psychiatrist or psychologist can help most. With BPJS, start at your Puskesmas for a referral; a mental hospital (RSJ) also accepts walk-ins.',
+        'Beberapa hari berat dan skor WHO-5 rendah. Psikiater atau psikolog paling bisa membantu. Dengan BPJS, mulai dari Puskesmas untuk rujukan; RS jiwa (RSJ) juga menerima pasien datang langsung.',
+      ),
+    },
+    soon: {
+      title: t('Book a psychologist in the next 1–2 weeks', 'Buat janji dengan psikolog dalam 1–2 minggu'),
+      text: t(
+        'Your check-ins show a heavier stretch. A psychologist or counsellor can help you work through it early. Puskesmas in many cities have psychologists covered by BPJS.',
+        'Check-in-mu menunjukkan masa yang lebih berat. Psikolog atau konselor bisa membantumu lebih awal. Puskesmas di banyak kota punya psikolog yang ditanggung BPJS.',
+      ),
+    },
+    routine: {
+      title: t('A counsellor is welcome any time', 'Konselor boleh ditemui kapan saja'),
+      text: t(
+        'No warning signs right now. Talking to a counsellor or psychologist can still help you build coping skills and keep things steady.',
+        'Tidak ada tanda peringatan saat ini. Bicara dengan konselor atau psikolog tetap membantu membangun keterampilan coping dan menjaga kestabilan.',
+      ),
+    },
+  }[need]
 
   const summary: string[] = []
   if (report.cur.length) {
@@ -205,6 +246,83 @@ export default function SupportPage() {
   const delta = (cur: number | null, prev: number | null, unit = '') =>
     cur === null || prev === null ? null : { value: cur - prev, label: `${cur - prev >= 0 ? '+' : ''}${cur - prev}${unit}` }
 
+  async function exportPdf(mode: 'download' | 'preview') {
+    setPdfBusy(mode)
+    // Open the tab first, inside the click, so pop-up blockers allow it.
+    const tab = mode === 'preview' ? window.open('', '_blank') : null
+    try {
+      const { buildReportPdf } = await import('../../lib/reportPdf')
+      const fmt = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+      const activity = [
+        ...(focus.value ?? []).map((f) => ({ at: f.completed_at, title: t('Focus session', 'Sesi fokus'), meta: `${f.minutes} ${t('min', 'mnt')}` })),
+        ...(checks.value ?? []).map((c) => ({ at: c.created_at, title: c.kind === 'who5' ? 'WHO-5' : t('Digital balance check', 'Cek keseimbangan digital'), meta: `${c.score}/100 · ${t(bandLabel(c.kind, c.band))}` })),
+        ...(journals.value ?? []).map((j) => ({ at: j.created_at, title: t('Journal entry', 'Jurnal'), meta: j.topic })),
+        ...(sessions.value ?? []).filter((x) => x.device_id).map((x) => ({ at: x.started_at, title: t('Talk with companion', 'Ngobrol dengan boneka'), meta: words(x.state) })),
+      ]
+        .filter((x) => Date.parse(x.at) >= from)
+        .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+        .slice(0, 8)
+        .map((x) => ({ date: fmt(x.at), title: x.title, meta: x.meta }))
+      const doc = await buildReportPdf({
+        t,
+        name: user?.name ?? '',
+        periodLabel: `${new Date(from).toLocaleDateString(locale, { day: 'numeric', month: 'short' })} – ${new Date(now).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}`,
+        generatedLabel: new Date().toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }),
+        concern: concern
+          ? {
+              title: t('A heavy stretch shows in the check-ins', 'Check-in menunjukkan masa yang berat'),
+              text: t(
+                `${report.heavyDays} day(s) with a low or very low mood in the last ${period} days. This is a good moment to talk to a professional.`,
+                `${report.heavyDays} hari dengan mood rendah atau sangat rendah dalam ${period} hari terakhir. Ini saat yang tepat untuk bicara dengan tenaga profesional.`,
+              ),
+            }
+          : null,
+        okText: t('No warning signs in this period. This report is shared to keep things steady and build coping skills.', 'Tidak ada tanda peringatan di periode ini. Laporan ini dibagikan untuk menjaga kestabilan dan membangun keterampilan coping.'),
+        metrics: [
+          { label: t('Mood stability', 'Stabilitas mood'), value: report.stability === null ? '-' : `${report.stability}%`, hint: t(`last ${period} days`, `${period} hari terakhir`), ...deltaPdf(delta(report.stability, report.stabilityPrev, '%')) },
+          { label: t('Heavy days', 'Hari berat'), value: String(report.heavyDays), hint: t('low or very low mood', 'mood rendah/sangat rendah'), ...deltaPdf(report.prev.length ? delta(report.heavyDays, report.heavyPrev) : null, true) },
+          { label: t('Focus minutes', 'Menit fokus'), value: String(report.focus), hint: t('with real breaks', 'dengan jeda'), ...deltaPdf(report.focusPrev ? delta(report.focus, report.focusPrev) : null) },
+          { label: 'WHO-5', value: report.who5 ? `${report.who5.score}/100` : '-', hint: report.who5 ? t(bandLabel('who5', report.who5.band)) : t('not taken yet', 'belum diisi'), ...deltaPdf(report.who5 && report.who5Prev ? delta(report.who5.score, report.who5Prev.score) : null) },
+        ],
+        trend: report.days.map((d) => ({ day: d.day, score: d.score })),
+        mix: moodScale.map((m) => ({ label: t(m.label), color: m.color, count: report.cur.filter((x) => x.label === m.value).length })),
+        summary,
+        focusAreas,
+        themes: report.triggers.map((x) => ({ label: t(x.label), count: x.count })),
+        activity,
+        notes,
+        recommendation,
+        provider: provider
+          ? { name: provider.name, kind: t(kindLabel[provider.kind]), address: provider.address, phone: provider.phone, distance: `${provider.km.toFixed(1)} km` }
+          : null,
+      })
+      const file = `Lumify-${t('Wellbeing-Report', 'Laporan-Kesejahteraan')}-${new Date().toISOString().slice(0, 10)}.pdf`
+      if (mode === 'download') {
+        doc.save(file)
+        toast(t('PDF downloaded', 'PDF terunduh'), { tone: 'success', description: file })
+      } else {
+        const url = String(doc.output('bloburl'))
+        if (tab) {
+          // Embed the PDF in the tab opened during the click; Chrome's viewer then shows it.
+          tab.document.title = file
+          tab.document.body.style.margin = '0'
+          const frame = tab.document.createElement('iframe')
+          frame.src = url
+          frame.title = file
+          frame.style.cssText = 'border:0;position:fixed;inset:0;width:100%;height:100%'
+          tab.document.body.appendChild(frame)
+        } else {
+          doc.save(file)
+        }
+      }
+    } catch {
+      tab?.close()
+      toast(t('Could not create the PDF', 'Gagal membuat PDF'), { tone: 'warning' })
+    } finally {
+      setPdfBusy(null)
+    }
+  }
+
   const grid = isDark ? '#2E2620' : '#EFE8DE'
   const axis = isDark ? '#8F8173' : '#A19389'
 
@@ -213,11 +331,11 @@ export default function SupportPage() {
       <PageHeader
         title={t('Professional support', 'Bantuan profesional')}
         description={t(
-          'Your own wellbeing report, ready to bring to a counsellor or psychologist, plus trusted services in Indonesia. Nothing is shared unless you share it.',
-          'Laporan kesejahteraanmu sendiri, siap dibawa ke konselor atau psikolog, beserta layanan tepercaya di Indonesia. Tidak ada yang dibagikan kecuali kamu sendiri yang membagikannya.',
+          'From your own data to the right professional: a report you can hand over, nearby psychologists and Puskesmas ranked for you, and a tracker for each step. Nothing is shared unless you share it.',
+          'Dari datamu sendiri ke tenaga profesional yang tepat: laporan yang bisa kamu serahkan, psikolog dan Puskesmas terdekat yang diurutkan untukmu, dan pelacak tiap langkah. Tidak ada yang dibagikan kecuali kamu sendiri yang membagikannya.',
         )}
         action={
-          <div className="flex gap-2 print:hidden">
+          <div className="flex flex-wrap gap-2 print:hidden">
             <Button
               variant="secondary"
               onClick={() =>
@@ -230,16 +348,22 @@ export default function SupportPage() {
               <ClipboardCopy className="h-4 w-4" aria-hidden="true" />
               {t('Copy summary', 'Salin ringkasan')}
             </Button>
-            <Button onClick={() => window.print()}>
-              <Printer className="h-4 w-4" aria-hidden="true" />
-              {t('Print / PDF', 'Cetak / PDF')}
+            <Button variant="secondary" loading={pdfBusy === 'preview'} disabled={loading || !!pdfBusy} onClick={() => void exportPdf('preview')}>
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              {t('Preview', 'Pratinjau')}
+            </Button>
+            <Button loading={pdfBusy === 'download'} disabled={loading || !!pdfBusy} onClick={() => void exportPdf('download')}>
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {t('Download PDF', 'Unduh PDF')}
             </Button>
           </div>
         }
       />
 
+      <StepNav need={need} provider={provider} />
+
       {/* Profile strip */}
-      <Card padding="md" className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <Card id="report" padding="md" className="flex scroll-mt-24 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <Avatar initials={user?.avatarInitials ?? 'L'} size="lg" />
           <div>
@@ -518,8 +642,141 @@ export default function SupportPage() {
         </>
       )}
 
+      <div className="mt-10">
+        <ProviderFinder need={need} needTitle={recommendation.title} needText={recommendation.text} chosen={provider} onChoose={chooseProvider} />
+      </div>
+
+      <CareGuide />
+
       <Directory />
     </>
+  )
+}
+
+function deltaPdf(d: { value: number; label: string } | null, invert = false) {
+  if (!d) return {}
+  return { delta: d.label, good: d.value === 0 ? null : invert ? d.value < 0 : d.value > 0 }
+}
+
+function StepNav({ need, provider }: { need: Need; provider: Provider | null }) {
+  const { t } = useLang()
+  const steps = [
+    { href: '#report', icon: FileText, title: t('My report', 'Laporanku'), text: t('Your data, summarised for a professional', 'Datamu, diringkas untuk tenaga profesional') },
+    {
+      href: '#finder',
+      icon: MapPinned,
+      title: t('Find nearby care', 'Cari layanan terdekat'),
+      text: provider ? provider.name : need === 'urgent' ? t('Recommended this week', 'Disarankan minggu ini') : t('Ranked by your need and distance', 'Diurutkan sesuai kebutuhan dan jarak'),
+    },
+    { href: '#directory-section', icon: CalendarCheck, title: t('Reach out & track', 'Hubungi & lacak'), text: t('Hotlines, online services, my progress', 'Hotline, layanan daring, progresku') },
+  ]
+  return (
+    <ol className="mb-5 grid gap-3 md:grid-cols-3 print:hidden">
+      {steps.map((s, i) => (
+        <li key={s.href}>
+          <a href={s.href} className="group flex h-full items-center gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card transition hover:border-apricot-300">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cream to-cream-deep text-brown shadow-inset">
+              <s.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[11px] font-semibold uppercase tracking-eyebrow text-apricot-700">{t(`Step ${i + 1}`, `Langkah ${i + 1}`)}</span>
+              <span className="block font-semibold text-brown-dark">{s.title}</span>
+              <span className="block truncate text-xs text-ink-secondary">{s.text}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function CareGuide() {
+  const { t } = useLang()
+  const options: { icon: LucideIcon; title: string; who: string; when: string; cost: string }[] = [
+    {
+      icon: UserRound,
+      title: t('Psychologist', 'Psikolog'),
+      who: t('Talk therapy (e.g. CBT), assessment, coping skills.', 'Terapi bicara (mis. CBT), asesmen, keterampilan coping.'),
+      when: t('Stress, anxiety, low mood, relationship or study problems.', 'Stres, cemas, mood turun, masalah hubungan atau kuliah.'),
+      cost: t('Free at some Puskesmas with BPJS; private sessions commonly Rp150k–500k.', 'Gratis di sebagian Puskesmas dengan BPJS; sesi swasta umumnya Rp150–500 ribu.'),
+    },
+    {
+      icon: Stethoscope,
+      title: t('Psychiatrist', 'Psikiater'),
+      who: t('Medical doctor: diagnosis, medication when needed, therapy.', 'Dokter: diagnosis, obat bila perlu, terapi.'),
+      when: t('Symptoms that last weeks, affect daily life, or thoughts of self-harm.', 'Gejala berminggu-minggu, mengganggu aktivitas, atau pikiran menyakiti diri.'),
+      cost: t('Covered by BPJS through a Puskesmas referral to a hospital.', 'Ditanggung BPJS lewat rujukan Puskesmas ke rumah sakit.'),
+    },
+    {
+      icon: Hospital,
+      title: t('Puskesmas', 'Puskesmas'),
+      who: t('Your first stop with BPJS. Doctors screen and refer; many have psychologists.', 'Pintu pertama dengan BPJS. Dokter menyaring dan merujuk; banyak yang punya psikolog.'),
+      when: t('Not sure where to start, or cost is a concern.', 'Bingung mulai dari mana, atau khawatir biaya.'),
+      cost: t('Free or very low cost with BPJS.', 'Gratis atau sangat murah dengan BPJS.'),
+    },
+    {
+      icon: GraduationCap,
+      title: t('Campus or school counsellor', 'Konselor kampus/sekolah'),
+      who: t('Counselling units at universities and BK teachers at school.', 'Unit konseling di kampus dan guru BK di sekolah.'),
+      when: t('Study pressure, adjusting to a new place, early support.', 'Tekanan belajar, adaptasi di tempat baru, dukungan awal.'),
+      cost: t('Usually free for students.', 'Biasanya gratis untuk pelajar/mahasiswa.'),
+    },
+  ]
+  const bring = [
+    t('This Lumify report (PDF) and your own notes', 'Laporan Lumify ini (PDF) dan catatanmu sendiri'),
+    t('KTP and BPJS card, plus the Puskesmas referral if you have one', 'KTP dan kartu BPJS, serta surat rujukan Puskesmas bila ada'),
+    t('A list of any medicines or supplements you take', 'Daftar obat atau suplemen yang kamu konsumsi'),
+    t('One sentence about what you hope will change', 'Satu kalimat tentang apa yang ingin kamu ubah'),
+  ]
+  return (
+    <section className="mt-10 grid gap-5 xl:grid-cols-[1.5fr_1fr]" aria-labelledby="care-guide">
+      <Card padding="lg">
+        <h2 id="care-guide" className="text-[17px] font-semibold tracking-headline text-brown-dark">
+          {t('Which professional do I need?', 'Tenaga profesional mana yang kubutuhkan?')}
+        </h2>
+        <p className="text-sm text-ink-secondary">{t('A quick guide to mental health care in Indonesia.', 'Panduan singkat layanan kesehatan jiwa di Indonesia.')}</p>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {options.map((o) => (
+            <div key={o.title} className="rounded-2xl border border-line p-4">
+              <p className="flex items-center gap-2 font-semibold text-brown-dark">
+                <o.icon className="h-4 w-4 text-apricot-700" aria-hidden="true" />
+                {o.title}
+              </p>
+              <p className="mt-2 text-xs leading-relaxed text-ink-secondary">{o.who}</p>
+              <p className="mt-2 text-xs leading-relaxed text-ink">
+                <b>{t('When:', 'Kapan:')}</b> {o.when}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink">
+                <b>{t('Cost:', 'Biaya:')}</b> {o.cost}
+              </p>
+            </div>
+          ))}
+        </div>
+      </Card>
+      <Card padding="lg" tone="cream" className="mesh-warm">
+        <h2 className="flex items-center gap-2 text-[17px] font-semibold tracking-headline text-brown-dark">
+          <BadgeCheck className="h-[18px] w-[18px] text-sage-deep" aria-hidden="true" />
+          {t('Bring to your first session', 'Bawa ke sesi pertama')}
+        </h2>
+        <ul className="mt-4 space-y-2.5">
+          {bring.map((b) => (
+            <li key={b} className="flex gap-2.5 text-sm text-ink">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sage-deep" aria-hidden="true" />
+              {b}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-5 rounded-2xl bg-surface/70 p-3.5 text-xs leading-relaxed text-ink-secondary">
+          {t(
+            'Feeling unsafe right now? Do not wait for an appointment: call 112 or SEJIWA 119 ext. 8, or go to the nearest emergency room (IGD).',
+            'Merasa tidak aman sekarang? Jangan menunggu janji temu: hubungi 112 atau SEJIWA 119 ext. 8, atau datang ke IGD terdekat.',
+          )}{' '}
+          <Link to="/app/user/sos" className="font-semibold text-terracotta-dark underline underline-offset-2">
+            {t('SOS help', 'Bantuan SOS')}
+          </Link>
+        </p>
+      </Card>
+    </section>
   )
 }
 
@@ -658,13 +915,14 @@ function Directory() {
   }
 
   return (
-    <section className="mt-10 print:hidden" aria-labelledby="directory">
+    <section id="directory-section" className="mt-10 scroll-mt-24 print:hidden" aria-labelledby="directory">
       <div className="mb-4">
-        <h2 id="directory" className="text-lg font-semibold tracking-headline text-brown-dark">
-          {t('Find a professional', 'Temukan tenaga profesional')}
+        <p className="eyebrow">{t('Step 3', 'Langkah 3')}</p>
+        <h2 id="directory" className="mt-1 text-xl font-semibold tracking-headline text-brown-dark">
+          {t('Hotlines, online services & my progress', 'Hotline, layanan daring & progresku')}
         </h2>
         <p className="text-sm text-ink-secondary">
-          {t('Reviewed services in Indonesia. Lumify does not book for you; you stay in control.', 'Layanan terverifikasi di Indonesia. Lumify tidak membuat janji untukmu; kendali tetap di tanganmu.')}
+          {t('Reviewed national services you can reach from anywhere. Lumify does not book for you; you stay in control.', 'Layanan nasional terverifikasi yang bisa dijangkau dari mana saja. Lumify tidak membuat janji untukmu; kendali tetap di tanganmu.')}
         </p>
       </div>
       {error ? (

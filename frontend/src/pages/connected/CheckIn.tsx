@@ -58,7 +58,16 @@ export function formatWait(ms: number, t: (en: string, id: string) => string) {
   return t(`${h}h ${String(m).padStart(2, '0')}m`, `${h} jam ${m} menit`)
 }
 
-export function CheckIn({ onSaved, entries }: { onSaved: () => void; entries?: MoodEntry[] | null }) {
+export function CheckIn({
+  onSaved,
+  entries,
+  compact = false,
+}: {
+  onSaved: () => void
+  entries?: MoodEntry[] | null
+  /** Smaller layout for nesting inside another card (the home hero). */
+  compact?: boolean
+}) {
   const [selected, setSelected] = useState<MoodEntry['label'] | null>(null)
   const action = useAction()
   const { t, locale } = useLang()
@@ -66,15 +75,23 @@ export function CheckIn({ onSaved, entries }: { onSaved: () => void; entries?: M
   const progress = lock.locked ? 1 - lock.remaining / CHECKIN_COOLDOWN_MS : 1
 
   return (
-    <Card padding="lg" tone="cream" className="mesh-warm relative mb-5 overflow-hidden">
+    <Card
+      padding={compact ? 'md' : 'lg'}
+      tone="cream"
+      className={cn('mesh-warm relative overflow-hidden', compact ? 'shadow-card' : 'mb-5')}
+    >
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[17px] font-semibold tracking-headline text-brown-dark">{t('Quick check-in', 'Check-in cepat')}</h2>
+          <h2 className="text-[17px] font-semibold tracking-headline text-brown-dark">
+            {compact ? t('Mood check-up', 'Cek suasana hati') : t('Quick check-in', 'Check-in cepat')}
+          </h2>
           <p className="mt-1 text-sm text-ink-secondary">
-            {t(
-              'How are you feeling right now? One check-in every 6 hours keeps your record honest.',
-              'Bagaimana perasaanmu saat ini? Satu check-in setiap 6 jam agar catatanmu tetap jujur.',
-            )}
+            {compact
+              ? t('How are you feeling right now?', 'Bagaimana perasaanmu saat ini?')
+              : t(
+                  'How are you feeling right now? One check-in every 6 hours keeps your record honest.',
+                  'Bagaimana perasaanmu saat ini? Satu check-in setiap 6 jam agar catatanmu tetap jujur.',
+                )}
           </p>
         </div>
         <span
@@ -89,7 +106,7 @@ export function CheckIn({ onSaved, entries }: { onSaved: () => void; entries?: M
       </div>
 
       {lock.locked && lock.last ? (
-        <div className="relative mt-5 flex flex-col gap-4 rounded-3xl border border-line bg-surface/80 p-5 sm:flex-row sm:items-center">
+        <div className={cn('relative flex flex-col gap-4 rounded-3xl border border-line bg-surface/80 sm:flex-row sm:items-center', compact ? 'mt-4 p-4' : 'mt-5 p-5')}>
           <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-cream">
             <LumifyBear pose={options.find((o) => o.label === lock.last!.label)?.pose ?? 'neutral'} className="w-16" />
           </div>
@@ -117,7 +134,7 @@ export function CheckIn({ onSaved, entries }: { onSaved: () => void; entries?: M
           </div>
         </div>
       ) : (
-        <div className="relative mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+        <div className={cn('relative grid gap-2.5', compact ? 'mt-4 grid-cols-3 sm:grid-cols-6 lg:grid-cols-3 2xl:grid-cols-6' : 'mt-5 grid-cols-2 sm:grid-cols-3 xl:grid-cols-6')}>
           {options.map(({ label, pose }) => (
             <button
               key={label}
@@ -126,20 +143,21 @@ export function CheckIn({ onSaved, entries }: { onSaved: () => void; entries?: M
               disabled={action.busy}
               onClick={() => setSelected(label)}
               className={cn(
-                'flex min-h-24 flex-col items-center justify-center gap-3 rounded-2xl border px-3 py-4 transition-colors focus-visible:ring-2 focus-visible:ring-apricot',
+                'flex flex-col items-center justify-center rounded-2xl border transition-colors focus-visible:ring-2 focus-visible:ring-apricot',
+                compact ? 'gap-1.5 px-2 py-2.5' : 'min-h-24 gap-3 px-3 py-4',
                 selected === label ? 'border-apricot bg-surface shadow-card ring-2 ring-apricot/20' : 'border-custard/40 bg-surface/50 hover:bg-surface',
               )}
             >
-              <div className="flex h-16 items-center justify-center">
-                <LumifyBear pose={pose} className={pose === 'thinking' ? 'w-12' : 'w-16'} />
+              <div className={cn('flex items-center justify-center', compact ? 'h-11' : 'h-16')}>
+                <LumifyBear pose={pose} className={compact ? (pose === 'thinking' ? 'w-9' : 'w-11') : pose === 'thinking' ? 'w-12' : 'w-16'} />
               </div>
-              <span className="text-sm font-medium text-brown-dark">{words(label)}</span>
+              <span className={cn('font-medium text-brown-dark', compact ? 'text-xs' : 'text-sm')}>{words(label)}</span>
             </button>
           ))}
         </div>
       )}
 
-      <div className="relative mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className={cn('relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between', compact ? 'mt-4' : 'mt-5')}>
         <PrivacyNote>
           {t('Check-ins are private. Guardians only see what you choose to share.', 'Check-in bersifat privat. Pendamping hanya melihat yang kamu pilih untuk dibagikan.')}
         </PrivacyNote>

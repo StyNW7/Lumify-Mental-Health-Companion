@@ -150,7 +150,7 @@ export const articles: Article[] = [
         },
       },
     ],
-    practice: { to: '/app/user/check', label: { en: 'Take the digital balance check', id: 'Ikuti cek keseimbangan digital' } },
+    practice: { to: '/app/user/journal?check=digital_balance', label: { en: 'Take the digital balance check', id: 'Ikuti cek keseimbangan digital' } },
   },
   {
     id: 'sleep-hygiene',
@@ -187,7 +187,7 @@ export const articles: Article[] = [
         },
       },
     ],
-    practice: { to: '/app/user/journal', label: { en: 'Write a worry list', id: 'Tulis daftar kekhawatiran' } },
+    practice: { to: '/app/user/journal?write=1', label: { en: 'Write a worry list', id: 'Tulis daftar kekhawatiran' } },
   },
   {
     id: 'naming-feelings',
@@ -223,7 +223,7 @@ export const articles: Article[] = [
         },
       },
     ],
-    practice: { to: '/app/user/mood', label: { en: 'Do a mood check-in', id: 'Lakukan check-in mood' } },
+    practice: { to: '/app/user/journal', label: { en: 'Do a mood check-in', id: 'Lakukan check-in mood' } },
   },
   {
     id: 'asking-for-support',
@@ -357,6 +357,6 @@ export const articles: Article[] = [
         ],
       },
     ],
-    practice: { to: '/app/user/journal', label: { en: 'Write a kind note to yourself', id: 'Tulis catatan baik untuk dirimu' } },
+    practice: { to: '/app/user/journal?write=1', label: { en: 'Write a kind note to yourself', id: 'Tulis catatan baik untuk dirimu' } },
   },
 ]

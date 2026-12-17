@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { LifeBuoy, RefreshCw, Sparkles } from 'lucide-react'
 import { Card } from '../ui/Card'
@@ -34,7 +35,7 @@ function dayIndex(date = new Date()) {
   return Math.floor((date.getTime() - start.getTime()) / 86400000)
 }
 
-export function DailyMotivation({ className }: { className?: string }) {
+export function DailyMotivation({ className, aside }: { className?: string; aside?: ReactNode }) {
   const [offset, setOffset] = useState(0)
   const { t } = useLang()
   const note = t(notes[(dayIndex() + offset) % notes.length])
@@ -46,26 +47,29 @@ export function DailyMotivation({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="relative flex items-start gap-4">
-        <LumifyBear pose="love" className="w-14 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-eyebrow text-apricot-700">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            {t('Daily motivation', 'Motivasi harian')}
-          </p>
-          <p key={note} className="mt-2 animate-fade-up font-serif text-[22px] leading-snug text-brown-dark" aria-live="polite">
-            {note}
-          </p>
+      <div className={cn('relative', aside && 'grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-6')}>
+        <div className="flex items-start gap-4">
+          <LumifyBear pose="love" className="w-14 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-eyebrow text-apricot-700">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('Daily motivation', 'Motivasi harian')}
+            </p>
+            <p key={note} className="mt-2 animate-fade-up font-serif text-[22px] leading-snug text-brown-dark" aria-live="polite">
+              {note}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOffset((value) => value + 1)}
+            className="rounded-xl p-2 text-ink-muted transition hover:bg-surface hover:text-brown-dark"
+            aria-label={t('Show another note', 'Tampilkan catatan lain')}
+            title={t('Another one', 'Yang lain')}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setOffset((value) => value + 1)}
-          className="rounded-xl p-2 text-ink-muted transition hover:bg-surface hover:text-brown-dark"
-          aria-label={t('Show another note', 'Tampilkan catatan lain')}
-          title={t('Another one', 'Yang lain')}
-        >
-          <RefreshCw className="h-4 w-4" aria-hidden="true" />
-        </button>
+        {aside}
       </div>
     </Card>
   )

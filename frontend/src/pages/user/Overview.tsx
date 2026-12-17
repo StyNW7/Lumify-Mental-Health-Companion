@@ -1,38 +1,35 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   CalendarCheck,
   ClipboardCheck,
-  Cpu,
   Lightbulb,
   Mic,
   NotebookPen,
   Smartphone,
-  Sparkles,
   Sprout,
   Timer,
   TrendingUp,
   Users,
   Wind,
+  Zap,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { PageHeader, StatCard } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
-import { Button, ButtonLink } from '../../components/ui/Button'
-import { ChartCard } from '../../components/charts/chartTheme'
+import { ButtonLink } from '../../components/ui/Button'
+import { PeekingBear, RestingPaw } from '../../components/ui/PeekingBear'
+import { FlowerBear } from '../../components/ui/FlowerBear'
 import { greeting } from '../../lib/format'
 import { focusMinutes } from '../../lib/focus'
-import { cn } from '../../lib/cn'
 import { useAuth } from '../../context/AuthContext'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
-import type { MoodEntry, Journal, Contact, Device, Preferences, Trends, WellbeingCheck, FocusSession } from '../../api/schema'
-import { trendRange } from '../../api/dates'
-import { useRemote, date, words } from '../connected/state'
+import type { MoodEntry, WellbeingCheck, FocusSession } from '../../api/schema'
+import { useRemote } from '../connected/state'
 import { RemoteState } from '../connected/shared'
 import { CheckIn } from '../connected/CheckIn'
-import { TrendChart } from '../connected/TrendChart'
 import { DailyMotivation } from '../../components/dashboard/Wellbeing'
 import { bandLabel } from './WellbeingCheck'
 
@@ -110,14 +107,14 @@ function buildInsights(input: {
             en: 'Take your first WHO-5 wellbeing check. Five questions, about a minute.',
             id: 'Coba cek kesejahteraan WHO-5 pertamamu. Lima pertanyaan, sekitar satu menit.',
           },
-      to: '/app/user/check',
+      to: '/app/user/journal?check=who5',
       cta: { en: 'Take the check', id: 'Mulai cek' },
     })
   if (week.length === 0)
     out.push({
       icon: CalendarCheck,
       text: { en: 'No check-ins yet this week. Naming a feeling is the first step.', id: 'Belum ada check-in minggu ini. Menamai perasaan adalah langkah pertama.' },
-      to: '/app/user/mood',
+      to: '/app/user/journal',
       cta: { en: 'Check in', id: 'Check-in' },
     })
   // Grow: celebrate progress the person made, from their own history.
@@ -131,7 +128,7 @@ function buildInsights(input: {
         en: `Your WHO-5 rose from ${lowestWho5} to ${who5.score}. Notice what helped, and keep it.`,
         id: `Skor WHO-5-mu naik dari ${lowestWho5} ke ${who5.score}. Perhatikan apa yang membantu, lalu pertahankan.`,
       },
-      to: '/app/user/check',
+      to: '/app/user/journal',
       cta: { en: 'See trend', id: 'Lihat tren' },
     })
   if (digital && digitals.length > 1 && digital.score > digitals[digitals.length - 1].score)
@@ -171,23 +168,11 @@ export default function Overview() {
   const { user } = useAuth()
   const { t } = useLang()
   const [now, setNow] = useState(() => Date.now())
-  const navigate = useNavigate()
   const moodRemote = useRemote<MoodEntry[]>('/v1/mood-entries', true)
-  const journalRemote = useRemote<Journal[]>('/v1/journals', true)
-  const contactsRemote = useRemote<Contact[]>('/v1/trusted-contacts', true)
-  const deviceRemote = useRemote<Device[]>('/v1/devices', true)
-  const preferenceRemote = useRemote<Preferences>('/v1/me/preferences')
   const checksRemote = useRemote<WellbeingCheck[]>('/v1/wellbeing-checks', true)
   const focusRemote = useRemote<FocusSession[]>('/v1/focus-sessions', true)
-  const trend = useRemote<Trends>(`/v1/mood-trends?${trendRange()}`)
   const moods = moodRemote.value
-  const journal = journalRemote.value
-  const contacts = contactsRemote.value
   const checks = checksRemote.value
-  const latestReflection = journal?.[0]
-  const activeContacts = contacts?.filter((c) => c.status === 'active').length ?? 0
-  const device = deviceRemote.value?.find((d) => d.status !== 'revoked')
-  const personalization = preferenceRemote.value
   const focus = useMemo(() => focusMinutes(focusRemote.value, 7, now), [focusRemote.value, now])
   const weekCheckIns = moods ? moods.filter((m) => now - Date.parse(m.occurred_at) >= 0 && now - Date.parse(m.occurred_at) < 7 * DAY).length : null
   const who5 = checks?.find((c) => c.kind === 'who5')
@@ -195,45 +180,74 @@ export default function Overview() {
   const insights = moods && checks ? buildInsights({ moods, checks, focus, now }) : []
 
   const quickActions = [
-    { icon: Mic, label: t('Talk to Lumify', 'Ngobrol dengan Lumify'), detail: t('Voice or text, any time', 'Suara atau teks, kapan saja'), to: '/app/user/lumify' },
-    { icon: ClipboardCheck, label: t('Wellbeing check', 'Cek kesejahteraan'), detail: t('WHO-5 and digital balance', 'WHO-5 dan keseimbangan digital'), to: '/app/user/check' },
-    { icon: Timer, label: t('Focus session', 'Sesi fokus'), detail: t('Deep work, mindful breaks', 'Fokus, lalu jeda sadar'), to: '/app/user/focus' },
-    { icon: Wind, label: t('Start grounding', 'Mulai grounding'), detail: t('Take a moment to settle', 'Tenangkan diri sejenak'), to: '/app/user/toolkit' },
+    { icon: ClipboardCheck, label: t('Wellbeing check', 'Cek kesejahteraan'), to: '/app/user/journal?check=who5' },
+    { icon: Timer, label: t('Focus', 'Fokus'), to: '/app/user/focus' },
+    { icon: Wind, label: t('Grounding', 'Grounding'), to: '/app/user/toolkit' },
+    { icon: NotebookPen, label: t('Journal', 'Jurnal'), to: '/app/user/journal' },
+    { icon: Users, label: t('Circle of Trust', 'Lingkar Kepercayaan'), to: '/app/user/circle' },
   ]
 
   return (
     <>
       <PageHeader
         title={`${greeting()}, ${user?.preferredName ?? t('there', 'teman')}.`}
-        description={t(
-          'How are you feeling today? There is no wrong answer, and you can skip this.',
-          'Bagaimana perasaanmu hari ini? Tidak ada jawaban yang salah, dan kamu boleh melewatinya.',
-        )}
-        action={
-          <ButtonLink to="/app/user/lumify" size="lg">
-            <Mic className="h-4 w-4" aria-hidden="true" />
-            {t('Talk to Lumify', 'Ngobrol dengan Lumify')}
-          </ButtonLink>
+        description={t('How are you feeling today?', 'Bagaimana perasaanmu hari ini?')}
+      />
+
+      {/* Row 1: daily motivation with the mood check-up inside it */}
+      <DailyMotivation
+        className="mb-5"
+        aside={
+          <div>
+            <CheckIn
+              compact
+              entries={moodRemote.value}
+              onSaved={() => {
+                setNow(Date.now())
+                moodRemote.reload()
+              }}
+            />
+            <RemoteState remote={moodRemote} />
+          </div>
         }
       />
 
-      <DailyMotivation className="mb-5" />
+      {/* Row 2: talk to Lumify + balance this week */}
+      <div className="mb-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Card padding="lg" className="group relative flex min-h-[320px] flex-col overflow-hidden border-apricot-200/70 bg-gradient-to-br from-apricot-100 via-apricot-50 to-custard-soft">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-surface/60 blur-3xl" />
+          {/* The bear peeks over the sign and waves; its body hides behind the sign. */}
+          <div className="relative flex flex-1 flex-col pt-[92px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-1/2 top-0 w-48 -translate-x-1/2 transition-transform duration-500 ease-lumify group-hover:-translate-y-2"
+            >
+              <PeekingBear className="w-full" />
+              <span className="heart-float absolute -left-3 top-3 text-base text-terracotta">♥</span>
+              <span className="heart-float absolute -right-2 top-0 text-sm text-terracotta [animation-delay:1.5s]">♥</span>
+            </div>
+            <RestingPaw className="absolute left-[calc(50%+46px)] top-[66px] z-20 w-11 transition-transform duration-500 ease-lumify group-hover:-translate-y-0.5" />
+            <div className="relative z-10 flex flex-1 flex-col rounded-[26px] bg-surface p-1.5 shadow-soft">
+              <div className="flex flex-1 flex-col items-center rounded-[21px] border-2 border-dashed border-apricot-300 px-3 pb-4 pt-6 text-center sm:px-5 sm:pb-5">
+                <h2 className="font-serif text-[24px] leading-tight text-brown-dark">{t('Talk to Lumify', 'Ngobrol dengan Lumify')}</h2>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-ink-secondary">
+                  {t(
+                    'Voice or text, any time. Lumify listens first and never judges.',
+                    'Suara atau teks, kapan saja. Lumify mendengar dulu dan tidak pernah menghakimi.',
+                  )}
+                </p>
+                <ButtonLink to="/app/user/lumify" className="mt-5 w-full max-w-[15rem]">
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                  {t('Start talking', 'Mulai ngobrol')}
+                </ButtonLink>
+              </div>
+            </div>
+          </div>
+        </Card>
 
-      <CheckIn
-        entries={moodRemote.value}
-        onSaved={() => {
-          setNow(Date.now())
-          moodRemote.reload()
-          trend.reload()
-        }}
-      />
-      <RemoteState remote={moodRemote} />
-
-      {/* Weekly insights: the Grow step, built from this week's own data */}
-      <Card padding="lg" className="relative mb-5 overflow-hidden border-sage/25 bg-gradient-to-br from-sage-soft via-surface to-surface">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-sage/15 blur-3xl" />
-        <div className="relative flex flex-col gap-6 lg:flex-row">
-          <div className="lg:w-[38%]">
+        <Card padding="lg" className="relative overflow-hidden border-sage/25 bg-gradient-to-br from-sage-soft via-surface to-surface">
+          <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-sage/15 blur-3xl" />
+          <div className="relative">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-eyebrow text-sage-deep">
               <Sprout className="h-3.5 w-3.5" aria-hidden="true" />
               {t('Grow · Weekly insights', 'Grow · Wawasan mingguan')}
@@ -241,31 +255,7 @@ export default function Overview() {
             <h2 className="mt-2 font-serif text-[26px] leading-tight text-brown-dark">
               {t('Your balance this week', 'Keseimbanganmu minggu ini')}
             </h2>
-            <dl className="mt-5 grid grid-cols-2 gap-2.5">
-              {[
-                { label: t('Check-ins', 'Check-in'), value: weekCheckIns ?? '—' },
-                { label: t('Focus minutes', 'Menit fokus'), value: focus },
-                {
-                  label: 'WHO-5',
-                  value: who5 ? `${who5.score}` : '—',
-                  hint: who5 ? t(bandLabel('who5', who5.band)) : t('Not taken', 'Belum diisi'),
-                },
-                {
-                  label: t('Digital balance', 'Keseimbangan digital'),
-                  value: digital ? `${digital.score}` : '—',
-                  hint: digital ? t(bandLabel('digital_balance', digital.band)) : t('Not taken', 'Belum diisi'),
-                },
-              ].map((item) => (
-                <div key={item.label} className="rounded-2xl border border-line bg-surface/80 p-3">
-                  <dt className="text-[11px] font-medium text-ink-muted">{item.label}</dt>
-                  <dd className="mt-0.5 font-serif text-[26px] leading-none text-brown-dark tabular">{item.value}</dd>
-                  {'hint' in item && item.hint ? <dd className="mt-1 text-[11px] text-ink-secondary">{item.hint}</dd> : null}
-                </div>
-              ))}
-            </dl>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-brown-dark">
+            <p className="mb-3 mt-4 flex items-center gap-1.5 text-sm font-semibold text-brown-dark">
               <Lightbulb className="h-4 w-4 text-apricot-700" aria-hidden="true" />
               {t('Small next steps', 'Langkah kecil berikutnya')}
             </p>
@@ -291,10 +281,10 @@ export default function Overview() {
               {t('Suggestions come from your own check-ins, never a diagnosis.', 'Saran berasal dari check-in-mu sendiri, bukan diagnosis.')}
             </p>
           </div>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
-      {/* Summary cards */}
+      {/* Row 3: this week's numbers */}
       <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           icon={CalendarCheck}
@@ -303,154 +293,52 @@ export default function Overview() {
           hint={t('In the last 7 days', 'Dalam 7 hari terakhir')}
         />
         <StatCard
-          icon={NotebookPen}
-          label={t('Saved reflections', 'Refleksi tersimpan')}
-          value={journal ? String(journal.length) : '—'}
-          hint={t('Your private journal', 'Jurnal pribadimu')}
-        />
-        <StatCard
           icon={Timer}
           label={t('Focus this week', 'Fokus minggu ini')}
           value={`${focus} ${t('min', 'mnt')}`}
           hint={t('Minutes in focus sessions', 'Menit sesi fokus')}
         />
         <StatCard
-          icon={Users}
-          label={t('Trusted people', 'Orang terpercaya')}
-          value={contacts ? String(activeContacts) : '—'}
-          hint={t('Active in your circle', 'Aktif di lingkaranmu')}
+          icon={ClipboardCheck}
+          label="WHO-5"
+          value={who5 ? String(who5.score) : '—'}
+          hint={who5 ? t(bandLabel('who5', who5.band)) : t('Not taken', 'Belum diisi')}
+        />
+        <StatCard
+          icon={Smartphone}
+          label={t('Digital balance', 'Keseimbangan digital')}
+          value={digital ? String(digital.score) : '—'}
+          hint={digital ? t(bandLabel('digital_balance', digital.band)) : t('Not taken', 'Belum diisi')}
         />
       </div>
 
-      {/* Trend + reflection */}
-      <div className="mb-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <ChartCard
-          title={t('Your month at a glance', 'Sebulan dalam sekejap')}
-          height="auto"
-          description={t('Drawn from your own check-ins and conversations.', 'Dari check-in dan percakapanmu sendiri.')}
-          action={
-            <Link to="/app/user/mood" className="inline-flex items-center gap-1 text-sm font-medium text-brown transition-colors hover:text-apricot">
-              {t('View patterns', 'Lihat pola')}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          }
-          footer={
-            <p className="text-sm leading-relaxed text-ink-secondary">
-              {t('Counts of your saved mood labels. No diagnosis is inferred.', 'Jumlah label mood yang kamu simpan. Tidak ada diagnosis yang disimpulkan.')}
-            </p>
-          }
-        >
-          <RemoteState remote={trend} />
-          {trend.value && <TrendChart value={trend.value} />}
-        </ChartCard>
-
-        <Card padding="lg" className="flex flex-col">
-          <RemoteState remote={journalRemote} />
-          <h2 className="text-[17px] font-semibold tracking-headline text-brown-dark">{t('Recent reflection', 'Refleksi terbaru')}</h2>
-          {latestReflection ? (
-            <>
-              <p className="mt-4 text-xs text-ink-muted">{date(latestReflection.created_at)}</p>
-              <h3 className="mt-1.5 font-serif text-2xl leading-snug text-brown-dark">{latestReflection.topic}</h3>
-              <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-secondary">{latestReflection.reflection}</p>
-              <div className="mt-6">
-                <Button variant="secondary" fullWidth onClick={() => navigate('/app/user/journal')}>
-                  {t('Open reflection', 'Buka refleksi')}
-                </Button>
-              </div>
-              <p className="mt-3 text-center text-xs text-ink-muted">{t('Only you can see this reflection.', 'Hanya kamu yang bisa melihat refleksi ini.')}</p>
-            </>
-          ) : (
-            <>
-              <p className="mt-4 flex-1 text-sm leading-relaxed text-ink-secondary">
-                {t(
-                  'Your reflections will appear here when you choose to save something from a conversation.',
-                  'Refleksimu akan muncul di sini saat kamu memilih menyimpan sesuatu dari percakapan.',
-                )}
-              </p>
-              <div className="mt-6">
-                <Button variant="secondary" fullWidth onClick={() => navigate('/app/user/lumify')}>
-                  {t('Start a conversation', 'Mulai percakapan')}
-                </Button>
-              </div>
-            </>
-          )}
-        </Card>
-      </div>
-
-      {/* Quick support */}
-      <section aria-labelledby="quick-support" className="mb-5">
-        <h2 id="quick-support" className="mb-4 text-[17px] font-semibold tracking-headline text-brown-dark">
-          {t('Quick support', 'Dukungan cepat')}
-        </h2>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          {quickActions.map((action) => (
-            <Link key={action.to} to={action.to} className="group text-left">
-              <Card interactive padding="none" className="h-full p-4 sm:p-7 lg:p-8">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cream text-brown transition-colors duration-300 group-hover:bg-apricot group-hover:text-white">
+      {/* Row 4: quick actions, centred, with the flower bear beside (desktop) or below (smaller screens) */}
+      <Card padding="none" className="flex flex-col items-center gap-4 overflow-hidden p-5 lg:flex-row lg:gap-6 lg:py-4 lg:pl-8 lg:pr-4">
+        <div className="flex min-w-0 flex-1 flex-col items-center gap-3">
+          <h2 className="flex items-center gap-1.5 self-center text-[15px] font-semibold tracking-headline text-brown-dark lg:self-start">
+            <Zap className="h-4 w-4 text-apricot-700" aria-hidden="true" />
+            {t('Quick actions', 'Aksi cepat')}
+          </h2>
+          <nav aria-label={t('Quick actions', 'Aksi cepat')} className="flex flex-wrap justify-center gap-2 sm:gap-4">
+            {quickActions.map((action) => (
+              <Link
+                key={action.to}
+                to={action.to}
+                title={action.label}
+                className="group flex w-[76px] flex-col items-center gap-1.5 rounded-2xl p-1.5 text-center focus-visible:ring-2 focus-visible:ring-apricot"
+              >
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cream text-brown transition-all duration-300 group-hover:-translate-y-0.5 group-hover:bg-apricot group-hover:text-white">
                   <action.icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <p className="mt-4 text-[15px] font-semibold leading-snug text-brown-dark sm:mt-5 sm:text-base">{action.label}</p>
-                <p className="mt-1 text-sm text-ink-secondary">{action.detail}</p>
-              </Card>
-            </Link>
-          ))}
+                <span className="text-[11px] font-medium leading-tight text-ink-secondary group-hover:text-brown-dark">{action.label}</span>
+              </Link>
+            ))}
+          </nav>
         </div>
-      </section>
+        <FlowerBear className="-mb-5 shrink-0 lg:-mb-4" />
+      </Card>
 
-      {/* Companion + personalization status */}
-      <RemoteState remote={contactsRemote} />
-      <RemoteState remote={deviceRemote} />
-      <RemoteState remote={preferenceRemote} />
-      <div className="grid gap-5 sm:grid-cols-2">
-        <Card padding="lg" className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream text-brown">
-            <Cpu className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1 basis-36">
-            <p className="text-sm font-semibold text-brown-dark">
-              {device
-                ? device.name
-                : deviceRemote.value
-                  ? t('No companion paired', 'Belum ada Companion terhubung')
-                  : t('Device status unavailable', 'Status perangkat tidak tersedia')}
-            </p>
-            <p className="mt-0.5 text-xs text-ink-secondary">
-              {device
-                ? `${words(device.status)} · ${device.battery_percent === null ? t('Battery not reported', 'Baterai belum dilaporkan') : `${t('battery', 'baterai')} ${device.battery_percent}%`}`
-                : t('The app works fully without hardware.', 'Aplikasi berfungsi penuh tanpa perangkat keras.')}
-            </p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/app/user/device')}>
-            {device ? t('Manage', 'Kelola') : t('Pair', 'Hubungkan')}
-          </Button>
-        </Card>
-
-        <Card padding="lg" className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream text-brown">
-            <Sparkles className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1 basis-36">
-            <p className="text-sm font-semibold text-brown-dark">
-              {personalization
-                ? `${t('Personality', 'Kepribadian')}: ${words(personalization.personality)}`
-                : t('Preferences unavailable', 'Preferensi tidak tersedia')}
-            </p>
-            <p className="mt-0.5 text-xs text-ink-secondary">
-              {personalization?.listen_first
-                ? t('Lumify listens before suggesting', 'Lumify mendengar dulu sebelum menyarankan')
-                : t('Lumify offers suggestions sooner', 'Lumify memberi saran lebih cepat')}
-              {personalization?.memory_enabled
-                ? t(' and may use saved memories.', ' dan boleh memakai memori tersimpan.')
-                : t(' and does not use memories.', ' dan tidak memakai memori.')}
-            </p>
-          </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/app/user/personalization')}>
-            {t('Adjust', 'Atur')}
-          </Button>
-        </Card>
-      </div>
-
-      <p className={cn('mt-8 text-xs leading-relaxed text-ink-muted')}>
+      <p className="mt-8 text-xs leading-relaxed text-ink-muted">
         {t('Lumify shows patterns, never diagnoses.', 'Lumify menampilkan pola, tidak pernah mendiagnosis.')}
       </p>
     </>

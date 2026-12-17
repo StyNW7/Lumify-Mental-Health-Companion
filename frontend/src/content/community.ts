@@ -19,7 +19,7 @@ export const rooms: Room[] = [
     name: { en: 'Open stories', id: 'Cerita bebas' },
     description: { en: 'Anything on your mind. No topic is too small.', id: 'Apa pun yang ada di pikiranmu. Tidak ada cerita yang terlalu kecil.' },
     members: 3120,
-    tool: { to: '/app/user/journal', label: { en: 'Write it in your journal', id: 'Tulis di jurnalmu' } },
+    tool: { to: '/app/user/journal?write=1', label: { en: 'Write it in your journal', id: 'Tulis di jurnalmu' } },
   },
   {
     key: 'burnout',
@@ -47,7 +47,7 @@ export const rooms: Room[] = [
     name: { en: 'Digital overload', id: 'Kelelahan digital' },
     description: { en: 'Doomscrolling, comparison, always-online fatigue.', id: 'Doomscrolling, membandingkan diri, lelah selalu online.' },
     members: 1290,
-    tool: { to: '/app/user/check', label: { en: 'Take the digital balance check', id: 'Cek keseimbangan digital' } },
+    tool: { to: '/app/user/journal?check=digital_balance', label: { en: 'Take the digital balance check', id: 'Cek keseimbangan digital' } },
   },
   {
     key: 'family',

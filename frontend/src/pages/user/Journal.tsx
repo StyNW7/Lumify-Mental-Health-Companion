@@ -1,27 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  BookOpen,
-  CalendarDays,
-  Flame,
-  Hash,
-  Lightbulb,
-  MessageCircleHeart,
-  NotebookPen,
-  PenLine,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  Type,
-  X,
-} from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Hash, PenLine, Sparkles, Trash2, X } from 'lucide-react'
 import { api } from '../../api/client'
 import type { Journal, MoodEntry } from '../../api/schema'
-import { PageHeader, EmptyState } from '../../components/ui/Feedback'
-import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
-import { Modal } from '../../components/ui/Modal'
-import { Tabs } from '../../components/ui/Controls'
 import { useToast } from '../../context/ToastContext'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
@@ -29,16 +10,17 @@ import { cn } from '../../lib/cn'
 import { isMoodLevel, moodByValue, moodScale } from '../../lib/mood'
 import type { MoodLevel } from '../../lib/mood'
 import { readStorage, writeStorage, clearStorage } from '../../lib/storage'
-import { RemoteState } from '../connected/shared'
 import { useRemote } from '../connected/state'
 import { formatWait, useCheckInLock } from '../connected/CheckIn'
+
+/** Journal pieces shared by the Journal & Check-ins page. */
 
 const DRAFT_KEY = 'lumify.journal.draft'
 const MAX_BODY = 3000
 const MAX_TITLE = 160
 
 /** Gentle starting points. Each one fits the digital-wellbeing focus. */
-const prompts: { title: Text; body: Text }[] = [
+export const prompts: { title: Text; body: Text }[] = [
   {
     title: { en: 'What took my energy today', id: 'Yang menguras energiku hari ini' },
     body: { en: 'Today my energy went mostly to… and I noticed that…', id: 'Hari ini energiku paling banyak terpakai untuk… dan aku menyadari bahwa…' },
@@ -75,7 +57,7 @@ interface Parsed {
 }
 
 /** Written entries keep their mood and tags in the insights list as `mood:x` and `#tag`. */
-function parse(entry: Pick<Journal, 'insights'>): Parsed {
+export function parse(entry: Pick<Journal, 'insights'>): Parsed {
   let mood: MoodLevel | null = null
   const tags: string[] = []
   const insights: string[] = []
@@ -94,313 +76,14 @@ function serialize(mood: MoodLevel | null, tags: string[], keep: string[] = []) 
   return out.slice(0, 5)
 }
 
-const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0)
+export const wordCount = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0)
 
-function dayKey(iso: string) {
+export function dayKey(iso: string) {
   const d = new Date(iso)
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
 }
 
-function streak(entries: Journal[]) {
-  const days = new Set(entries.map((e) => dayKey(e.created_at)))
-  const cursor = new Date()
-  // Today does not break the streak until it is over.
-  if (!days.has(dayKey(cursor.toISOString()))) cursor.setDate(cursor.getDate() - 1)
-  let count = 0
-  while (days.has(dayKey(cursor.toISOString()))) {
-    count++
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  return count
-}
-
-type Filter = 'all' | 'written' | 'conversation'
-
-export default function JournalPage() {
-  const remote = useRemote<Journal[]>('/v1/journals', true)
-  const { t, locale } = useLang()
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
-  const [composing, setComposing] = useState(false)
-  const [startPrompt, setStartPrompt] = useState<number | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
-  const [editing, setEditing] = useState(false)
-
-  const all = useMemo(() => remote.value ?? [], [remote.value])
-  const entries = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return all.filter((e) => {
-      if (filter === 'written' && e.session_id) return false
-      if (filter === 'conversation' && !e.session_id) return false
-      return !q || `${e.topic} ${e.reflection} ${e.insights.join(' ')}`.toLowerCase().includes(q)
-    })
-  }, [all, filter, query])
-
-  const groups = useMemo(() => {
-    const map = new Map<string, Journal[]>()
-    for (const e of entries) {
-      const label = new Date(e.created_at).toLocaleDateString(locale, { month: 'long', year: 'numeric' })
-      map.set(label, [...(map.get(label) ?? []), e])
-    }
-    return [...map.entries()]
-  }, [entries, locale])
-
-  const now = new Date()
-  const thisMonth = all.filter((e) => {
-    const d = new Date(e.created_at)
-    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear()
-  }).length
-  const words = all.reduce((sum, e) => sum + wordCount(e.reflection), 0)
-  const selected = all.find((e) => e.id === openId) ?? null
-
-  const openComposer = (prompt: number | null = null) => {
-    setStartPrompt(prompt)
-    setComposing(true)
-  }
-
-  return (
-    <>
-      <PageHeader
-        title={t('Your journal', 'Jurnalmu')}
-        description={t(
-          'Write what you feel, in your own words. Naming a feeling is the first step to easing it. Only you can read this.',
-          'Tulis apa yang kamu rasakan dengan kata-katamu sendiri. Menamai perasaan adalah langkah pertama untuk meringankannya. Hanya kamu yang bisa membacanya.',
-        )}
-        action={
-          <Button size="lg" onClick={() => openComposer()}>
-            <PenLine className="h-4 w-4" aria-hidden="true" />
-            {t('Write an entry', 'Tulis jurnal')}
-          </Button>
-        }
-      />
-
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-5">
-          {/* Quick start */}
-          <Card padding="lg" tone="cream" className="mesh-warm relative overflow-hidden">
-            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-eyebrow text-apricot-700">
-                  {t('Not sure where to start?', 'Bingung mulai dari mana?')}
-                </p>
-                <h2 className="mt-1 text-lg font-semibold tracking-headline text-brown-dark">
-                  {t('Pick a prompt and just begin.', 'Pilih satu pemantik, lalu mulai saja.')}
-                </h2>
-              </div>
-              <Button variant="dark" onClick={() => openComposer()}>
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                {t('Blank page', 'Halaman kosong')}
-              </Button>
-            </div>
-            <div className="relative mt-4 flex flex-wrap gap-2">
-              {prompts.map((p, i) => (
-                <button
-                  key={p.title.en}
-                  type="button"
-                  onClick={() => openComposer(i)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-custard/60 bg-surface/80 px-3.5 py-2 text-sm font-medium text-brown-dark transition hover:-translate-y-px hover:border-apricot-300 hover:bg-surface hover:shadow-soft"
-                >
-                  <Lightbulb className="h-3.5 w-3.5 text-apricot-700" aria-hidden="true" />
-                  {t(p.title)}
-                </button>
-              ))}
-            </div>
-          </Card>
-
-          {/* Toolbar */}
-          <div className="flex flex-col gap-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
-            <Tabs<Filter>
-              value={filter}
-              onChange={setFilter}
-              tabs={[
-                { value: 'all', label: t('All', 'Semua'), count: all.length },
-                { value: 'written', label: t('Written', 'Ditulis'), count: all.filter((e) => !e.session_id).length },
-                { value: 'conversation', label: t('From chats', 'Dari obrolan'), count: all.filter((e) => e.session_id).length },
-              ]}
-            />
-            <label className="relative block 2xl:w-72">
-              <span className="sr-only">{t('Search entries', 'Cari jurnal')}</span>
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('Search title, text or #tag', 'Cari judul, isi, atau #tag')}
-                className="h-11 w-full rounded-2xl border border-line bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-faint focus:border-apricot focus:outline-none focus:ring-[3px] focus:ring-apricot/20"
-              />
-            </label>
-          </div>
-
-          <RemoteState remote={remote} />
-          {remote.value && entries.length === 0 ? (
-            <EmptyState
-              icon={NotebookPen}
-              bear="reading"
-              title={query || filter !== 'all' ? t('No matching entries', 'Tidak ada jurnal yang cocok') : t('Your story starts here', 'Ceritamu dimulai di sini')}
-              description={t(
-                'Write your first entry. A few honest sentences are enough.',
-                'Tulis jurnal pertamamu. Beberapa kalimat jujur sudah cukup.',
-              )}
-              action={
-                <Button onClick={() => openComposer()}>
-                  <PenLine className="h-4 w-4" aria-hidden="true" />
-                  {t('Write an entry', 'Tulis jurnal')}
-                </Button>
-              }
-            />
-          ) : null}
-
-          {groups.map(([month, list]) => (
-            <section key={month} aria-label={month}>
-              <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">
-                <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                {month}
-              </h2>
-              <ul className="grid gap-4 md:grid-cols-2">
-                {list.map((entry) => (
-                  <li key={entry.id}>
-                    <EntryCard
-                      entry={entry}
-                      onOpen={() => {
-                        setEditing(false)
-                        setOpenId(entry.id)
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-
-        {/* Side column */}
-        <aside className="space-y-5">
-          <Card padding="lg">
-            <h2 className="text-[15px] font-semibold text-brown-dark">{t('Your writing', 'Tulisanmu')}</h2>
-            <dl className="mt-4 grid grid-cols-2 gap-3">
-              <Stat icon={BookOpen} label={t('entries', 'jurnal')} value={all.length} />
-              <Stat icon={CalendarDays} label={t('this month', 'bulan ini')} value={thisMonth} />
-              <Stat icon={Flame} label={t('day streak', 'hari beruntun')} value={streak(all)} tone="apricot" />
-              <Stat icon={Type} label={t('words', 'kata')} value={words} />
-            </dl>
-          </Card>
-          <MoodStrip entries={all} />
-          <Card padding="lg" tone="cream">
-            <MessageCircleHeart className="h-5 w-5 text-apricot-700" aria-hidden="true" />
-            <h2 className="mt-2 text-[15px] font-semibold text-brown-dark">{t('Prefer to talk?', 'Lebih suka bercerita?')}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
-              {t(
-                'Talk to Lumify and it can turn the conversation into a journal entry for you to keep.',
-                'Ngobrol dengan Lumify, dan percakapan itu bisa dijadikan jurnal untuk kamu simpan.',
-              )}
-            </p>
-          </Card>
-        </aside>
-      </div>
-
-      <Modal
-        open={composing}
-        onClose={() => setComposing(false)}
-        title={t('New journal entry', 'Jurnal baru')}
-        description={new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-        size="lg"
-      >
-        {composing ? (
-          <JournalEditor
-            key={`new-${startPrompt}`}
-            prompt={startPrompt}
-            onDone={() => {
-              setComposing(false)
-              remote.reload()
-            }}
-          />
-        ) : null}
-      </Modal>
-
-      <Modal
-        open={!!selected}
-        onClose={() => setOpenId(null)}
-        title={editing ? t('Edit entry', 'Ubah jurnal') : t('Journal entry', 'Jurnal')}
-        description={selected ? new Date(selected.created_at).toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' }) : undefined}
-        size="lg"
-      >
-        {selected ? (
-          editing ? (
-            <JournalEditor
-              key={`${selected.id}:${selected.version}`}
-              entry={selected}
-              onDone={() => {
-                setEditing(false)
-                remote.reload()
-              }}
-              onCancel={() => setEditing(false)}
-            />
-          ) : (
-            <EntryReader
-              entry={selected}
-              onEdit={() => setEditing(true)}
-              onDeleted={() => {
-                setOpenId(null)
-                remote.reload()
-              }}
-            />
-          )
-        ) : null}
-      </Modal>
-    </>
-  )
-}
-
-function Stat({ icon: Icon, label, value, tone }: { icon: typeof BookOpen; label: string; value: number; tone?: 'apricot' }) {
-  return (
-    <div className={cn('rounded-2xl p-3.5', tone === 'apricot' ? 'bg-apricot-50' : 'bg-cream')}>
-      <Icon className={cn('h-4 w-4', tone === 'apricot' ? 'text-apricot-700' : 'text-brown-soft')} aria-hidden="true" />
-      <dd className="mt-2 text-2xl font-semibold leading-none text-brown-dark tabular">{value.toLocaleString()}</dd>
-      <dt className="mt-1 text-xs text-ink-secondary">{label}</dt>
-    </div>
-  )
-}
-
-/** The last fourteen written entries as coloured dots, so patterns jump out. */
-function MoodStrip({ entries }: { entries: Journal[] }) {
-  const { t, locale } = useLang()
-  const days = useMemo(() => {
-    const out: { label: string; mood: MoodLevel | null; has: boolean }[] = []
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      const key = dayKey(d.toISOString())
-      const today = entries.filter((e) => dayKey(e.created_at) === key)
-      const mood = today.map((e) => parse(e).mood).find(Boolean) ?? null
-      out.push({ label: d.toLocaleDateString(locale, { day: 'numeric', month: 'short' }), mood, has: today.length > 0 })
-    }
-    return out
-  }, [entries, locale])
-  return (
-    <Card padding="lg">
-      <h2 className="text-[15px] font-semibold text-brown-dark">{t('Last 14 days', '14 hari terakhir')}</h2>
-      <ol className="mt-4 grid grid-cols-7 gap-2" aria-label={t('Journal moods per day', 'Mood jurnal per hari')}>
-        {days.map((d) => (
-          <li key={d.label} title={`${d.label}${d.mood ? ` · ${t(moodByValue[d.mood].label)}` : ''}`}>
-            <span
-              className={cn('block aspect-square rounded-xl border', d.has ? 'border-transparent' : 'border-dashed border-line-strong bg-transparent')}
-              style={d.has ? { background: d.mood ? moodByValue[d.mood].color : 'rgb(var(--c-brown-200))' } : undefined}
-            />
-          </li>
-        ))}
-      </ol>
-      <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1.5">
-        {moodScale.map((m) => (
-          <span key={m.value} className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
-            <span className="h-2 w-2 rounded-full" style={{ background: m.color }} aria-hidden="true" />
-            {t(m.short)}
-          </span>
-        ))}
-      </div>
-    </Card>
-  )
-}
-
-function MoodChip({ mood }: { mood: MoodLevel }) {
+export function MoodChip({ mood }: { mood: MoodLevel }) {
   const { t } = useLang()
   const m = moodByValue[mood]
   return (
@@ -411,48 +94,7 @@ function MoodChip({ mood }: { mood: MoodLevel }) {
   )
 }
 
-function EntryCard({ entry, onOpen }: { entry: Journal; onOpen: () => void }) {
-  const { t, locale } = useLang()
-  const { mood, tags } = parse(entry)
-  return (
-    <button type="button" onClick={onOpen} className="group block h-full w-full text-left">
-      <Card interactive padding="none" className="relative flex h-full flex-col overflow-hidden p-5">
-        <span
-          className="absolute inset-y-0 left-0 w-1"
-          style={{ background: mood ? moodByValue[mood].color : 'rgb(var(--c-line-strong))' }}
-          aria-hidden="true"
-        />
-        <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
-          <span>
-            {new Date(entry.created_at).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
-            {new Date(entry.created_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
-          </span>
-          {entry.session_id ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-apricot-50 px-2 py-0.5 font-medium text-apricot-800">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              {t('From a chat', 'Dari obrolan')}
-            </span>
-          ) : null}
-        </div>
-        <h3 className="mt-3 font-serif text-[22px] leading-snug text-brown-dark">{entry.topic}</h3>
-        <p className="mt-2 line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-ink-secondary">{entry.reflection}</p>
-        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
-          {mood ? <MoodChip mood={mood} /> : null}
-          {tags.map((tag) => (
-            <span key={tag} className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-secondary">
-              #{tag}
-            </span>
-          ))}
-          <span className="ml-auto text-xs font-semibold text-brown opacity-0 transition group-hover:opacity-100">
-            {t('Read →', 'Baca →')}
-          </span>
-        </div>
-      </Card>
-    </button>
-  )
-}
-
-function EntryReader({ entry, onEdit, onDeleted }: { entry: Journal; onEdit: () => void; onDeleted: () => void }) {
+export function EntryReader({ entry, onEdit, onDeleted }: { entry: Journal; onEdit: () => void; onDeleted: () => void }) {
   const { t } = useLang()
   const { toast } = useToast()
   const { mood, tags, insights } = parse(entry)
@@ -541,7 +183,7 @@ interface Draft {
   tags: string[]
 }
 
-function JournalEditor({
+export function JournalEditor({
   entry,
   prompt = null,
   onDone,

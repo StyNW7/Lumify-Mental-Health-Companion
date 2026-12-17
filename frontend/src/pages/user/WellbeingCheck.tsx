@@ -4,7 +4,6 @@ import { ArrowRight, ClipboardCheck, LifeBuoy, Mic, RotateCcw, Smartphone, Timer
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../api/client'
 import type { WellbeingCheck } from '../../api/schema'
-import { PageHeader } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { RadialProgress } from '../../components/ui/Controls'
@@ -12,12 +11,12 @@ import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
 import { cn } from '../../lib/cn'
 import { RemoteState, Feedback } from '../connected/shared'
-import { useAction, useRemote, date } from '../connected/state'
+import { useAction } from '../connected/state'
 
 type Kind = WellbeingCheck['kind']
 type Band = WellbeingCheck['band']
 
-interface CheckDef {
+export interface CheckDef {
   kind: Kind
   icon: LucideIcon
   title: Text
@@ -80,9 +79,9 @@ const digital: CheckDef = {
   source: { en: 'Lumify digital habits reflection', id: 'Refleksi kebiasaan digital Lumify' },
 }
 
-const checks: Record<Kind, CheckDef> = { who5, digital_balance: digital }
+export const checks: Record<Kind, CheckDef> = { who5, digital_balance: digital }
 
-const bandTone: Record<Band, { ring: string; chip: string }> = {
+export const bandTone: Record<Band, { ring: string; chip: string }> = {
   low: { ring: '#B5654F', chip: 'bg-terracotta-soft text-terracotta-dark' },
   fair: { ring: '#C79A3C', chip: 'bg-amber-soft text-amber-deep' },
   good: { ring: '#7C9070', chip: 'bg-sage-soft text-sage-deep' },
@@ -156,66 +155,9 @@ function advice(kind: Kind, band: Band): { text: Text; links: { to: string; icon
   }
 }
 
-export default function WellbeingCheckPage() {
-  const { t } = useLang()
-  const [kind, setKind] = useState<Kind>('who5')
-  const history = useRemote<WellbeingCheck[]>('/v1/wellbeing-checks', true)
-  return (
-    <>
-      <PageHeader
-        title={t('Wellbeing check', 'Cek kesejahteraan')}
-        description={t(
-          'Two short check-ins to notice stress early: how you feel, and how your screen habits affect you. About 2 minutes. Not a diagnosis.',
-          'Dua check-in singkat untuk menyadari stres lebih awal: perasaanmu, dan dampak kebiasaan layarmu. Sekitar 2 menit. Bukan diagnosis.',
-        )}
-      />
-      <div role="tablist" aria-label={t('Choose a check', 'Pilih cek')} className="mb-5 grid gap-3 sm:grid-cols-2">
-        {(Object.values(checks) as CheckDef[]).map((def) => {
-          const latest = history.value?.find((c) => c.kind === def.kind)
-          const active = kind === def.kind
-          return (
-            <button
-              key={def.kind}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setKind(def.kind)}
-              className={cn(
-                'flex items-center gap-4 rounded-3xl border p-5 text-left transition-all duration-300 ease-lumify',
-                active
-                  ? 'border-apricot-300 bg-gradient-to-br from-apricot-50 to-surface shadow-soft ring-2 ring-apricot/15'
-                  : 'border-line bg-surface shadow-card hover:-translate-y-0.5 hover:border-line-strong',
-              )}
-            >
-              <span
-                className={cn(
-                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',
-                  active ? 'bg-apricot text-white' : 'bg-cream text-brown',
-                )}
-              >
-                <def.icon className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold text-brown-dark">{t(def.title)}</span>
-                <span className="block text-xs text-ink-secondary">
-                  {latest
-                    ? `${t('Last score', 'Skor terakhir')}: ${latest.score}/100 · ${date(latest.created_at)}`
-                    : t('Not taken yet', 'Belum pernah diisi')}
-                </span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <CheckForm key={kind} def={checks[kind]} onSaved={history.reload} />
-        <History def={checks[kind]} remote={history} />
-      </div>
-    </>
-  )
-}
-
-function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
+/** The questionnaire. `embedded` drops the card chrome so it can sit inside a modal. */
+export function CheckForm({ def, onSaved, embedded = false }: { def: CheckDef; onSaved: () => void; embedded?: boolean }) {
+  const shell = embedded ? 'border-0 bg-transparent p-0 shadow-none' : undefined
   const { t } = useLang()
   const [answers, setAnswers] = useState<(number | null)[]>(() => def.questions.map(() => null))
   const [result, setResult] = useState<WellbeingCheck | null>(null)
@@ -228,7 +170,7 @@ function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
     const tone = bandTone[result.band]
     const next = advice(result.kind, result.band)
     return (
-      <Card padding="lg" className="animate-fade-up">
+      <Card padding={embedded ? 'none' : 'lg'} className={cn('animate-fade-up', shell)}>
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
           <RadialProgress
             value={result.score}
@@ -275,14 +217,14 @@ function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
   }
 
   return (
-    <Card padding="lg">
+    <Card padding={embedded ? 'none' : 'lg'} className={shell}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-brown-dark">{t(def.title)}</h2>
+        {embedded ? <span /> : <h2 className="text-lg font-semibold text-brown-dark">{t(def.title)}</h2>}
         <span className="text-xs font-semibold text-ink-muted tabular">
           {done}/{def.questions.length}
         </span>
       </div>
-      <p className="mt-1 text-sm text-ink-secondary">{t(def.intro)}</p>
+      {embedded ? null : <p className="mt-1 text-sm text-ink-secondary">{t(def.intro)}</p>}
       <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-cream-tint px-3.5 py-2.5 text-xs text-ink-secondary">
         <span>
           <span className="font-semibold text-brown-dark tabular">0</span> = {t(def.options[0])}
@@ -372,7 +314,7 @@ function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
   )
 }
 
-function History({
+export function ScoreHistory({
   def,
   remote,
 }: {

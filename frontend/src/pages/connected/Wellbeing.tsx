@@ -1,117 +1,23 @@
-import { trendRange } from '../../api/dates'
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
-import { CheckIn } from './CheckIn'
 import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grounding'
-import { TrendChart } from './TrendChart'
 import { Badge } from '../../components/ui/Badge'
-import { PrivacyNote } from '../../components/ui/Feedback'
 import { api } from '../../api/client'
 import type {
-  MoodEntry,
   Memory,
   Preferences,
-  Trends,
   ContentItem,
 } from '../../api/schema'
 import { Button } from '../../components/ui/Button'
 import { Toggle } from '../../components/ui/Controls'
 import { Screen, Panel, Field, Feedback, RemoteState } from './shared'
-import { inputClass, useRemote, useAction, date, words } from './state'
+import { inputClass, useRemote, useAction, words } from './state'
 import { useLang } from '../../i18n'
-import { isMoodLevel, moodByValue } from '../../lib/mood'
 
-export function MoodPage() {
-  const remote = useRemote<MoodEntry[]>('/v1/mood-entries', true)
-  const trend = useRemote<Trends>(`/v1/mood-trends?${trendRange()}`)
-  const action = useAction()
-  const { t } = useLang()
-  const [showAll, setShowAll] = useState(false)
-  const entries = remote.value ?? []
-  const shown = showAll ? entries : entries.slice(0, HISTORY_PREVIEW)
-  const hidden = entries.length - HISTORY_PREVIEW
-  return (
-    <Screen
-      title={t('Mood check-in', 'Check-in suasana hati')}
-      description={t('Note how you feel and see your pattern over time. These labels are not a clinical score.', 'Catat perasaanmu dan lihat polanya dari waktu ke waktu. Label ini bukan skor klinis.')}
-    >
-      <CheckIn
-        entries={remote.value}
-        onSaved={() => {
-          remote.reload()
-          trend.reload()
-        }}
-      />
-      <Panel>
-        <h2 className="text-[17px] font-semibold text-brown-dark">
-          {t('Mood overview', 'Ringkasan mood')}
-        </h2>
-        <RemoteState remote={trend} />
-        {trend.value && <TrendChart value={trend.value} />}
-        <PrivacyNote>
-          {t('Counts of recorded labels, not a clinical score.', 'Jumlah label yang tercatat, bukan skor klinis.')}
-        </PrivacyNote>
-      </Panel>
-      <Panel>
-        <h2 className="text-[17px] font-semibold text-brown-dark">{t('Your history', 'Riwayatmu')}</h2>
-        <RemoteState remote={remote} empty={!remote.value?.length} />
-        {shown.map((m) => (
-          <div
-            key={m.id}
-            className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-b-0"
-          >
-            <div className="flex min-w-0 items-start gap-3">
-              <span
-                className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ background: isMoodLevel(m.label) ? moodByValue[m.label].color : '#D9CFC4' }}
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-              <p className="font-medium text-brown-dark">{words(m.label)}</p>
-              <p className="text-sm text-ink-secondary">
-                {date(m.occurred_at)} · {m.source === 'check_in' ? t('Check-in', 'Check-in') : t('Conversation', 'Percakapan')}
-              </p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={action.busy}
-              onClick={() => {
-                if (window.confirm(t('Delete this check-in?', 'Hapus check-in ini?')))
-                  void action.run(async () => {
-                    await api(`/v1/mood-entries/${m.id}`, { method: 'DELETE' })
-                    remote.reload()
-                    trend.reload()
-                  }, t('Deleted.', 'Terhapus.'))
-              }}
-            >
-              {t('Delete', 'Hapus')}
-            </Button>
-          </div>
-        ))}
-        {hidden > 0 && (
-          <button
-            type="button"
-            aria-expanded={showAll}
-            onClick={() => setShowAll((v) => !v)}
-            className="mx-auto flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-brown-dark shadow-card transition hover:border-apricot-300"
-          >
-            {showAll ? t('Show less', 'Tampilkan lebih sedikit') : t(`See more (${hidden})`, `Lihat lainnya (${hidden})`)}
-            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
-          </button>
-        )}
-      </Panel>
-    </Screen>
-  )
-}
 const personalityHints = {
   calm: { en: 'Slow, gentle, gives you room.', id: 'Pelan, lembut, memberi ruang.' },
   friendly: { en: 'Warm and relaxed, like a friend.', id: 'Hangat dan santai, seperti teman.' },
   encouraging: { en: 'Reminds you of your strengths.', id: 'Mengingatkan kekuatanmu.' },
 } as const
-
-const HISTORY_PREVIEW = 5
 
 export function PersonalizationPage() {
   const remote = useRemote<Preferences>('/v1/me/preferences')

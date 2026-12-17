@@ -2,7 +2,6 @@ import {
   Activity,
   Bell,
   BookOpenText,
-  ClipboardCheck,
   Cpu,
   GraduationCap,
   Map as MapIcon,
@@ -17,7 +16,6 @@ import {
   Sparkles,
   Stethoscope,
   Timer,
-  TrendingUp,
   Users,
   Wind,
 } from 'lucide-react'
@@ -46,9 +44,7 @@ export const groupLabels: Record<NavGroup, Text> = {
 
 export const userNav: NavItem[] = [
   { to: '/app/user', label: { en: 'Overview', id: 'Ringkasan' }, icon: LayoutDashboard, end: true },
-  { to: '/app/user/mood', label: { en: 'Mood Check-in', id: 'Check-in Suasana Hati' }, icon: TrendingUp, group: 'Detect' },
-  { to: '/app/user/check', label: { en: 'Wellbeing Check', id: 'Cek Kesejahteraan' }, icon: ClipboardCheck, group: 'Detect' },
-  { to: '/app/user/journal', label: { en: 'Journal', id: 'Jurnal' }, icon: NotebookPen, group: 'Detect' },
+  { to: '/app/user/journal', label: { en: 'Journal & Check-ins', id: 'Jurnal & Check-in' }, icon: NotebookPen, group: 'Detect' },
   { to: '/app/user/lumify', label: { en: 'Talk to Lumify', id: 'Ngobrol dengan Lumify' }, icon: Mic, group: 'Support' },
   { to: '/app/user/device', label: { en: 'Lumify Companion', id: 'Lumify Companion' }, icon: Cpu, group: 'Support' },
   { to: '/app/user/focus', label: { en: 'Focus Timer', id: 'Timer Fokus' }, icon: Timer, group: 'Support' },
@@ -75,7 +71,7 @@ export const guardianNav: NavItem[] = [
 /** Mobile bottom navigation keeps at most five destinations. */
 export const userMobileNav: NavItem[] = [
   { to: '/app/user', label: { en: 'Home', id: 'Beranda' }, icon: LayoutDashboard, end: true },
-  { to: '/app/user/mood', label: { en: 'Mood', id: 'Mood' }, icon: TrendingUp },
+  { to: '/app/user/journal', label: { en: 'Journal', id: 'Jurnal' }, icon: NotebookPen },
   { to: '/app/user/lumify', label: { en: 'Lumify', id: 'Lumify' }, icon: Mic, featured: true },
   { to: '/app/user/focus', label: { en: 'Focus', id: 'Fokus' }, icon: Timer },
 ]

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Link,
   NavLink,
   Outlet,
   useLocation,
@@ -63,10 +62,8 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(() => readStorage<boolean>(COLLAPSE_KEY, false))
   const mainRef = useRef<HTMLElement>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
   const [logoutError, setLogoutError] = useState('')
   const drawer = usePresence(sidebarOpen)
-  const moreSheet = usePresence(moreOpen)
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((current) => {
@@ -89,7 +86,6 @@ export function DashboardShell({
 
   useEffect(() => {
     setSidebarOpen(false)
-    setMoreOpen(false)
     window.scrollTo({ top: 0, behavior: 'auto' })
     // New page content settles in gently instead of swapping abruptly.
     if (!prefersReducedMotion()) {
@@ -361,7 +357,7 @@ export function DashboardShell({
                   {roleLabel}
                 </p>
                 <p className="truncate text-[15px] font-semibold text-brown-dark">
-                  {current ? t(current.label) : t('Overview', 'Ringkasan')}
+                  {current ? t(current.label) : location.pathname.endsWith('/more') ? t('More', 'Lainnya') : t('Overview', 'Ringkasan')}
                 </p>
               </div>
             </div>
@@ -497,88 +493,32 @@ export function DashboardShell({
             ),
           )}
           <li className="flex-1">
-            <button
-              type="button"
-              onClick={() => setMoreOpen(true)}
-              className="flex min-h-[64px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium text-ink-muted"
+            <NavLink
+              to={`/app/${role}/more`}
+              className={({ isActive }) =>
+                cn(
+                  'flex min-h-[64px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors duration-200',
+                  isActive ? 'font-semibold text-apricot-700' : 'text-ink-muted',
+                )
+              }
             >
-              <span className="flex h-8 w-12 items-center justify-center">
-                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-              </span>
-              {t('More', 'Lainnya')}
-            </button>
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={cn(
+                      'flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-300',
+                      isActive ? 'bg-apricot/15' : 'bg-transparent',
+                    )}
+                  >
+                    <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  {t('More', 'Lainnya')}
+                </>
+              )}
+            </NavLink>
           </li>
         </ul>
       </nav>
-
-      {/* "More" bottom sheet */}
-      {moreSheet.mounted ? (
-        <div className={cn('fixed inset-0 z-[70] lg:hidden', moreSheet.closing && 'pointer-events-none')}>
-          <div
-            className={cn(
-              'absolute inset-0 bg-brown-dark/35 dark:bg-black/60',
-              moreSheet.closing ? 'animate-fade-out' : 'animate-fade-in',
-            )}
-            onClick={() => setMoreOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('More destinations', 'Menu lainnya')}
-            className={cn(
-              'absolute inset-x-0 bottom-0 max-h-[76vh] overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift',
-              moreSheet.closing ? 'animate-slide-down' : 'animate-slide-up',
-            )}
-          >
-            <div
-              className="mx-auto mb-4 h-1 w-10 rounded-full bg-line"
-              aria-hidden="true"
-            />
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-brown-dark">
-                {t('All destinations', 'Semua menu')}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setMoreOpen(false)}
-                className="rounded-xl p-2 text-ink-muted"
-                aria-label={t('Close', 'Tutup')}
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <ul className="grid grid-cols-2 gap-2.5">
-              {nav.map((item) => {
-                const here = current?.to === item.to
-                return (
-                  <li key={item.to}>
-                    <Link
-                      to={item.to}
-                      aria-current={here ? 'page' : undefined}
-                      className={cn(
-                        'group flex h-full flex-col gap-2 rounded-2xl border p-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apricot/40',
-                        here
-                          ? 'border-apricot-400 bg-gradient-to-br from-apricot-300 via-apricot to-apricot-700 text-white shadow-soft'
-                          : 'border-line bg-cream/40 text-brown-dark hover:border-apricot-400 hover:bg-gradient-to-br hover:from-apricot-300 hover:via-apricot hover:to-apricot-700 hover:text-white hover:shadow-soft active:from-apricot-400 active:via-apricot-600 active:to-apricot-800',
-                      )}
-                    >
-                      <item.icon
-                        className={cn(
-                          'h-5 w-5 transition-colors duration-200',
-                          here ? 'text-white' : 'text-brown-soft group-hover:text-white',
-                        )}
-                        aria-hidden="true"
-                      />
-                      {t(item.label)}
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </div>
-      ) : null}
 
       {logoutError && (
         <div

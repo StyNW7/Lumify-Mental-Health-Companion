@@ -17,10 +17,8 @@ const SignUp = lazy(() => import('../pages/auth/SignUp'))
 const Onboarding = lazy(() => import('../pages/auth/Onboarding'))
 
 const UserOverview = lazy(() => import('../pages/user/Overview'))
-const MoodPatterns = lazy(() =>
-  import('../pages/connected/Wellbeing').then((m) => ({ default: m.MoodPage })),
-)
-const Journal = lazy(() => import('../pages/user/Journal'))
+const Journal = lazy(() => import('../pages/user/JournalCheckIns'))
+const More = lazy(() => import('../pages/shared/More').then((m) => ({ default: m.MorePage })))
 const Personalization = lazy(() =>
   import('../pages/connected/Wellbeing').then((m) => ({
     default: m.PersonalizationPage,
@@ -63,7 +61,6 @@ const UserSettings = lazy(() =>
   })),
 )
 const Motivation = lazy(() => import('../pages/user/Motivation'))
-const WellbeingCheck = lazy(() => import('../pages/user/WellbeingCheck'))
 const Focus = lazy(() => import('../pages/user/Focus'))
 const Sos = lazy(() => import('../pages/user/Sos'))
 const Community = lazy(() => import('../pages/user/Community'))
@@ -142,10 +139,11 @@ export function AppRouter() {
           }
         >
           <Route index element={<UserOverview />} />
+          <Route path="more" element={<More role="user" />} />
           <Route path="lumify" element={<TalkToLumify />} />
-          <Route path="mood" element={<MoodPatterns />} />
+          <Route path="mood" element={<Navigate to="/app/user/journal" replace />} />
           <Route path="motivation" element={<Motivation />} />
-          <Route path="check" element={<WellbeingCheck />} />
+          <Route path="check" element={<Navigate to="/app/user/journal?check=who5" replace />} />
           <Route path="focus" element={<Focus />} />
           <Route path="sos" element={<Sos />} />
           <Route path="community" element={<Community />} />
@@ -172,6 +170,7 @@ export function AppRouter() {
           }
         >
           <Route index element={<GuardianOverview />} />
+          <Route path="more" element={<More role="guardian" />} />
           <Route path="wellbeing" element={<GuardianOverview />} />
           <Route path="trends" element={<GuardianOverview />} />
           <Route path="alerts" element={<SafetyAlerts />} />

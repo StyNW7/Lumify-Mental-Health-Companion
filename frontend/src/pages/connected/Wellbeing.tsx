@@ -1,5 +1,6 @@
 import { trendRange } from '../../api/dates'
 import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { CheckIn } from './CheckIn'
 import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grounding'
 import { TrendChart } from './TrendChart'
@@ -26,6 +27,9 @@ export function MoodPage() {
   const action = useAction()
   const { t } = useLang()
   const [showAll, setShowAll] = useState(false)
+  const entries = remote.value ?? []
+  const shown = showAll ? entries : entries.slice(0, HISTORY_PREVIEW)
+  const hidden = entries.length - HISTORY_PREVIEW
   return (
     <Screen
       title={t('Mood check-in', 'Check-in suasana hati')}
@@ -51,7 +55,7 @@ export function MoodPage() {
       <Panel>
         <h2 className="text-[17px] font-semibold text-brown-dark">{t('Your history', 'Riwayatmu')}</h2>
         <RemoteState remote={remote} empty={!remote.value?.length} />
-        {remote.value?.slice(0, showAll ? undefined : 8).map((m) => (
+        {shown.map((m) => (
           <div
             key={m.id}
             className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-b-0"
@@ -86,13 +90,17 @@ export function MoodPage() {
             </Button>
           </div>
         ))}
-        {(remote.value?.length ?? 0) > 8 ? (
-          <Button variant="secondary" size="sm" className="mt-4" onClick={() => setShowAll((v) => !v)}>
-            {showAll
-              ? t('Show fewer', 'Tampilkan lebih sedikit')
-              : t(`Show all ${remote.value?.length} check-ins`, `Tampilkan semua ${remote.value?.length} check-in`)}
-          </Button>
-        ) : null}
+        {hidden > 0 && (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((v) => !v)}
+            className="mx-auto flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-brown-dark shadow-card transition hover:border-apricot-300"
+          >
+            {showAll ? t('Show less', 'Tampilkan lebih sedikit') : t(`See more (${hidden})`, `Lihat lainnya (${hidden})`)}
+            <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${showAll ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        )}
       </Panel>
     </Screen>
   )
@@ -102,6 +110,8 @@ const personalityHints = {
   friendly: { en: 'Warm and relaxed, like a friend.', id: 'Hangat dan santai, seperti teman.' },
   encouraging: { en: 'Reminds you of your strengths.', id: 'Mengingatkan kekuatanmu.' },
 } as const
+
+const HISTORY_PREVIEW = 5
 
 export function PersonalizationPage() {
   const remote = useRemote<Preferences>('/v1/me/preferences')

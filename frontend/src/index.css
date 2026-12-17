@@ -528,6 +528,10 @@ html.lenis.lenis-smooth {
 .lumify-map {
   background: rgb(var(--c-cream-tint));
   font-family: inherit;
+  /* Keep Leaflet's own z-indexes (400–1000) inside the map, so floating UI
+     such as the mini focus timer stays on top of it. */
+  isolation: isolate;
+  z-index: 0;
 }
 .lumify-map .leaflet-tile-pane {
   filter: grayscale(0.85) sepia(0.28) brightness(1.04) contrast(0.92);
@@ -545,6 +549,15 @@ html.lenis.lenis-smooth {
   background: rgb(var(--c-surface)) !important;
   color: rgb(var(--c-brown-800)) !important;
   margin-bottom: 4px;
+  /* Centre the + and − glyphs instead of relying on Leaflet's line-height. */
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  line-height: 1 !important;
+  text-indent: 0 !important;
+  padding: 0 0 2px !important;
+  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-weight: 500;
 }
 .lumify-map .leaflet-control-zoom {
   border: 0 !important;
@@ -584,6 +597,31 @@ html.lenis.lenis-smooth {
 .aurora-blob {
   animation: aurora-drift 18s ease-in-out infinite;
 }
+
+/* Full-screen focus: larger, slower-than-breath drifting colour fields. */
+@keyframes aurora-roam-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  25% { transform: translate3d(35vw, 15vh, 0) scale(1.2); }
+  50% { transform: translate3d(20vw, 45vh, 0) scale(0.9); }
+  75% { transform: translate3d(-5vw, 25vh, 0) scale(1.15); }
+}
+@keyframes aurora-roam-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.1); }
+  33% { transform: translate3d(-40vw, -20vh, 0) scale(0.9); }
+  66% { transform: translate3d(-15vw, -45vh, 0) scale(1.25); }
+}
+@keyframes aurora-roam-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.9); }
+  50% { transform: translate3d(30vw, -30vh, 0) scale(1.3); }
+}
+@keyframes aurora-hue {
+  0%, 100% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(-18deg); }
+}
+.aurora-roam-a { animation: aurora-roam-a 26s ease-in-out infinite; }
+.aurora-roam-b { animation: aurora-roam-b 32s ease-in-out infinite; }
+.aurora-roam-c { animation: aurora-roam-c 22s ease-in-out infinite; }
+.aurora-hue { animation: aurora-hue 20s ease-in-out infinite; }
 
 /* Warm range slider used by companion controls. */
 .lumify-range {

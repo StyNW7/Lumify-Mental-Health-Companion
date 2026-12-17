@@ -222,6 +222,7 @@ function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
   const action = useAction()
   const done = answers.filter((a) => a !== null).length
   const complete = done === def.questions.length
+  const last = def.options.length - 1
 
   if (result) {
     const tone = bandTone[result.band]
@@ -282,6 +283,14 @@ function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
         </span>
       </div>
       <p className="mt-1 text-sm text-ink-secondary">{t(def.intro)}</p>
+      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-line bg-cream-tint px-3.5 py-2.5 text-xs text-ink-secondary">
+        <span>
+          <span className="font-semibold text-brown-dark tabular">0</span> = {t(def.options[0])}
+        </span>
+        <span className="text-right">
+          <span className="font-semibold text-brown-dark tabular">{last}</span> = {t(def.options[last])}
+        </span>
+      </div>
       <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
         <div
           className="h-full rounded-full bg-gradient-to-r from-apricot-300 to-apricot transition-all duration-500 ease-lumify"
@@ -296,16 +305,15 @@ function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
                 <span className="mr-2 text-ink-muted tabular">{qi + 1}.</span>
                 {t(question)}
               </legend>
-              <div
-                className={cn('grid gap-1.5', def.options.length === 6 ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-5')}
-              >
+              <div className="flex gap-1.5">
                 {def.options.map((option, oi) => {
                   const selected = answers[qi] === oi
                   return (
                     <label
                       key={option.en}
+                      title={t(option)}
                       className={cn(
-                        'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center text-[11px] font-medium leading-tight transition-all duration-200',
+                        'flex h-11 flex-1 cursor-pointer items-center justify-center rounded-xl border text-sm font-semibold tabular transition-all duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-apricot/40',
                         selected
                           ? 'border-apricot bg-apricot text-white shadow-soft'
                           : 'border-line bg-background text-ink-secondary hover:border-apricot-300 hover:text-brown-dark',
@@ -315,14 +323,18 @@ function CheckForm({ def, onSaved }: { def: CheckDef; onSaved: () => void }) {
                         type="radio"
                         className="sr-only"
                         name={`${def.kind}-${qi}`}
+                        aria-label={`${oi}: ${t(option)}`}
                         checked={selected}
                         onChange={() => setAnswers((prev) => prev.map((a, i) => (i === qi ? oi : a)))}
                       />
-                      <span className="text-sm font-semibold tabular">{oi}</span>
-                      {t(option)}
+                      {oi}
                     </label>
                   )
                 })}
+              </div>
+              <div className="mt-1.5 flex justify-between gap-3 text-[11px] text-ink-muted">
+                <span>{t(def.options[0])}</span>
+                <span className="text-right">{t(def.options[last])}</span>
               </div>
             </fieldset>
           </li>

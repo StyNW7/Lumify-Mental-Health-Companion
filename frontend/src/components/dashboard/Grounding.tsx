@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, RotateCcw } from 'lucide-react'
+import { Check, Play, RotateCcw, Square } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
 import { useLang } from '../../i18n'
@@ -90,24 +90,54 @@ const phases = [
 
 /** Calm visual breathing: 4 in, 4 hold, 6 out. Optional minute timer. */
 export function BreathingCircle({ minutes }: { minutes?: number }) {
-  const [phase, setPhase] = useState(2)
+  // -1 = settling: the circle starts small, then the first "Breathe in" grows it.
+  const [phase, setPhase] = useState(-1)
+  const [count, setCount] = useState(1)
   const { t } = useLang()
   const [left, setLeft] = useState(minutes ? minutes * 60 : 0)
-  const running = !minutes || left > 0
+  const [active, setActive] = useState(false)
+  const finished = !!minutes && left <= 0
+  const running = active && !finished
+  const start = () => {
+    setPhase(-1)
+    setCount(1)
+    if (minutes) setLeft(minutes * 60)
+    setActive(true)
+  }
+  const stop = () => {
+    setActive(false)
+    setPhase(-1)
+    setCount(1)
+    if (minutes) setLeft(minutes * 60)
+  }
+  // One clock drives both the phase and the count inside it (1, 2, 3, 4), so
+  // the two can never drift apart or skip a number at a phase change.
   useEffect(() => {
     if (!running) return
-    const timer = window.setTimeout(
-      () => setPhase((p) => (p + 1) % phases.length),
-      phase === 2 && left === (minutes ?? 0) * 60 ? 500 : phases[phase].seconds * 1000,
-    )
+    if (phase === -1) {
+      const timer = window.setTimeout(() => {
+        setPhase(0)
+        setCount(1)
+      }, 500)
+      return () => window.clearTimeout(timer)
+    }
+    const timer = window.setTimeout(() => {
+      if (count < phases[phase].seconds) {
+        setCount(count + 1)
+      } else {
+        setPhase((phase + 1) % phases.length)
+        setCount(1)
+      }
+    }, 1000)
     return () => window.clearTimeout(timer)
-  }, [phase, running, left, minutes])
+  }, [phase, count, running])
   useEffect(() => {
-    if (!minutes || left <= 0) return
+    if (!minutes || !running) return
     const timer = window.setTimeout(() => setLeft((s) => s - 1), 1000)
     return () => window.clearTimeout(timer)
-  }, [left, minutes])
-  const current = phases[phase]
+  }, [left, minutes, running])
+  const current = phases[Math.max(0, phase)]
+  const settling = phase === -1
   return (
     <div className="flex flex-col items-center py-2">
       <div className="relative flex h-44 w-44 items-center justify-center">
@@ -116,26 +146,41 @@ export function BreathingCircle({ minutes }: { minutes?: number }) {
           aria-hidden="true"
           className={cn(
             'absolute inset-3 rounded-full bg-gradient-to-br from-custard-soft to-apricot-200 transition-transform ease-in-out',
-            running && current.grow ? 'scale-100' : 'scale-[0.6]',
+            running && !settling && current.grow ? 'scale-100' : 'scale-[0.6]',
           )}
           style={{ transitionDuration: `${current.seconds * 1000}ms` }}
         />
         <span className="relative text-center text-sm font-semibold text-brown-dark" aria-live="polite">
-          {running ? t(current.label) : t('Nicely done', 'Bagus sekali')}
+          {running ? (
+            <>
+              {t(current.label)}
+              {!settling ? <span className="mt-0.5 block text-2xl font-semibold tabular text-brown">{count}</span> : null}
+            </>
+          ) : finished ? (
+            t('Nicely done', 'Bagus sekali')
+          ) : (
+            t('Ready when you are', 'Siap kapan pun kamu mau')
+          )}
         </span>
       </div>
-      {minutes ? (
-        <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex items-center gap-3">
+        {minutes ? (
           <span className="text-xs text-ink-muted tabular">
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
           </span>
-          {!running ? (
-            <Button size="sm" variant="secondary" onClick={() => setLeft(minutes * 60)}>
-              {t('Start again', 'Mulai lagi')}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
+        ) : null}
+        {running ? (
+          <Button size="sm" variant="secondary" onClick={stop}>
+            <Square className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('Stop', 'Berhenti')}
+          </Button>
+        ) : (
+          <Button size="sm" onClick={start}>
+            <Play className="h-3.5 w-3.5" aria-hidden="true" />
+            {finished ? t('Start again', 'Mulai lagi') : t('Start', 'Mulai')}
+          </Button>
+        )}
+      </div>
     </div>
   )
 }

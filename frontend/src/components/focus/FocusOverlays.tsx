@@ -173,14 +173,22 @@ export function FocusImmersive() {
       className="fixed inset-0 z-[120] flex flex-col overflow-hidden bg-[#17120e] text-[#f6efe4] animate-fade-in"
     >
       {/* Ambient aurora */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+      <div aria-hidden="true" className="aurora-hue pointer-events-none absolute inset-0">
         <span
-          className="aurora-blob absolute -left-[10%] -top-[20%] h-[70vh] w-[70vh] rounded-full blur-[120px] transition-colors duration-1000"
+          className="aurora-roam-a absolute -left-[20%] -top-[20%] h-[70vh] w-[70vh] rounded-full blur-[110px] transition-colors duration-1000"
           style={{ background: color.glow }}
         />
         <span
-          className="aurora-blob absolute -bottom-[25%] -right-[10%] h-[80vh] w-[80vh] rounded-full blur-[140px] transition-colors duration-1000 [animation-delay:-9s]"
-          style={{ background: color.glow, opacity: 0.6 }}
+          className="aurora-roam-b absolute -bottom-[25%] -right-[20%] h-[80vh] w-[80vh] rounded-full blur-[130px] transition-colors duration-1000 [animation-delay:-11s]"
+          style={{ background: color.main, opacity: 0.45 }}
+        />
+        <span
+          className="aurora-roam-c absolute -bottom-[15%] -left-[15%] h-[55vh] w-[55vh] rounded-full blur-[100px] transition-colors duration-1000 [animation-delay:-6s]"
+          style={{ background: color.soft, opacity: 0.35 }}
+        />
+        <span
+          className="aurora-roam-a absolute -right-[15%] top-[10%] h-[50vh] w-[50vh] rounded-full blur-[100px] transition-colors duration-1000 [animation-delay:-17s] [animation-direction:reverse]"
+          style={{ background: color.glow, opacity: 0.5 }}
         />
         <span className="grain absolute inset-0" />
       </div>

@@ -515,20 +515,32 @@ export function DashboardShell({
               </button>
             </div>
             <ul className="grid grid-cols-2 gap-2.5">
-              {nav.map((item) => (
-                <li key={item.to}>
-                  <Link
-                    to={item.to}
-                    className="flex h-full flex-col gap-2 rounded-2xl border border-line bg-cream/40 p-4 text-sm font-medium text-brown-dark"
-                  >
-                    <item.icon
-                      className="h-5 w-5 text-brown-soft"
-                      aria-hidden="true"
-                    />
-                    {t(item.label)}
-                  </Link>
-                </li>
-              ))}
+              {nav.map((item) => {
+                const here = current?.to === item.to
+                return (
+                  <li key={item.to}>
+                    <Link
+                      to={item.to}
+                      aria-current={here ? 'page' : undefined}
+                      className={cn(
+                        'group flex h-full flex-col gap-2 rounded-2xl border p-4 text-sm font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-apricot/40',
+                        here
+                          ? 'border-apricot-400 bg-gradient-to-br from-apricot-300 via-apricot to-apricot-700 text-white shadow-soft'
+                          : 'border-line bg-cream/40 text-brown-dark hover:border-apricot-400 hover:bg-gradient-to-br hover:from-apricot-300 hover:via-apricot hover:to-apricot-700 hover:text-white hover:shadow-soft active:from-apricot-400 active:via-apricot-600 active:to-apricot-800',
+                      )}
+                    >
+                      <item.icon
+                        className={cn(
+                          'h-5 w-5 transition-colors duration-200',
+                          here ? 'text-white' : 'text-brown-soft group-hover:text-white',
+                        )}
+                        aria-hidden="true"
+                      />
+                      {t(item.label)}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           </div>
         </div>

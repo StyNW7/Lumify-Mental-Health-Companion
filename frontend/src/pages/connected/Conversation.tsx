@@ -322,8 +322,8 @@ export function ConversationPage() {
           {/* Messages */}
           <div ref={thread} className="dot-grid flex-1 space-y-4 overflow-y-auto bg-cream-tint/40 px-4 py-6 sm:px-6" aria-live="polite">
             {messages.length === 0 && phase !== 'listening' ? (
-              <div className="flex h-full flex-col items-center justify-center gap-5 text-center">
-                <VoiceOrb size={132} safetyMode={safety} state={busy ? 'thinking' : 'idle'} />
+              <div className="flex min-h-full flex-col items-center justify-center gap-5 text-center">
+                <VoiceOrb size={132} safetyMode={safety} state={busy ? 'thinking' : 'idle'} className="shrink-0" />
                 <div>
                   <h2 className="text-xl font-semibold tracking-headline text-brown-dark">
                     {t('How are you, really?', 'Apa kabarmu, yang sebenarnya?')}

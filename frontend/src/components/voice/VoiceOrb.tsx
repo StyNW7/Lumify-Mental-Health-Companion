@@ -34,7 +34,7 @@ export function VoiceOrb({ state, safetyMode, size = 260, className }: VoiceOrbP
 
   return (
     <div
-      className={cn('relative flex items-center justify-center', className)}
+      className={cn('relative flex shrink-0 items-center justify-center', className)}
       style={{ width: size, height: size }}
       role="img"
       aria-label={`${t('Lumify is', 'Lumify sedang')} ${t(stateCopy[state])}`}

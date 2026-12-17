@@ -62,7 +62,7 @@ export default function LearnPage() {
         )}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         {/* Featured */}
         <button type="button" onClick={() => setOpenId(featured.id)} className="group text-left">
           <Card padding="none" interactive className="relative h-full overflow-hidden">
@@ -96,7 +96,7 @@ export default function LearnPage() {
             {read.length}/{articles.length} {t('articles read', 'artikel dibaca')}
           </p>
           <Progress value={progress} className="mt-4" />
-          <ul className="mt-5 space-y-2">
+          <ul className="mt-5 grid gap-x-6 gap-y-2 sm:grid-cols-2 xl:grid-cols-1">
             {topics.map((tp) => {
               const total = articles.filter((a) => a.topic === tp.value).length
               const done = articles.filter((a) => a.topic === tp.value && read.includes(a.id)).length

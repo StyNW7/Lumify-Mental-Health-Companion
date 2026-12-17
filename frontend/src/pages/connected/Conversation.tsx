@@ -246,7 +246,7 @@ export function ConversationPage() {
         )}
       />
 
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_330px]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
         {/* Chat */}
         <Card padding="none" className="flex h-[min(760px,calc(100vh-220px))] min-h-[560px] flex-col overflow-hidden">
           {/* Chat header */}

@@ -79,13 +79,16 @@ export function SosButton() {
   return (
     <Link
       to="/app/user/sos"
-      className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-b from-terracotta to-terracotta-dark py-3 pl-3.5 pr-4 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(181,101,79,0.38)] transition-transform duration-200 hover:-translate-y-0.5 lg:bottom-6 lg:right-6"
+      aria-label={t('Need help now? Open SOS help', 'Butuh bantuan sekarang? Buka Bantuan SOS')}
+      className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-gradient-to-b from-terracotta to-terracotta-dark py-2.5 pl-3 pr-3.5 text-sm font-semibold lg:py-3 lg:pl-3.5 lg:pr-4 text-white shadow-[0_8px_24px_rgba(181,101,79,0.38)] transition-transform duration-200 hover:-translate-y-0.5 lg:bottom-6 lg:right-6"
     >
       <span className="relative flex h-5 w-5 items-center justify-center">
         <span className="absolute inset-0 animate-ring-out rounded-full bg-white/50" aria-hidden="true" />
         <LifeBuoy className="relative h-5 w-5" aria-hidden="true" />
       </span>
-      {t('Need help now?', 'Butuh bantuan sekarang?')}
+      {/* Short on phones so it does not cover the page. */}
+      <span className="lg:hidden">SOS</span>
+      <span className="hidden lg:inline">{t('Need help now?', 'Butuh bantuan sekarang?')}</span>
     </Link>
   )
 }

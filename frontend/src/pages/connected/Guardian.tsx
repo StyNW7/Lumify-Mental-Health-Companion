@@ -47,6 +47,9 @@ export function GuardianPage() {
   )
 }
 function SubjectView({ subject }: { subject: Subject }) {
+  const { locale } = useLang()
+  const shortDate = (v: string) =>
+    new Date(`${v.slice(0, 10)}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
   const base = `/v1/guardian/subjects/${subject.id}`
   const pulse = useRemote<Pulse>(
     subject.scopes.includes('wellbeing_pulse')
@@ -68,7 +71,7 @@ function SubjectView({ subject }: { subject: Subject }) {
   const { t } = useLang()
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           icon={CalendarCheck}
           label={t('Shared check-ins', 'Check-in yang dibagikan')}
@@ -96,7 +99,7 @@ function SubjectView({ subject }: { subject: Subject }) {
           hint={t('Only contacts you may view', 'Hanya kontak yang boleh kamu lihat')}
         />
       </div>
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_1.6fr]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <Panel>
           <h2 className="text-[17px] font-semibold text-brown-dark">
             {t('Wellbeing of', 'Kesejahteraan')} {subject.display_name}
@@ -110,7 +113,7 @@ function SubjectView({ subject }: { subject: Subject }) {
                     {pulse.value.check_in_count} {t('check-ins', 'check-in')} · {words(pulse.value.trend)}
                   </p>
                   <p className="text-xs text-ink-muted">
-                    {pulse.value.period_start} – {pulse.value.period_end}
+                    {shortDate(pulse.value.period_start)} – {shortDate(pulse.value.period_end)}
                   </p>
                 </>
               )}
@@ -138,26 +141,62 @@ function SubjectView({ subject }: { subject: Subject }) {
         <h2 className="text-[17px] font-semibold text-brown-dark">{t('Safety connection', 'Koneksi keselamatan')}</h2>
         <RemoteState remote={connection} />
         {connection.value ? (
-          <>
-            <p className="text-sm text-brown-dark">
-              {t('Shared', 'Dibagikan')}: {connection.value.visible_scopes.map(words).join(', ')}
-            </p>
-            {connection.value.contacts.map((c, i) => (
-              <p key={i} className="text-sm text-ink">
-                {c.display_name} · {words(c.relationship)}
-              </p>
-            ))}
-            {connection.value.plan?.steps.map((s, i) => (
-              <p key={i} className="text-sm text-ink">
-                {i + 1}. {s}
-              </p>
-            ))}
-            {connection.value.referrals.map((r, i) => (
-              <p key={i} className="text-sm text-ink">
-                {r.resource_name} · {words(r.state)}
-              </p>
-            ))}
-          </>
+          <div className="space-y-5">
+            <div className="flex flex-wrap gap-1.5">
+              {connection.value.visible_scopes.map((scope) => (
+                <span key={scope} className="rounded-full bg-sage-soft px-2.5 py-1 text-xs font-medium text-sage-deep">
+                  {words(scope)}
+                </span>
+              ))}
+            </div>
+            <div className="grid gap-5 md:grid-cols-3">
+              <section>
+                <h3 className="text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">{t('Trusted contacts', 'Kontak terpercaya')}</h3>
+                {connection.value.contacts.length ? (
+                  <ul className="mt-2 space-y-1.5">
+                    {connection.value.contacts.map((c, i) => (
+                      <li key={i} className="rounded-xl bg-cream/70 px-3 py-2 text-sm">
+                        <span className="font-medium text-brown-dark">{c.display_name}</span>
+                        <span className="text-ink-secondary"> · {words(c.relationship)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-ink-secondary">{t('Not shared.', 'Tidak dibagikan.')}</p>
+                )}
+              </section>
+              <section>
+                <h3 className="text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">{t('Safety plan', 'Rencana keselamatan')}</h3>
+                {connection.value.plan?.steps.length ? (
+                  <ol className="mt-2 space-y-1.5">
+                    {connection.value.plan.steps.map((step, i) => (
+                      <li key={i} className="flex gap-2 text-sm text-ink">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-apricot-50 text-[11px] font-semibold text-apricot-800">{i + 1}</span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="mt-2 text-sm text-ink-secondary">{t('Not shared.', 'Tidak dibagikan.')}</p>
+                )}
+              </section>
+              <section>
+                <h3 className="text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">{t('Steps toward care', 'Langkah menuju bantuan')}</h3>
+                {connection.value.referrals.length ? (
+                  <ul className="mt-2 space-y-1.5">
+                    {connection.value.referrals.map((r, i) => (
+                      <li key={i} className="rounded-xl bg-cream/70 px-3 py-2 text-sm">
+                        <span className="block font-medium text-brown-dark">{r.resource_name}</span>
+                        <span className="text-xs text-ink-secondary">{words(r.state)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-sm text-ink-secondary">{t('Not shared.', 'Tidak dibagikan.')}</p>
+                )}
+              </section>
+            </div>
+          </div>
         ) : (
           <p className="text-sm text-ink-secondary">{t('No connection information is available.', 'Belum ada informasi koneksi.')}</p>
         )}

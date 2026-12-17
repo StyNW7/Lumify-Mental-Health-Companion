@@ -104,7 +104,7 @@ export function SolutionMapSection() {
         <ul className="mx-auto mt-12 grid max-w-5xl gap-3">
           {rows.map((row, index) => (
             <Reveal as="li" key={row.problem.en} delay={index * 60}>
-              <div className="group grid items-center gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card transition-all duration-300 ease-lumify hover:-translate-y-0.5 hover:border-apricot-200 hover:shadow-lift sm:p-5 md:grid-cols-[1fr_auto_1.25fr] md:gap-5">
+              <div className="group grid items-center gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card transition-all duration-300 ease-lumify hover:-translate-y-0.5 hover:border-apricot-200 hover:shadow-lift sm:p-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] md:gap-5">
                 <div className="flex items-center gap-3.5">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-terracotta-soft text-terracotta-dark">
                     <row.icon className="h-5 w-5" aria-hidden="true" />

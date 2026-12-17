@@ -257,7 +257,7 @@ export default function SupportPage() {
         ...(focus.value ?? []).map((f) => ({ at: f.completed_at, title: t('Focus session', 'Sesi fokus'), meta: `${f.minutes} ${t('min', 'mnt')}` })),
         ...(checks.value ?? []).map((c) => ({ at: c.created_at, title: c.kind === 'who5' ? 'WHO-5' : t('Digital balance check', 'Cek keseimbangan digital'), meta: `${c.score}/100 · ${t(bandLabel(c.kind, c.band))}` })),
         ...(journals.value ?? []).map((j) => ({ at: j.created_at, title: t('Journal entry', 'Jurnal'), meta: j.topic })),
-        ...(sessions.value ?? []).filter((x) => x.device_id).map((x) => ({ at: x.started_at, title: t('Talk with companion', 'Ngobrol dengan boneka'), meta: words(x.state) })),
+        ...(sessions.value ?? []).filter((x) => x.device_id).map((x) => ({ at: x.started_at, title: t('Talk with Companion', 'Ngobrol lewat Companion'), meta: words(x.state) })),
       ]
         .filter((x) => Date.parse(x.at) >= from)
         .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
@@ -483,7 +483,7 @@ export default function SupportPage() {
           </div>
 
           {/* Trend + summary */}
-          <div className="mt-5 grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+          <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card padding="lg">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
@@ -599,7 +599,7 @@ export default function SupportPage() {
               <div className="mt-5 grid grid-cols-3 gap-3 border-t border-line pt-4 text-center">
                 <MiniStat value={report.triggers.length} label={t('themes', 'tema')} />
                 <MiniStat value={report.journalsInPeriod} label={t('journal entries', 'jurnal')} />
-                <MiniStat value={report.companionTalks} label={t('companion talks', 'obrolan boneka')} />
+                <MiniStat value={report.companionTalks} label={t('Companion talks', 'obrolan Companion')} />
               </div>
             </Card>
 
@@ -671,7 +671,7 @@ function StepNav({ need, provider }: { need: Need; provider: Provider | null }) 
     { href: '#directory-section', icon: CalendarCheck, title: t('Reach out & track', 'Hubungi & lacak'), text: t('Hotlines, online services, my progress', 'Hotline, layanan daring, progresku') },
   ]
   return (
-    <ol className="mb-5 grid gap-3 md:grid-cols-3 print:hidden">
+    <ol className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3 print:hidden">
       {steps.map((s, i) => (
         <li key={s.href}>
           <a href={s.href} className="group flex h-full items-center gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card transition hover:border-apricot-300">
@@ -729,7 +729,7 @@ function CareGuide() {
     t('One sentence about what you hope will change', 'Satu kalimat tentang apa yang ingin kamu ubah'),
   ]
   return (
-    <section className="mt-10 grid gap-5 xl:grid-cols-[1.5fr_1fr]" aria-labelledby="care-guide">
+    <section className="mt-10 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" aria-labelledby="care-guide">
       <Card padding="lg">
         <h2 id="care-guide" className="text-[17px] font-semibold tracking-headline text-brown-dark">
           {t('Which professional do I need?', 'Tenaga profesional mana yang kubutuhkan?')}
@@ -855,7 +855,7 @@ function ActivityLog({
   const { t } = useLang()
   const items = [
     ...focus.map((f) => ({ at: f.completed_at, icon: Timer, title: t('Focus session', 'Sesi fokus'), meta: `${f.minutes} ${t('min', 'mnt')}`, tone: 'apricot' })),
-    ...sessions.filter((s) => s.device_id).map((s) => ({ at: s.started_at, icon: Mic, title: t('Talk with companion', 'Ngobrol dengan boneka'), meta: words(s.state), tone: 'brown' })),
+    ...sessions.filter((s) => s.device_id).map((s) => ({ at: s.started_at, icon: Mic, title: t('Talk with Companion', 'Ngobrol lewat Companion'), meta: words(s.state), tone: 'brown' })),
     ...checks.map((c) => ({ at: c.created_at, icon: ClipboardCheck, title: c.kind === 'who5' ? 'WHO-5' : t('Digital balance check', 'Cek keseimbangan digital'), meta: `${c.score}/100`, tone: 'sage' })),
     ...journals.map((j) => ({ at: j.created_at, icon: FileText, title: t('Journal entry', 'Jurnal'), meta: j.topic, tone: 'cream' })),
     ...moods.slice(0, 20).map((m) => ({ at: m.occurred_at, icon: Activity, title: t('Mood check-in', 'Check-in mood'), meta: words(m.label), tone: 'cream' })),
@@ -931,7 +931,7 @@ function Directory() {
         </p>
       ) : null}
       <RemoteState remote={resources} empty={!resources.value?.length} />
-      <div className="grid gap-5 xl:grid-cols-[1fr_360px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <ul className="grid gap-4 md:grid-cols-2">
           {resources.value?.map((r) => {
             const tracked = referrals.value?.some((x) => x.resource_id === r.id)
@@ -1005,7 +1005,7 @@ function Directory() {
               const name = resources.value?.find((x) => x.id === r.resource_id)?.name ?? t('Support resource', 'Layanan dukungan')
               const step = referralSteps.indexOf(r.state)
               return (
-                <li key={r.id} className="rounded-2xl border border-line p-4">
+                <li key={r.id} className="rounded-2xl border border-line p-4 [container-type:inline-size]">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-semibold text-brown-dark">{name}</p>
                     <button
@@ -1017,7 +1017,7 @@ function Directory() {
                       {t('Remove', 'Hapus')}
                     </button>
                   </div>
-                  <ol className="mt-3 grid grid-cols-4 gap-1.5">
+                  <ol className="mt-3 grid grid-cols-2 gap-x-1.5 gap-y-2.5 [@container(min-width:17rem)]:grid-cols-4">
                     {referralSteps.map((s, i) => (
                       <li key={s}>
                         <button

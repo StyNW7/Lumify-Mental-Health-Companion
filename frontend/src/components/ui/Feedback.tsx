@@ -137,7 +137,7 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'surface', tre
       tone={tone}
       padding="md"
       interactive
-      className="group relative flex flex-col justify-between gap-5 overflow-hidden"
+      className="group relative flex min-w-0 flex-col justify-between gap-4 overflow-hidden sm:gap-5"
     >
       <span
         aria-hidden="true"
@@ -151,7 +151,7 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'surface', tre
         <p className={cn('text-sm font-medium', dark ? 'text-cream/80' : 'text-ink-secondary')}>{label}</p>
         <span
           className={cn(
-            'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl transition-all duration-300 ease-lumify',
+            'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all duration-300 ease-lumify sm:h-10 sm:w-10 sm:rounded-2xl',
             dark
               ? 'bg-cream/15 text-custard'
               : 'bg-gradient-to-br from-cream to-cream-deep text-brown shadow-inset group-hover:from-apricot-400 group-hover:to-apricot group-hover:text-white group-hover:shadow-apricot-glow',
@@ -163,7 +163,9 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'surface', tre
       <div className="relative">
         <p
           className={cn(
-            'tabular text-[34px] font-semibold leading-none tracking-headline',
+            'tabular font-semibold leading-none tracking-headline',
+            // Words such as "Membaik" get a smaller size than numbers so they fit two-up on phones.
+            !/\d/.test(value) && value.length > 6 ? 'text-[22px] sm:text-[28px]' : 'text-[28px] sm:text-[34px]',
             dark ? 'text-cream' : 'text-brown-dark',
           )}
         >
@@ -233,7 +235,7 @@ export function PageHeader({
   const { pathname } = useLocation()
   const pose = pageBears[pathname]
   return (
-    <header className="relative mb-8 flex flex-col gap-5 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <header className="relative mb-8 flex flex-col gap-5 pb-6 lg:flex-row lg:items-end lg:justify-between">
       <span
         className="divider-fade absolute inset-x-0 bottom-0"
         aria-hidden="true"
@@ -251,7 +253,7 @@ export function PageHeader({
           ) : null}
         </div>
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="min-w-0 lg:max-w-[55%] lg:shrink-0 [&>div]:lg:justify-end">{action}</div> : null}
     </header>
   )
 }

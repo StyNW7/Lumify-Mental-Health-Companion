@@ -20,7 +20,7 @@ export function AuthLayout({ children, quote, attribution }: AuthLayoutProps) {
     { icon: Sparkles, text: t('Detect · Support · Grow, a little every day.', 'Detect · Support · Grow, sedikit demi sedikit setiap hari.') },
   ]
   return (
-    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[1.05fr_1fr]">
+    <div className="min-h-screen bg-background lg:grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       {/* Editorial brand panel */}
       <aside className="mesh-deep grain relative hidden overflow-hidden bg-gradient-to-br from-brown-600 via-brown-800 to-brown-900 px-12 py-14 text-cream lg:flex lg:flex-col lg:justify-between">
         <div

@@ -195,7 +195,7 @@ export function DevicesPage() {
       {/* Hero */}
       <Card padding="none" className="relative overflow-hidden">
         <div className="mesh-warm absolute inset-0" aria-hidden="true" />
-        <div className="relative grid gap-6 p-6 sm:p-8 lg:grid-cols-[minmax(260px,360px)_1fr] lg:items-center">
+        <div className="relative grid gap-6 p-6 sm:p-8 xl:grid-cols-[minmax(260px,360px)_minmax(0,1fr)] xl:items-center">
           <div className="relative mx-auto flex aspect-square w-full max-w-[340px] items-center justify-center">
             <span
               className="absolute inset-[12%] rounded-full blur-3xl transition-all duration-700"
@@ -270,7 +270,7 @@ export function DevicesPage() {
             <p className="text-sm text-ink-secondary">{t('Tap a point to see how each part supports you.', 'Ketuk titik untuk melihat peran tiap komponen.')}</p>
           </div>
         </div>
-        <div className="grid gap-5 lg:grid-cols-[minmax(280px,420px)_1fr]">
+        <div className="grid gap-5 xl:grid-cols-[minmax(280px,420px)_minmax(0,1fr)]">
           <Card padding="none" className="overflow-hidden">
             <div className="relative bg-white">
               <img

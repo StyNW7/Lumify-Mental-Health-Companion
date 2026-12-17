@@ -55,15 +55,15 @@ export function GroundingSteps() {
                 >
                   {state === 'done' ? <Check className="h-5 w-5" aria-hidden="true" /> : step.count}
                 </span>
-                <span className="min-w-0">
+                <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold text-brown-dark">
                     {t(step.title)}
                   </span>
                   <span className="block text-xs text-ink-secondary">{t(step.hint)}</span>
+                  {state === 'current' ? (
+                    <span className="mt-1.5 block text-xs font-semibold text-apricot-700">{t('Tap here when done', 'Ketuk di sini jika sudah')}</span>
+                  ) : null}
                 </span>
-                {state === 'current' ? (
-                  <span className="ml-auto shrink-0 text-xs font-semibold text-apricot-700">{t('Tap when done', 'Ketuk jika selesai')}</span>
-                ) : null}
               </button>
             </li>
           )

@@ -25,6 +25,13 @@ const sizes: Record<Size, string> = {
   lg: 'h-[52px] px-7 text-[15px] gap-2.5 rounded-2xl',
 }
 
+/* Full-width buttons may wrap onto two lines in narrow cards instead of spilling out. */
+const fullWidthFix: Record<Size, string> = {
+  sm: 'w-full whitespace-normal text-center leading-tight h-auto min-h-9 py-1.5',
+  md: 'w-full whitespace-normal text-center leading-tight h-auto min-h-11 py-2.5',
+  lg: 'w-full whitespace-normal text-center leading-tight h-auto min-h-[52px] py-3',
+}
+
 interface BaseProps {
   variant?: Variant
   size?: Size
@@ -54,7 +61,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   return (
     <button
       ref={ref}
-      className={cn(base, variants[variant], sizes[size], fullWidth && 'w-full', className)}
+      className={cn(base, variants[variant], sizes[size], fullWidth && fullWidthFix[size], className)}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
@@ -87,7 +94,7 @@ export function ButtonLink({
   return (
     <Link
       to={to}
-      className={cn(base, variants[variant], sizes[size], fullWidth && 'w-full', className)}
+      className={cn(base, variants[variant], sizes[size], fullWidth && fullWidthFix[size], className)}
       {...rest}
     >
       {children}

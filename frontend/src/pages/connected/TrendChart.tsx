@@ -1,22 +1,25 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import type { Trends } from '../../api/schema'
 import { LumifyTooltip, chartColors } from '../../components/charts/chartTheme'
+import { moodByValue } from '../../lib/mood'
 import { useTheme } from '../../context/ThemeContext'
 import { useLang } from '../../i18n'
 import { moods, words } from './state'
 
 export function TrendChart({ value }: { value: Trends }) {
   const { isDark } = useTheme()
-  const { t } = useLang()
+  const { t, locale } = useLang()
+  const shortDate = (v: string) => new Date(`${v}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'short' })
   const grid = isDark ? '#2E2620' : chartColors.grid
   const axis = isDark ? '#8F8173' : chartColors.axis
+  // Same mood colours as the check-in, journal and MoodMap.
   const colors = [
-    chartColors.terracotta,
-    isDark ? '#9B8069' : chartColors.brownSoft,
-    isDark ? '#BDB26F' : chartColors.custard,
-    chartColors.apricot,
-    chartColors.sage,
-    isDark ? '#4A3E34' : chartColors.grid,
+    moodByValue.very_low.color,
+    moodByValue.low.color,
+    moodByValue.neutral.color,
+    moodByValue.good.color,
+    moodByValue.very_good.color,
+    isDark ? '#5A4C40' : '#D9CFC4',
   ]
   const axisProps = { tick: { fill: axis, fontSize: 11, fontWeight: 500 }, tickLine: false, axisLine: false }
   const rows = value.buckets.map((b) => ({
@@ -35,11 +38,11 @@ export function TrendChart({ value }: { value: Trends }) {
     <div className="space-y-4">
       <div className="h-64 w-full min-w-0" aria-label={t('Mood check-in counts by date', 'Jumlah check-in mood per tanggal')}>
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={rows}>
+          <BarChart data={rows} maxBarSize={22}>
             <CartesianGrid stroke={grid} vertical={false} />
-            <XAxis dataKey="date" {...axisProps} tickFormatter={(v) => String(v).slice(5)} />
-            <YAxis {...axisProps} allowDecimals={false} />
-            <Tooltip cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(82,58,40,0.05)' }} content={<LumifyTooltip />} />
+            <XAxis dataKey="date" {...axisProps} tickFormatter={(v) => shortDate(String(v))} minTickGap={12} />
+            <YAxis {...axisProps} allowDecimals={false} width={28} domain={[0, (max: number) => Math.max(2, max)]} />
+            <Tooltip cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(82,58,40,0.05)' }} content={<LumifyTooltip labelFormatter={shortDate} />} />
             {moods.map((m, i) => (
               <Bar key={m} dataKey={m} name={words(m)} stackId="mood" fill={colors[i]} radius={i === moods.length - 1 ? [4, 4, 0, 0] : 0} />
             ))}
@@ -71,7 +74,7 @@ export function TrendChart({ value }: { value: Trends }) {
             <tbody>
               {value.buckets.map((b) => (
                 <tr key={b.start_date}>
-                  <th className="p-2 font-normal">{b.start_date}</th>
+                  <th className="whitespace-nowrap p-2 font-normal">{shortDate(b.start_date)}</th>
                   {moods.map((m) => (
                     <td className="p-2" key={m}>
                       {b.state === 'available'

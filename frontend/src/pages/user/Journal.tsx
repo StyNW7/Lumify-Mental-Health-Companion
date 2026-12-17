@@ -174,7 +174,7 @@ export default function JournalPage() {
         }
       />
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
           {/* Quick start */}
           <Card padding="lg" tone="cream" className="mesh-warm relative overflow-hidden">

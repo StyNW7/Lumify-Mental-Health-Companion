@@ -295,7 +295,7 @@ export default function Overview() {
       </Card>
 
       {/* Summary cards */}
-      <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           icon={CalendarCheck}
           label={t('Weekly check-ins', 'Check-in minggu ini')}
@@ -311,7 +311,7 @@ export default function Overview() {
         <StatCard
           icon={Timer}
           label={t('Focus this week', 'Fokus minggu ini')}
-          value={`${focus}m`}
+          value={`${focus} ${t('min', 'mnt')}`}
           hint={t('Minutes in focus sessions', 'Menit sesi fokus')}
         />
         <StatCard
@@ -323,7 +323,7 @@ export default function Overview() {
       </div>
 
       {/* Trend + reflection */}
-      <div className="mb-5 grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+      <div className="mb-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <ChartCard
           title={t('Your month at a glance', 'Sebulan dalam sekejap')}
           height="auto"
@@ -382,14 +382,14 @@ export default function Overview() {
         <h2 id="quick-support" className="mb-4 text-[17px] font-semibold tracking-headline text-brown-dark">
           {t('Quick support', 'Dukungan cepat')}
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {quickActions.map((action) => (
             <Link key={action.to} to={action.to} className="group text-left">
-              <Card interactive padding="lg" className="h-full">
+              <Card interactive padding="none" className="h-full p-4 sm:p-7 lg:p-8">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cream text-brown transition-colors duration-300 group-hover:bg-apricot group-hover:text-white">
                   <action.icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <p className="mt-5 text-base font-semibold text-brown-dark">{action.label}</p>
+                <p className="mt-4 text-[15px] font-semibold leading-snug text-brown-dark sm:mt-5 sm:text-base">{action.label}</p>
                 <p className="mt-1 text-sm text-ink-secondary">{action.detail}</p>
               </Card>
             </Link>
@@ -402,11 +402,11 @@ export default function Overview() {
       <RemoteState remote={deviceRemote} />
       <RemoteState remote={preferenceRemote} />
       <div className="grid gap-5 sm:grid-cols-2">
-        <Card padding="lg" className="flex items-center gap-4">
+        <Card padding="lg" className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream text-brown">
             <Cpu className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-36">
             <p className="text-sm font-semibold text-brown-dark">
               {device
                 ? device.name
@@ -425,11 +425,11 @@ export default function Overview() {
           </Button>
         </Card>
 
-        <Card padding="lg" className="flex items-center gap-4">
+        <Card padding="lg" className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-cream text-brown">
             <Sparkles className="h-5 w-5" aria-hidden="true" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-36">
             <p className="text-sm font-semibold text-brown-dark">
               {personalization
                 ? `${t('Personality', 'Kepribadian')}: ${words(personalization.personality)}`

@@ -232,7 +232,7 @@ export function FrameworkSection() {
             )}
           />
           <div className="container-lumify relative w-full">
-            <div className="grid items-center gap-10 lg:grid-cols-[0.92fr_1.08fr] lg:gap-14">
+            <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] lg:gap-14">
               <div>
                 <SectionHeading
                   title={
@@ -523,7 +523,7 @@ export function EcosystemSection() {
                 {t('Huggable, voice-first, screen-free.', 'Bisa dipeluk, mengutamakan suara, tanpa layar.')}
               </h3>
 
-              <div className="mt-6 grid gap-5 sm:grid-cols-[1fr_0.9fr] sm:items-center">
+              <div className="mt-6 grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] sm:items-center">
                 <div className="relative mx-auto aspect-[540/657] w-full max-w-[280px] rounded-[28px] bg-gradient-to-b from-cream-tint to-apricot-100 p-4 shadow-float dark:to-[#F3E3CE]">
                   <LumifyBear pose="welcome" className="h-full w-full" />
                   {hotspots.map((item, index) => (
@@ -609,7 +609,7 @@ export function EcosystemSection() {
                     {t('lumify · your space', 'lumify · ruangmu')}
                   </span>
                 </div>
-                <div className="grid gap-3 p-4 sm:grid-cols-[1.2fr_1fr]">
+                <div className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
                   <div className="rounded-2xl border border-line bg-surface p-4">
                     <p className="text-[11px] font-medium text-ink-muted">{t('Good evening', 'Selamat malam')}</p>
                     <p className="mt-1 text-sm font-semibold text-brown-dark">{t('How does your heart feel today?', 'Bagaimana perasaanmu hari ini?')}</p>
@@ -818,7 +818,7 @@ export function InclusiveSection() {
   return (
     <section id="accessibility" className={cn(anchor, 'relative overflow-hidden bg-cream/60 py-20 lg:py-28')}>
       <div className="container-lumify">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-16">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-16">
           <div>
             <Reveal>
               <SectionHeading
@@ -859,7 +859,7 @@ export function InclusiveSection() {
                         >
                           <span
                             className={cn(
-                              'absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200',
+                              'absolute left-0 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200',
                               toggle.on ? 'translate-x-[18px]' : 'translate-x-0.5',
                             )}
                           />
@@ -931,7 +931,7 @@ export function SafetySection() {
       )}
     >
       <div className="container-lumify relative">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div>
             <Reveal>
               <SectionHeading
@@ -1069,7 +1069,7 @@ export function ImpactSection() {
   return (
     <section id="impact" className={cn(anchor, 'py-20 lg:py-28')}>
       <div className="container-lumify">
-        <div className="grid gap-12 lg:grid-cols-[1fr_1fr] lg:gap-16">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div>
             <Reveal>
               <SectionHeading
@@ -1090,14 +1090,19 @@ export function ImpactSection() {
                     <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-lg font-bold text-white', sdg.tone)}>
                       {sdg.n}
                     </span>
-                    <span className="min-w-0 text-[13px] leading-snug">
+                    <span className="min-w-0 flex-1 text-[13px] leading-snug">
                       <span className="font-semibold text-brown-dark">
                         SDG {sdg.n} · {t(sdg.title)}
                       </span>
                       <span className="block text-ink-secondary">{t(sdg.note)}</span>
+                      {sdg.primary && (
+                        <span className="mt-1.5 inline-block rounded-full bg-[#4C9F38]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#3f8a2e] sm:hidden dark:text-[#8fd27a]">
+                          {t('Main focus', 'Fokus utama')}
+                        </span>
+                      )}
                     </span>
                     {sdg.primary && (
-                      <span className="ml-auto shrink-0 rounded-full bg-[#4C9F38]/15 px-2.5 py-1 text-[11px] font-semibold text-[#3f8a2e] dark:text-[#8fd27a]">
+                      <span className="ml-auto hidden shrink-0 rounded-full sm:inline-block bg-[#4C9F38]/15 px-2.5 py-1 text-[11px] font-semibold text-[#3f8a2e] dark:text-[#8fd27a]">
                         {t('Main focus', 'Fokus utama')}
                       </span>
                     )}
@@ -1235,7 +1240,7 @@ export function SupportSection() {
           ))}
         </ul>
 
-        <div className="mt-16 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
+        <div className="mt-16 grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14">
           <Reveal>
             <h3 className="heading-serif text-[30px] leading-tight sm:text-[36px]">{t('Questions people ask first.', 'Pertanyaan yang sering diajukan.')}</h3>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-secondary">

@@ -33,7 +33,7 @@ export const defaultSettings: FocusSettings = {
 export const presets: { key: string; label: { en: string; id: string }; focus: number; short: number; long: number; rounds: number }[] = [
   { key: 'gentle', label: { en: 'Gentle', id: 'Ringan' }, focus: 15, short: 3, long: 10, rounds: 4 },
   { key: 'classic', label: { en: 'Classic', id: 'Klasik' }, focus: 25, short: 5, long: 15, rounds: 4 },
-  { key: 'deep', label: { en: 'Deep work', id: 'Kerja dalam' }, focus: 50, short: 10, long: 20, rounds: 3 },
+  { key: 'deep', label: { en: 'Deep work', id: 'Mendalam' }, focus: 50, short: 10, long: 20, rounds: 3 },
 ]
 
 const SETTINGS_KEY = 'lumify.focus.settings'

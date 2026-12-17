@@ -55,7 +55,7 @@ export function TimerRing({
   const color = phaseColor[phase]
   const angle = pct * 2 * Math.PI - Math.PI / 2
   return (
-    <div className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+    <div className="relative flex aspect-square items-center justify-center" style={{ width: size, maxWidth: '100%' }}>
       <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 h-full w-full" aria-hidden="true">
         <defs>
           <linearGradient id={`ring-${phase}`} x1="0" y1="0" x2="1" y2="1">

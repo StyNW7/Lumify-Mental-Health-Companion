@@ -39,7 +39,7 @@ export function Hero() {
       </div>
 
       <div className="container-lumify relative w-full">
-        <div className="grid items-center gap-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
+        <div className="grid items-center gap-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-10">
           <div>
             <Reveal>
               <span className="inline-flex items-center gap-2.5 rounded-full border border-line/80 bg-surface/70 py-1.5 pl-2 pr-4 text-xs font-medium text-brown shadow-card backdrop-blur">
@@ -258,7 +258,7 @@ export function WhySection() {
   return (
     <section id="why" className="scroll-mt-[72px] py-20 lg:py-28">
       <div className="container-lumify">
-        <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+        <div className="grid gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
           <Reveal>
             <h2 className="heading-serif text-[34px] leading-[1.12] sm:text-[44px] lg:text-[50px]">
               {t('More connected than ever. More drained than ever.', 'Makin terhubung, makin terkuras.')}

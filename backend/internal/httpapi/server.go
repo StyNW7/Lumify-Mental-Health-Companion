@@ -201,7 +201,13 @@ func (s *Server) serve(o operation, w http.ResponseWriter, r *http.Request) {
 			s.failure(w, requestID, e)
 			return
 		}
-		if !s.allow("normal:"+req.Owner(), 120) || (write && !s.allow("write:"+req.Owner(), 20)) {
+		// The shared demo accounts are used by many visitors at once (judges),
+		// so they are limited per sign-in session rather than per account.
+		limitKey := req.Owner()
+		if platform.IsDemoAccount(limitKey) {
+			limitKey += ":" + req.Principal.SessionID
+		}
+		if !s.allow("normal:"+limitKey, 120) || (write && !s.allow("write:"+limitKey, 20)) {
 			s.failure(w, requestID, platform.Fail(429, "rate_limited", "Too many requests."))
 			return
 		}

@@ -14,19 +14,22 @@ import type {
   ContentItem,
 } from '../../api/schema'
 import { Button } from '../../components/ui/Button'
+import { Toggle } from '../../components/ui/Controls'
 import { Screen, Panel, Field, Feedback, RemoteState } from './shared'
 import { inputClass, useRemote, useAction, date, words } from './state'
 import { useLang } from '../../i18n'
+import { isMoodLevel, moodByValue } from '../../lib/mood'
 
 export function MoodPage() {
   const remote = useRemote<MoodEntry[]>('/v1/mood-entries', true)
   const trend = useRemote<Trends>(`/v1/mood-trends?${trendRange()}`)
   const action = useAction()
   const { t } = useLang()
+  const [showAll, setShowAll] = useState(false)
   return (
     <Screen
-      title={t('Mood patterns', 'Pola suasana hati')}
-      description={t('Your own check-ins. These labels are not a clinical score.', 'Check-in milikmu sendiri. Label ini bukan skor klinis.')}
+      title={t('Mood check-in', 'Check-in suasana hati')}
+      description={t('Note how you feel and see your pattern over time. These labels are not a clinical score.', 'Catat perasaanmu dan lihat polanya dari waktu ke waktu. Label ini bukan skor klinis.')}
     >
       <CheckIn
         entries={remote.value}
@@ -48,16 +51,23 @@ export function MoodPage() {
       <Panel>
         <h2 className="text-[17px] font-semibold text-brown-dark">{t('Your history', 'Riwayatmu')}</h2>
         <RemoteState remote={remote} empty={!remote.value?.length} />
-        {remote.value?.map((m) => (
+        {remote.value?.slice(0, showAll ? undefined : 8).map((m) => (
           <div
             key={m.id}
-            className="flex items-center justify-between gap-4 border-b border-line py-3"
+            className="flex items-center justify-between gap-4 border-b border-line py-3 last:border-b-0"
           >
-            <div>
+            <div className="flex min-w-0 items-start gap-3">
+              <span
+                className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ background: isMoodLevel(m.label) ? moodByValue[m.label].color : '#D9CFC4' }}
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
               <p className="font-medium text-brown-dark">{words(m.label)}</p>
               <p className="text-sm text-ink-secondary">
                 {date(m.occurred_at)} · {m.source === 'check_in' ? t('Check-in', 'Check-in') : t('Conversation', 'Percakapan')}
               </p>
+              </div>
             </div>
             <Button
               type="button"
@@ -76,10 +86,23 @@ export function MoodPage() {
             </Button>
           </div>
         ))}
+        {(remote.value?.length ?? 0) > 8 ? (
+          <Button variant="secondary" size="sm" className="mt-4" onClick={() => setShowAll((v) => !v)}>
+            {showAll
+              ? t('Show fewer', 'Tampilkan lebih sedikit')
+              : t(`Show all ${remote.value?.length} check-ins`, `Tampilkan semua ${remote.value?.length} check-in`)}
+          </Button>
+        ) : null}
       </Panel>
     </Screen>
   )
 }
+const personalityHints = {
+  calm: { en: 'Slow, gentle, gives you room.', id: 'Pelan, lembut, memberi ruang.' },
+  friendly: { en: 'Warm and relaxed, like a friend.', id: 'Hangat dan santai, seperti teman.' },
+  encouraging: { en: 'Reminds you of your strengths.', id: 'Mengingatkan kekuatanmu.' },
+} as const
+
 export function PersonalizationPage() {
   const remote = useRemote<Preferences>('/v1/me/preferences')
   const memory = useRemote<Memory[]>('/v1/memories', true)
@@ -93,7 +116,7 @@ export function PersonalizationPage() {
       description={t('Choose how Lumify responds and which memories you keep.', 'Pilih cara Lumify merespons dan memori mana yang kamu simpan.')}
     >
       <RemoteState remote={remote} />
-      <div className="grid items-start gap-5 xl:grid-cols-[1.25fr_1fr]">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {remote.value && (
           <PreferenceForm
             key={remote.value.version}
@@ -236,30 +259,33 @@ function PreferenceForm({
           })
         }}
       >
-        <fieldset className="space-y-3">
+        <fieldset className="space-y-3 [container-type:inline-size]">
           <legend className="text-[17px] font-semibold text-brown-dark">
             {t('Personality', 'Kepribadian')}
           </legend>
           <p className="text-sm text-ink-secondary">
             {t('Choose the tone that feels right for you.', 'Pilih nada bicara yang terasa pas untukmu.')}
           </p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 [@container(min-width:32rem)]:grid-cols-3">
             {(['calm', 'friendly', 'encouraging'] as const).map(
               (personality) => (
                 <label
                   key={personality}
                   className={`cursor-pointer rounded-2xl border p-4 transition ${form.personality === personality ? 'border-apricot bg-apricot-50 ring-2 ring-apricot/15' : 'border-line bg-surface hover:border-line-strong'}`}
                 >
-                  <input
-                    className="mr-2 accent-brown"
-                    type="radio"
-                    name="personality"
-                    value={personality}
-                    checked={form.personality === personality}
-                    onChange={() => setForm({ ...form, personality })}
-                  />
-                  <span className="text-sm font-semibold text-brown-dark">
-                    {words(personality)}
+                  <span className="flex items-center gap-2.5">
+                    <input
+                      className="h-4 w-4 shrink-0 accent-brown"
+                      type="radio"
+                      name="personality"
+                      value={personality}
+                      checked={form.personality === personality}
+                      onChange={() => setForm({ ...form, personality })}
+                    />
+                    <span className="text-sm font-semibold text-brown-dark">{words(personality)}</span>
+                  </span>
+                  <span className="mt-1.5 block pl-[26px] text-xs leading-relaxed text-ink-secondary">
+                    {t(personalityHints[personality])}
                   </span>
                 </label>
               ),
@@ -276,52 +302,44 @@ function PreferenceForm({
                 key={voice}
                 className={`cursor-pointer rounded-2xl border p-5 transition ${form.voice === voice ? 'border-apricot bg-apricot-50 ring-2 ring-apricot/15' : 'border-line bg-surface hover:border-line-strong'}`}
               >
-                <input
-                  className="mr-2 accent-brown"
-                  type="radio"
-                  name="voice"
-                  value={voice}
-                  checked={form.voice === voice}
-                  onChange={() => setForm({ ...form, voice })}
-                />
-                <span className="font-semibold text-brown-dark">{voice === 'marin' ? t('Soft voice', 'Suara lembut') : t('Deep voice', 'Suara dalam')}</span>
+                <span className="flex items-center gap-2.5">
+                  <input
+                    className="h-4 w-4 shrink-0 accent-brown"
+                    type="radio"
+                    name="voice"
+                    value={voice}
+                    checked={form.voice === voice}
+                    onChange={() => setForm({ ...form, voice })}
+                  />
+                  <span className="font-semibold text-brown-dark">{voice === 'marin' ? t('Soft voice', 'Suara lembut') : t('Deep voice', 'Suara dalam')}</span>
+                </span>
               </label>
             ))}
           </div>
         </fieldset>
-        <label className="flex gap-3 text-sm text-brown-dark">
-          <input
-            type="checkbox"
-            className="accent-brown"
+        <div className="space-y-4 rounded-2xl border border-line bg-surface p-4">
+          <Toggle
             checked={form.listen_first}
-            onChange={(e) =>
-              setForm({ ...form, listen_first: e.target.checked })
-            }
+            onChange={(v) => setForm({ ...form, listen_first: v })}
+            label={t('Listen first, suggest later', 'Dengarkan dulu, beri saran kemudian')}
+            description={t('Lumify asks before giving tips.', 'Lumify bertanya dulu sebelum memberi saran.')}
           />
-          {t('Listen first, suggest later', 'Dengarkan dulu, beri saran kemudian')}
-        </label>
-        <label className="flex gap-3 text-sm text-brown-dark">
-          <input
-            type="checkbox"
-            className="accent-brown"
+          <Toggle
             checked={form.memory_enabled}
-            onChange={(e) =>
-              setForm({ ...form, memory_enabled: e.target.checked })
-            }
+            onChange={(v) => setForm({ ...form, memory_enabled: v })}
+            label={t('Use approved memories', 'Gunakan memori yang disetujui')}
+            description={t('Only memories you saved below.', 'Hanya memori yang kamu simpan di bawah.')}
           />
-          {t('Use approved memories', 'Gunakan memori yang disetujui')}
-        </label>
-        <label className="flex gap-3 text-sm text-brown-dark">
-          <input type="checkbox" className="accent-brown" checked={form.mood_history_enabled ?? false}
-            onChange={(e) => setForm({ ...form, mood_history_enabled: e.target.checked })} />
-          {t('Use my mood history in Personal mode', 'Gunakan riwayat mood di mode Personal')}
-        </label>
-        <p className="text-sm text-ink-secondary">
-          {t(
-            'Lumify can use up to seven check-ins from the past week. Private mode excludes them. Your mood entries are never changed by the AI.',
-            'Lumify dapat memakai hingga tujuh check-in dari minggu lalu. Mode Privat tidak memakainya. Catatan mood-mu tidak pernah diubah oleh AI.',
-          )}
-        </p>
+          <Toggle
+            checked={form.mood_history_enabled ?? false}
+            onChange={(v) => setForm({ ...form, mood_history_enabled: v })}
+            label={t('Use my mood history in Personal mode', 'Gunakan riwayat mood di mode Personal')}
+            description={t(
+              'Up to seven check-ins from the past week. Private mode never uses them, and the AI never changes your entries.',
+              'Hingga tujuh check-in dari seminggu terakhir. Mode Privat tidak memakainya, dan AI tidak pernah mengubah catatanmu.',
+            )}
+          />
+        </div>
         <Button type="submit" loading={action.busy}>
           {t('Save preferences', 'Simpan preferensi')}
         </Button>

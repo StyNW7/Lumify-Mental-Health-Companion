@@ -232,7 +232,7 @@ export default function MoodMapPage() {
         </div>
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[300px_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
         {/* Controls */}
         <div className="space-y-5">
           <Card padding="md">
@@ -271,7 +271,7 @@ export default function MoodMapPage() {
             <label className="mt-5 flex cursor-pointer items-center justify-between gap-3 rounded-2xl bg-muted px-3.5 py-2.5 text-sm text-brown-dark">
               <span className="flex items-center gap-2">
                 <Cross className="h-4 w-4 text-terracotta" aria-hidden="true" />
-                {t('Mental health hospitals', 'RS jiwa')}
+                {t('Mental health hospitals', 'Rumah sakit jiwa')}
               </span>
               <input type="checkbox" className="h-4 w-4 accent-[#B5654F]" checked={showServices} onChange={(e) => setShowServices(e.target.checked)} />
             </label>
@@ -436,7 +436,7 @@ export default function MoodMapPage() {
                   return (
                     <li
                       key={m.value}
-                      className={cn('grid grid-cols-[84px_1fr_64px] items-center gap-2 rounded-lg px-1 text-xs', filter === m.value && 'bg-muted py-1')}
+                      className={cn('grid grid-cols-[84px_minmax(0,1fr)_64px] items-center gap-2 rounded-lg px-1 text-xs', filter === m.value && 'bg-muted py-1')}
                     >
                       <span className="text-ink-secondary">{t(m.label)}</span>
                       <span className="h-2 overflow-hidden rounded-full bg-muted-deep">

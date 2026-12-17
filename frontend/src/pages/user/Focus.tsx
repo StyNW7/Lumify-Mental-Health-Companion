@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import {
   BedDouble,
   CloudRain,
@@ -113,7 +113,7 @@ export default function FocusPage() {
         }
       />
 
-      <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         {/* Timer */}
         <Card padding="none" className="relative overflow-hidden">
           <div
@@ -126,64 +126,60 @@ export default function FocusPage() {
             className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full blur-3xl transition-colors duration-1000"
             style={{ background: `${color.soft}33` }}
           />
-          <div className="relative p-6 sm:p-8">
-            {/* Mode tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div role="radiogroup" aria-label={t('Timer preset', 'Preset timer')} className="inline-flex flex-wrap gap-1 rounded-2xl border border-line bg-muted p-1">
+          {/* Sizes follow the card (container query), not the screen: on wide screens the card is only half the page. */}
+          <div className="relative p-4 [container-type:inline-size] sm:p-8">
+            {/* Presets + settings */}
+            <div className="flex items-start gap-2">
+              <div
+                role="radiogroup"
+                aria-label={t('Timer preset', 'Preset timer')}
+                className="grid min-w-0 flex-1 grid-cols-2 gap-1 rounded-2xl border border-line bg-muted p-1 [@container(min-width:26rem)]:grid-cols-4"
+              >
                 {presets.map((p) => (
-                  <button
+                  <PresetButton
                     key={p.key}
-                    type="button"
-                    role="radio"
-                    aria-checked={activePreset === p.key}
+                    selected={activePreset === p.key}
                     disabled={locked}
+                    label={t(p.label)}
+                    detail={`${p.focus}/${p.short} ${t('min', 'mnt')}`}
                     onClick={() => updateSettings({ focus: p.focus, short: p.short, long: p.long, rounds: p.rounds })}
-                    className={cn(
-                      'rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
-                      activePreset === p.key ? 'bg-surface text-brown-dark shadow-card' : 'text-ink-secondary hover:text-brown-dark',
-                    )}
-                  >
-                    {t(p.label)} <span className="text-ink-muted tabular">{p.focus}/{p.short}</span>
-                  </button>
+                  />
                 ))}
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={!activePreset}
+                <PresetButton
+                  selected={!activePreset}
                   disabled={locked}
+                  label={t('Custom', 'Kustom')}
+                  detail={!activePreset ? `${settings.focus}/${settings.short} ${t('min', 'mnt')}` : t('Your own', 'Atur sendiri')}
                   onClick={() => setShowSettings(true)}
-                  className={cn(
-                    'rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50',
-                    !activePreset ? 'bg-surface text-brown-dark shadow-card' : 'text-ink-secondary hover:text-brown-dark',
-                  )}
-                >
-                  {t('Custom', 'Kustom')}
-                  {!activePreset ? <span className="ml-1 text-ink-muted tabular">{settings.focus}/{settings.short}</span> : null}
-                </button>
+                />
               </div>
               <button
                 type="button"
                 onClick={() => setShowSettings((v) => !v)}
                 aria-expanded={showSettings}
+                aria-controls="focus-settings"
+                aria-label={t('Timer settings', 'Pengaturan timer')}
+                title={t('Timer settings', 'Pengaturan timer')}
                 className={cn(
-                  'inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
-                  showSettings ? 'bg-brown-dark text-cream' : 'text-ink-secondary hover:bg-muted hover:text-brown-dark',
+                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition',
+                  showSettings
+                    ? 'border-brown-dark bg-brown-dark text-cream'
+                    : 'border-line bg-surface text-ink-secondary hover:text-brown-dark',
                 )}
               >
-                <Settings2 className="h-4 w-4" aria-hidden="true" />
-                {t('Settings', 'Pengaturan')}
+                <Settings2 className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
             </div>
 
-            {showSettings ? <SettingsPanel locked={locked} /> : null}
+            {showSettings ? <SettingsPanel locked={locked} onClose={() => setShowSettings(false)} /> : null}
 
             {/* Phase pills */}
-            <div className="mt-7 flex justify-center gap-2" aria-hidden="true">
+            <div className="mt-7 flex flex-wrap justify-center gap-1.5 sm:gap-2" aria-hidden="true">
               {(['focus', 'short', 'long'] as const).map((p) => (
                 <span
                   key={p}
                   className={cn(
-                    'rounded-full px-3 py-1 text-xs font-semibold transition-colors',
+                    'whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors',
                     phase === p ? 'text-white' : 'bg-muted text-ink-muted',
                   )}
                   style={phase === p ? { background: phaseColor[p].main } : undefined}
@@ -195,7 +191,7 @@ export default function FocusPage() {
 
             <div className="mt-6 flex justify-center">
               <TimerRing size={300} stroke={12} progress={1 - remaining / total} phase={phase}>
-                <span className="font-serif text-[68px] leading-none text-brown-dark tabular">{clock(remaining)}</span>
+                <span className="font-serif text-[56px] leading-none text-brown-dark tabular sm:text-[68px]">{clock(remaining)}</span>
                 <span className="mt-2 flex items-center gap-2 text-xs text-ink-muted">
                   <RoundDots />
                   {t('Round', 'Putaran')} {currentRound(phase, round, settings.rounds)}/{settings.rounds}
@@ -217,7 +213,7 @@ export default function FocusPage() {
             </label>
 
             {/* Controls */}
-            <div className="mt-6 flex items-center justify-center gap-3">
+            <div className="mt-6 flex items-center justify-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={reset}
@@ -230,11 +226,17 @@ export default function FocusPage() {
               <button
                 type="button"
                 onClick={toggle}
-                className="inline-flex h-14 min-w-[10rem] items-center justify-center gap-2 rounded-full px-8 text-base font-semibold text-white shadow-lift transition hover:-translate-y-px hover:brightness-105 active:translate-y-0"
+                className="inline-flex h-14 min-w-[8.5rem] items-center justify-center gap-2 rounded-full px-6 text-base sm:min-w-[10rem] sm:px-8 font-semibold text-white shadow-lift transition hover:-translate-y-px hover:brightness-105 active:translate-y-0"
                 style={{ background: `linear-gradient(180deg, ${color.soft}, ${color.main})` }}
               >
                 {running ? <Pause className="h-5 w-5" fill="currentColor" /> : <Play className="h-5 w-5" fill="currentColor" />}
-                {running ? t('Pause', 'Jeda') : active ? t('Resume', 'Lanjutkan') : t('Start', 'Mulai')}
+                {running
+                  ? t('Pause', 'Jeda')
+                  : active && remaining < total
+                    ? t('Resume', 'Lanjutkan')
+                    : phase === 'focus'
+                      ? t('Start', 'Mulai')
+                      : t('Start break', 'Mulai jeda')}
               </button>
               <button
                 type="button"
@@ -357,6 +359,37 @@ function AmbientPicker() {
   )
 }
 
+function PresetButton({
+  selected,
+  disabled,
+  label,
+  detail,
+  onClick,
+}: {
+  selected: boolean
+  disabled: boolean
+  label: string
+  detail: string
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        'min-w-0 rounded-xl px-2.5 py-2 text-center transition disabled:cursor-not-allowed disabled:opacity-50',
+        selected ? 'bg-surface text-brown-dark shadow-card' : 'text-ink-secondary hover:bg-surface/50 hover:text-brown-dark',
+      )}
+    >
+      <span className="block truncate text-sm font-semibold">{label}</span>
+      <span className="block truncate text-[11px] text-ink-muted tabular">{detail}</span>
+    </button>
+  )
+}
+
 function Stepper({
   label,
   value,
@@ -376,79 +409,120 @@ function Stepper({
   disabled?: boolean
   onChange: (value: number) => void
 }) {
-  const set = (v: number) => onChange(Math.max(min, Math.min(max, v)))
+  const id = useId()
+  // A draft lets people clear the field and type a new number; it is checked on blur.
+  const [draft, setDraft] = useState<string | null>(null)
+  const clamp = (v: number) => Math.max(min, Math.min(max, v))
+  const commit = () => {
+    if (draft === null) return
+    const n = Math.round(Number(draft))
+    if (draft.trim() !== '' && Number.isFinite(n)) onChange(clamp(n))
+    setDraft(null)
+  }
+  const nudge = (direction: 1 | -1) => {
+    // Steps land on round numbers: 25 → 30, 1 → 5.
+    const next = direction > 0 ? Math.floor(value / step) * step + step : Math.ceil(value / step) * step - step
+    onChange(clamp(next))
+  }
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3.5">
-      <p className="text-xs font-medium text-ink-secondary">{label}</p>
-      <div className="mt-2 flex items-center justify-between gap-2">
+    <div className="flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-3">
+      <label htmlFor={id} className="truncate text-xs font-medium text-ink-secondary">
+        {label}
+      </label>
+      <div className="mt-1 flex items-baseline gap-1">
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          value={draft ?? String(value)}
+          disabled={disabled}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
+          style={{ width: `calc(${Math.max(1, (draft ?? String(value)).length)}ch + 6px)` }}
+          className="min-w-0 rounded-lg bg-transparent text-2xl font-semibold text-brown-dark tabular [appearance:textfield] focus:outline-none focus-visible:ring-2 focus-visible:ring-apricot/40 disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        <span className="shrink-0 text-xs text-ink-muted">{unit}</span>
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
         <button
           type="button"
           disabled={disabled || value <= min}
-          onClick={() => set(value - step)}
-          aria-label={`${label} −`}
-          className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-brown-dark transition hover:bg-muted-deep disabled:opacity-40"
+          onClick={() => nudge(-1)}
+          aria-label={`${label} −${step}`}
+          className="flex h-9 items-center justify-center rounded-xl bg-muted text-brown-dark transition hover:bg-muted-deep disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Minus className="h-3.5 w-3.5" />
+          <Minus className="h-4 w-4" aria-hidden="true" />
         </button>
-        <label className="flex items-baseline gap-1">
-          <span className="sr-only">{label}</span>
-          <input
-            type="number"
-            inputMode="numeric"
-            min={min}
-            max={max}
-            value={value}
-            disabled={disabled}
-            onChange={(e) => {
-              const n = Number(e.target.value)
-              if (Number.isFinite(n)) set(Math.round(n))
-            }}
-            className="w-12 bg-transparent text-center text-xl font-semibold text-brown-dark tabular focus:outline-none disabled:opacity-60"
-          />
-          <span className="text-xs text-ink-muted">{unit}</span>
-        </label>
         <button
           type="button"
           disabled={disabled || value >= max}
-          onClick={() => set(value + step)}
-          aria-label={`${label} +`}
-          className="flex h-8 w-8 items-center justify-center rounded-xl bg-muted text-brown-dark transition hover:bg-muted-deep disabled:opacity-40"
+          onClick={() => nudge(1)}
+          aria-label={`${label} +${step}`}
+          className="flex h-9 items-center justify-center rounded-xl bg-muted text-brown-dark transition hover:bg-muted-deep disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>
   )
 }
 
-function SettingsPanel({ locked }: { locked: boolean }) {
+function SettingsPanel({ locked, onClose }: { locked: boolean; onClose: () => void }) {
   const { settings, updateSettings } = useFocusTimer()
   const { t } = useLang()
   const min = t('min', 'mnt')
   return (
-    <div className="mt-5 rounded-3xl border border-line bg-cream-tint/70 p-4 animate-fade-up sm:p-5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <section
+      id="focus-settings"
+      aria-label={t('Timer settings', 'Pengaturan timer')}
+      className="mt-4 rounded-3xl border border-line bg-cream-tint/70 p-3 animate-fade-up sm:p-4"
+    >
+      <div className="mb-3 flex items-center justify-between gap-3 px-1">
+        <h2 className="text-sm font-semibold text-brown-dark">{t('Timer settings', 'Pengaturan timer')}</h2>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg px-2 py-1 text-xs font-semibold text-ink-secondary transition hover:bg-muted hover:text-brown-dark"
+        >
+          {t('Done', 'Selesai')}
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2 [@container(min-width:34rem)]:grid-cols-4">
         <Stepper label={t('Focus', 'Fokus')} value={settings.focus} min={1} max={180} step={5} unit={min} disabled={locked} onChange={(v) => updateSettings({ focus: v })} />
         <Stepper label={t('Short break', 'Jeda singkat')} value={settings.short} min={1} max={60} unit={min} disabled={locked} onChange={(v) => updateSettings({ short: v })} />
         <Stepper label={t('Long break', 'Jeda panjang')} value={settings.long} min={1} max={90} step={5} unit={min} disabled={locked} onChange={(v) => updateSettings({ long: v })} />
         <Stepper label={t('Rounds', 'Putaran')} value={settings.rounds} min={1} max={10} unit="×" disabled={locked} onChange={(v) => updateSettings({ rounds: v })} />
       </div>
-      {locked ? (
-        <p className="mt-3 text-xs text-ink-muted">{t('Reset the timer to change durations.', 'Ulang timer untuk mengubah durasi.')}</p>
-      ) : null}
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Toggle
-          checked={settings.autoStartBreaks}
-          onChange={(v) => updateSettings({ autoStartBreaks: v })}
-          label={t('Start breaks automatically', 'Mulai jeda otomatis')}
-        />
-        <Toggle
-          checked={settings.autoStartFocus}
-          onChange={(v) => updateSettings({ autoStartFocus: v })}
-          label={t('Start next focus automatically', 'Mulai fokus berikutnya otomatis')}
-        />
+      <p className="mt-3 px-1 text-xs leading-relaxed text-ink-muted">
+        {locked
+          ? t('Reset the timer to change durations.', 'Ulang timer dulu untuk mengubah durasi.')
+          : t(
+              `A long break comes after every ${settings.rounds} focus rounds.`,
+              `Jeda panjang datang setiap ${settings.rounds} putaran fokus.`,
+            )}
+      </p>
+      <div className="mt-3 grid gap-2 [@container(min-width:34rem)]:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-surface px-3.5 py-3">
+          <Toggle
+            checked={settings.autoStartBreaks}
+            onChange={(v) => updateSettings({ autoStartBreaks: v })}
+            label={t('Start breaks automatically', 'Mulai jeda otomatis')}
+          />
+        </div>
+        <div className="rounded-2xl border border-line bg-surface px-3.5 py-3">
+          <Toggle
+            checked={settings.autoStartFocus}
+            onChange={(v) => updateSettings({ autoStartFocus: v })}
+            label={t('Start next focus automatically', 'Mulai fokus berikutnya otomatis')}
+          />
+        </div>
       </div>
-    </div>
+    </section>
   )
 }
 

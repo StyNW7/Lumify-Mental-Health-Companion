@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const current = ++generation.current
     try {
       // Serverless APIs can be cold. Retry gateway errors and network
-      // failures a few times before showing a connection problem.
+      // failures (and a brief rate limit) a few times before showing a connection problem.
       const waits = [2500, 5000, 9000, 15000]
       let next: Profile | undefined
       for (let attempt = 0; ; attempt++) {
@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           next = await api<Profile>('/v1/me')
           break
         } catch (err) {
-          const waking = !(err instanceof ApiError) || [502, 503, 504].includes(err.status)
+          const waking = !(err instanceof ApiError) || [429, 502, 503, 504].includes(err.status)
           if (!waking || attempt >= waits.length || current !== generation.current) throw err
           await new Promise((resolve) => setTimeout(resolve, waits[attempt]))
         }

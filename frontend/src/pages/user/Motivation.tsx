@@ -96,7 +96,7 @@ export default function MotivationPage() {
       <DailyMotivation className="mb-5" />
       <DailyChallenge />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card padding="lg" className="text-center">
           <p className="flex items-center justify-center gap-2 text-sm font-semibold text-brown-dark">
             <Wind className="h-4 w-4 text-apricot" aria-hidden="true" />

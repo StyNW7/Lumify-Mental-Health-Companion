@@ -197,7 +197,7 @@ export function Footer() {
   return (
     <footer className="grain relative border-t border-line bg-gradient-to-b from-cream/70 to-cream/40">
       <div className="container-lumify py-12 lg:py-16">
-        <div className="grid gap-10 md:grid-cols-[1.2fr_2fr]">
+        <div className="grid gap-10 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)]">
           <div className="max-w-sm">
             <div className="flex items-center gap-4">
               <Logo to="" />

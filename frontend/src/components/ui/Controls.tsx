@@ -42,7 +42,7 @@ export function Toggle({ checked, onChange, label, description, disabled, tone =
       >
         <span
           className={cn(
-            'absolute top-[2px] h-[20px] w-[20px] rounded-full bg-white shadow-[0_1px_3px_rgba(82,58,40,0.25)] transition-transform duration-300 ease-lumify',
+            'absolute left-0 top-[2px] h-[20px] w-[20px] rounded-full bg-white shadow-[0_1px_3px_rgba(82,58,40,0.25)] transition-transform duration-300 ease-lumify',
             checked ? 'translate-x-[22px]' : 'translate-x-[2px]',
           )}
         />

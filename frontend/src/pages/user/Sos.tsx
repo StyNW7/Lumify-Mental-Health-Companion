@@ -41,19 +41,19 @@ export default function SosPage() {
             aria-selected={mode === item.key}
             onClick={() => setMode(item.key)}
             className={cn(
-              'flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-300 ease-lumify',
+              'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-xs font-semibold transition-all duration-300 ease-lumify min-[420px]:flex-row min-[420px]:gap-2 min-[420px]:px-3 min-[420px]:py-2.5 min-[420px]:text-sm',
               mode === item.key ? 'bg-surface text-brown-dark shadow-soft' : 'text-ink-secondary hover:text-brown-dark',
             )}
           >
             <item.icon className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden min-[420px]:inline">{t(item.label)}</span>
+            <span className="truncate">{t(item.label)}</span>
           </button>
         ))}
       </div>
 
       <div key={mode} className="animate-fade-up">
         {mode === 'help' ? (
-          <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <Card padding="lg" className="flex flex-col items-center text-center">
               <a
                 href="tel:112"

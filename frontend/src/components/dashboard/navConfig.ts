@@ -33,6 +33,8 @@ export interface NavItem {
   end?: boolean
   /** Section heading, following the Lumify Detect → Support → Grow framework. */
   group?: NavGroup
+  /** Mobile bar only: shown as the raised centre button with the Lumify bear. */
+  featured?: boolean
 }
 
 export const groupLabels: Record<NavGroup, Text> = {
@@ -73,8 +75,8 @@ export const guardianNav: NavItem[] = [
 /** Mobile bottom navigation keeps at most five destinations. */
 export const userMobileNav: NavItem[] = [
   { to: '/app/user', label: { en: 'Home', id: 'Beranda' }, icon: LayoutDashboard, end: true },
-  { to: '/app/user/lumify', label: { en: 'Lumify', id: 'Lumify' }, icon: Mic },
   { to: '/app/user/mood', label: { en: 'Mood', id: 'Mood' }, icon: TrendingUp },
+  { to: '/app/user/lumify', label: { en: 'Lumify', id: 'Lumify' }, icon: Mic, featured: true },
   { to: '/app/user/focus', label: { en: 'Focus', id: 'Fokus' }, icon: Timer },
 ]
 

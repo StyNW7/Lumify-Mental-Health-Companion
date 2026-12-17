@@ -430,47 +430,81 @@ export function DashboardShell({
         </main>
       </div>
 
-      {/* Mobile bottom navigation */}
+      {/* Mobile bottom navigation: floating glass bar, Lumify raised in the centre */}
       <nav
         aria-label={t('Primary', 'Utama')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 rounded-[28px] border border-white/60 bg-surface/55 shadow-[0_10px_40px_rgba(82,58,40,0.16),inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-surface/60 lg:hidden"
       >
-        <ul className="flex items-stretch">
-          {mobileNav.map((item) => (
-            <li key={item.to} className="flex-1">
-              <NavLink
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    'relative flex min-h-[60px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors duration-200',
-                    isActive ? 'text-apricot-700' : 'text-ink-muted',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={cn(
-                        'absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-gradient-to-r from-apricot to-custard transition-opacity duration-300',
-                        isActive ? 'opacity-100' : 'opacity-0',
-                      )}
-                      aria-hidden="true"
-                    />
-                    <item.icon className="h-5 w-5" aria-hidden="true" />
-                    <span className="truncate">{t(item.label)}</span>
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
+        <ul className="flex items-stretch px-1.5">
+          {mobileNav.map((item) =>
+            item.featured ? (
+              <li key={item.to} className="flex-1">
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cn(
+                      'group relative flex min-h-[64px] flex-col items-center justify-end gap-1 pb-2 text-[11px] font-semibold transition-colors duration-200',
+                      isActive ? 'text-apricot-700' : 'text-brown',
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={cn(
+                          'absolute -top-7 left-1/2 flex h-[62px] w-[62px] -translate-x-1/2 items-center justify-center rounded-full bg-gradient-to-br from-apricot-300 via-apricot to-apricot-700 p-[3px] shadow-[0_8px_24px_rgba(212,149,77,0.45)] ring-4 ring-surface/90 transition-transform duration-300 ease-lumify group-active:scale-95',
+                          isActive && 'scale-105',
+                        )}
+                        aria-hidden="true"
+                      >
+                        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-cream">
+                          <img src="/images/brand/lumify-bear.webp" alt="" className="h-[46px] w-[46px] object-contain" draggable={false} />
+                        </span>
+                      </span>
+                      <span className="truncate">{t(item.label)}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ) : (
+              <li key={item.to} className="flex-1">
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex min-h-[64px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors duration-200',
+                      isActive ? 'font-semibold text-apricot-700' : 'text-ink-muted',
+                    )
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={cn(
+                          'flex h-8 w-12 items-center justify-center rounded-full transition-colors duration-300',
+                          isActive ? 'bg-apricot/15' : 'bg-transparent',
+                        )}
+                      >
+                        <item.icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="truncate">{t(item.label)}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ),
+          )}
           <li className="flex-1">
             <button
               type="button"
               onClick={() => setMoreOpen(true)}
-              className="flex min-h-[60px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium text-ink-muted"
+              className="flex min-h-[64px] w-full flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium text-ink-muted"
             >
-              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+              <span className="flex h-8 w-12 items-center justify-center">
+                <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
+              </span>
               {t('More', 'Lainnya')}
             </button>
           </li>

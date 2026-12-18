@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   NavLink,
   Outlet,
@@ -29,6 +29,7 @@ import type { NavItem } from './navConfig'
 import type { Role } from '../../types'
 import { DisplayToggles } from '../ui/Toggles'
 import { DemoBanner } from './DemoBanner'
+import { CommandPalette, CommandTrigger } from './CommandPalette'
 import { AboutTourBar } from '../about/AboutTourBar'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
@@ -67,7 +68,10 @@ export function DashboardShell({
   const tabletOverlay = usePresence(tabletOpen && !isDesktop)
   const rail = isDesktop ? collapsed : !tabletOpen
   const mainRef = useRef<HTMLElement>(null)
+  const navListRef = useRef<HTMLUListElement>(null)
+  const [indicator, setIndicator] = useState<{ top: number; height: number; ready: boolean } | null>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
   const toggleCollapsed = useCallback(() => {
@@ -98,6 +102,18 @@ export function DashboardShell({
         event.preventDefault()
         toggleCollapsed()
       }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
+        return
+      }
+      // "/" opens search too, unless the person is typing somewhere.
+      const target = event.target as HTMLElement | null
+      const typing = target?.closest('input, textarea, select, [contenteditable="true"]')
+      if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault()
+        setPaletteOpen(true)
+      }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
@@ -116,6 +132,29 @@ export function DashboardShell({
       )
     }
   }, [location.pathname])
+
+  // One highlight glides between items instead of each item lighting up on its own.
+  useLayoutEffect(() => {
+    const list = navListRef.current
+    if (!list) return
+    const place = () => {
+      const active = list.querySelector<HTMLElement>('a[aria-current="page"]')
+      if (!active) {
+        setIndicator(null)
+        return
+      }
+      setIndicator((prev) => ({
+        top: active.offsetTop,
+        height: active.offsetHeight,
+        // Animate only once the pill has a first position, so it never flies in from the top.
+        ready: prev !== null,
+      }))
+    }
+    place()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    observer?.observe(list)
+    return () => observer?.disconnect()
+  }, [location.pathname, rail])
 
   const current = nav.find((item) =>
     item.end
@@ -163,7 +202,7 @@ export function DashboardShell({
           railMode ? 'px-2' : 'px-3',
         )}
       >
-        <ul className="space-y-1">
+        <ul ref={navListRef} className="relative space-y-1">
           {nav.map((item, index) => (
             <li key={item.to}>
               {item.group && item.group !== nav[index - 1]?.group ? (
@@ -196,35 +235,18 @@ export function DashboardShell({
                 aria-label={railMode ? t(item.label) : undefined}
                 className={({ isActive }) =>
                   cn(
-                    'group relative flex items-center rounded-2xl text-sm font-medium transition-all duration-200 ease-lumify',
+                    'group relative z-[1] flex items-center rounded-2xl text-sm font-medium transition-all duration-200 ease-lumify',
                     railMode
                       ? 'h-11 w-full justify-center'
                       : 'gap-3 px-3.5 py-2.5',
                     isActive
-                      ? 'bg-gradient-to-r from-apricot-100 to-apricot-50 text-brown-dark shadow-[inset_0_0_0_1px_rgba(212,149,77,0.22)]'
+                      ? 'text-brown-dark'
                       : 'text-ink-secondary hover:bg-cream/70 hover:text-brown-dark',
                   )
                 }
               >
                 {({ isActive }) => (
                   <>
-                    {/* Indicator rail: vertical bar when expanded, dot when collapsed */}
-                    <span
-                      className={cn(
-                        'absolute rounded-full bg-gradient-to-b from-apricot-400 to-apricot transition-all duration-300 ease-lumify',
-                        railMode
-                          ? 'bottom-1 left-1/2 h-1 -translate-x-1/2'
-                          : 'left-0 top-1/2 w-1 -translate-y-1/2',
-                        isActive
-                          ? railMode
-                            ? 'w-4 opacity-100'
-                            : 'h-5 opacity-100'
-                          : railMode
-                            ? 'w-0 opacity-0'
-                            : 'h-0 opacity-0',
-                      )}
-                      aria-hidden="true"
-                    />
                     <item.icon
                       className={cn(
                         'h-[18px] w-[18px] shrink-0 transition-colors duration-200',
@@ -246,6 +268,16 @@ export function DashboardShell({
               </NavLink>
             </li>
           ))}
+          {indicator ? (
+            <li
+              aria-hidden="true"
+              className={cn(
+                'pointer-events-none absolute inset-x-0 z-0 !mt-0 rounded-2xl bg-gradient-to-r from-apricot-100 to-apricot-50 shadow-[inset_0_0_0_1px_rgba(212,149,77,0.22)]',
+                indicator.ready && 'transition-[top,height] duration-500 ease-lumify motion-reduce:transition-none',
+              )}
+              style={{ top: indicator.top, height: indicator.height }}
+            />
+          ) : null}
         </ul>
       </nav>
 
@@ -357,6 +389,7 @@ export function DashboardShell({
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              <CommandTrigger onClick={() => setPaletteOpen(true)} />
               <DisplayToggles className="hidden md:flex" />
               <NotificationBell
                 audience={role}
@@ -523,6 +556,7 @@ export function DashboardShell({
           {logoutError}
         </div>
       )}
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} nav={nav} role={role} />
       <NotificationCenter
         open={notificationsOpen}
         onClose={() => setNotificationsOpen(false)}

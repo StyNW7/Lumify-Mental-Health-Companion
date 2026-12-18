@@ -690,7 +690,7 @@ function StepNav({ need, provider }: { need: Need; provider: Provider | null }) 
     <nav aria-label={t('Your path to support', 'Langkahmu menuju bantuan')} className="mb-6 print:hidden">
       <ol className="relative grid gap-5 md:grid-cols-3 md:gap-8">
         {/* The path that ties the three steps together */}
-        <svg viewBox="0 0 1000 40" preserveAspectRatio="none" className="pointer-events-none absolute left-6 right-6 top-[22px] hidden h-10 md:block" aria-hidden="true">
+        <svg viewBox="0 0 1000 40" preserveAspectRatio="none" className="pointer-events-none absolute left-6 top-[22px] hidden h-10 w-[calc(100%-3rem)] md:block" aria-hidden="true">
           <path d="M10 18C180 -4 320 40 500 18S820 -4 990 18" fill="none" className="stroke-apricot-300" strokeWidth="2.5" strokeDasharray="2 10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         </svg>
         {steps.map((s, i) => (

@@ -56,6 +56,15 @@ export default function JournalCheckInsPage() {
   const [historyTab, setHistoryTab] = useState<HistoryTab | null>(null)
   const [composing, setComposing] = useState(params.get('write') === '1')
   const [readingId, setReadingId] = useState<string | null>(null)
+  // Links such as ?check=who5 or ?write=1 also work while this page is already open
+  // (from the command palette, insights, or notifications).
+  const paramWrite = params.get('write') === '1'
+  const [seenParams, setSeenParams] = useState(`${paramCheck}|${paramWrite}`)
+  if (seenParams !== `${paramCheck}|${paramWrite}`) {
+    setSeenParams(`${paramCheck}|${paramWrite}`)
+    if (paramCheck === 'who5' || paramCheck === 'digital_balance') setCheckKind(paramCheck)
+    if (paramWrite) setComposing(true)
+  }
   const [editing, setEditing] = useState(false)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const [dayOpen, setDayOpen] = useState(false)
@@ -152,8 +161,8 @@ export default function JournalCheckInsPage() {
           <Card padding="lg" className="h-full space-y-4">
             <h2 className="text-[17px] font-semibold tracking-headline text-brown-dark">{t('Mood overview', 'Ringkasan mood')}</h2>
             <RemoteState remote={trend} />
-            {trend.value && <TrendChart value={trend.value} />}
-            <PrivacyNote>{t('Counts of recorded labels, not a clinical score.', 'Jumlah label yang tercatat, bukan skor klinis.')}</PrivacyNote>
+            {trend.value && <TrendChart value={trend.value} variant="level" />}
+            <PrivacyNote>{t('The average of the labels you chose each day, not a clinical score.', 'Rata-rata label yang kamu pilih tiap hari, bukan skor klinis.')}</PrivacyNote>
           </Card>
         </div>
 
@@ -316,7 +325,7 @@ export default function JournalCheckInsPage() {
 
 function CheckBubble({ label, hint, onClick, children }: { label: string; hint: string; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="group flex w-[120px] flex-col items-center gap-2 text-center focus-visible:outline-none">
+    <button type="button" onClick={onClick} className="group flex w-[136px] flex-col items-center gap-2 text-center focus-visible:outline-none">
       <span className="flex h-[88px] w-[88px] items-center justify-center rounded-full border border-custard/50 bg-gradient-to-br from-cream to-apricot-50 shadow-card transition-all duration-300 ease-lumify group-hover:-translate-y-0.5 group-hover:border-apricot-300 group-hover:shadow-soft group-focus-visible:ring-2 group-focus-visible:ring-apricot">
         {children}
       </span>
@@ -347,9 +356,14 @@ function JournalDayCard({
   const mood = entry ? parse(entry).mood : null
 
   return (
-    <Card padding="lg" className="relative flex min-h-[260px] flex-1 flex-col overflow-hidden">
+    <Card padding="lg" className="group/day relative flex min-h-[260px] flex-1 flex-col overflow-hidden">
       {entry ? (
-        <span className="absolute inset-y-0 left-0 w-1" style={{ background: mood ? moodByValue[mood].color : 'rgb(var(--c-line-strong))' }} aria-hidden="true" />
+        // A soft wash in the colour of that day's mood, instead of a hard stripe.
+        <span
+          className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full opacity-[0.16] blur-3xl"
+          style={{ background: mood ? moodByValue[mood].color : 'rgb(var(--c-apricot-300))' }}
+          aria-hidden="true"
+        />
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-eyebrow text-ink-muted">
@@ -381,12 +395,25 @@ function JournalDayCard({
         <>
           <h2 className="mt-3 font-serif text-[24px] leading-snug text-brown-dark">{entry.topic}</h2>
           <p className="mt-2 line-clamp-[12] whitespace-pre-line text-sm leading-relaxed text-ink-secondary">{entry.reflection}</p>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-            {mood ? <MoodChip mood={mood} /> : <span />}
-            <Button variant="secondary" size="sm" onClick={() => onOpen(entry.id)}>
-              {t('View more', 'Lihat selengkapnya')}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Button>
+          {mood ? (
+            <div className="mt-4">
+              <MoodChip mood={mood} />
+            </div>
+          ) : null}
+          <div className="relative mt-auto flex items-end justify-between gap-3 pt-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => onOpen(entry.id)}>
+                {t('View more', 'Lihat selengkapnya')}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+              {isToday ? null : (
+                <Button variant="ghost" size="sm" onClick={onWrite}>
+                  <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('Write today', 'Tulis hari ini')}
+                </Button>
+              )}
+            </div>
+            <LumifyBear pose="reading" className="-mb-2 -mr-2 hidden w-20 shrink-0 opacity-90 transition-transform duration-500 ease-lumify group-hover/day:-rotate-3 group-hover/day:scale-105 sm:block" />
           </div>
         </>
       ) : loading ? null : (

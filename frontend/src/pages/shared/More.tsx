@@ -504,8 +504,14 @@ export function MorePage({ role }: { role: 'user' | 'guardian' }) {
             aria-selected={i === index}
             aria-label={t(item.label)}
             onClick={() => go(i)}
-            className={cn('h-2 rounded-full transition-all duration-300', i === index ? 'w-6 bg-apricot' : 'w-2 bg-line-strong hover:bg-apricot-300')}
-          />
+            // A 24px tall hit area around the small visible dot.
+            className="group flex h-6 items-center px-0.5"
+          >
+            <span
+              aria-hidden="true"
+              className={cn('block h-2 rounded-full transition-all duration-300', i === index ? 'w-6 bg-apricot' : 'w-2 bg-line-strong group-hover:bg-apricot-300')}
+            />
+          </button>
         ))}
       </div>
     </>

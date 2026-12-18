@@ -144,6 +144,23 @@ export default {
         },
         /* Exits: quicker than entrances, easing away rather than snapping. */
         'fade-out': { '0%': { opacity: '1' }, '100%': { opacity: '0' } },
+        /* A happy little hop when a mood is chosen. */
+        'bear-pop': {
+          '0%': { transform: 'scale(1) rotate(0)' },
+          '35%': { transform: 'scale(1.16) rotate(-6deg) translateY(-3px)' },
+          '65%': { transform: 'scale(.97) rotate(3deg)' },
+          '100%': { transform: 'scale(1.06) rotate(0)' },
+        },
+        /* Petals that drift out from the centre after a check-in (see Burst). */
+        burst: {
+          '0%': { opacity: '0', transform: 'translate(-50%, -50%) scale(.4)' },
+          '10%': { opacity: '1' },
+          '45%': {
+            opacity: '1',
+            transform: 'translate(calc(-50% + var(--dx) * .85), calc(-50% + var(--dy) * .85)) rotate(calc(var(--r) * .6)) scale(1)',
+          },
+          '100%': { opacity: '0', transform: 'translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 28px)) rotate(var(--r)) scale(.85)' },
+        },
         'scale-out': {
           '0%': { opacity: '1', transform: 'scale(1)' },
           '100%': { opacity: '0', transform: 'scale(.98) translateY(4px)' },
@@ -193,6 +210,8 @@ export default {
         'slide-in-left': 'slide-in-left .45s cubic-bezier(.22,1,.36,1) both',
         'slide-up': 'slide-up .45s cubic-bezier(.22,1,.36,1) both',
         'fade-out': 'fade-out .28s cubic-bezier(.4,0,.6,1) both',
+        'bear-pop': 'bear-pop .55s cubic-bezier(.22,1,.36,1) both',
+        burst: 'burst 1.5s ease-out both',
         'scale-out': 'scale-out .28s cubic-bezier(.4,0,.6,1) both',
         'slide-down': 'slide-down .28s cubic-bezier(.4,0,.6,1) both',
         'slide-out-right': 'slide-out-right .28s cubic-bezier(.4,0,.6,1) both',

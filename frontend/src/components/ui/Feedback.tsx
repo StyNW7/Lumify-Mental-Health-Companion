@@ -5,6 +5,14 @@ import type { LucideIcon } from 'lucide-react'
 import { Info, ShieldCheck, TriangleAlert } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { Card } from './Card'
+import { CountUp } from '../landing/motion'
+
+/** Animates a value such as "275 mnt" or "64": the leading whole number counts up. */
+function AnimatedValue({ value }: { value: string }) {
+  const match = /^(\d{1,6})(\s?\D.*)?$/.exec(value)
+  if (!match) return <>{value}</>
+  return <CountUp value={Number(match[1])} suffix={match[2] ?? ''} duration={1100} />
+}
 
 interface EmptyStateProps {
   icon: LucideIcon
@@ -169,7 +177,7 @@ export function StatCard({ icon: Icon, label, value, hint, tone = 'surface', tre
             dark ? 'text-cream' : 'text-brown-dark',
           )}
         >
-          {value}
+          <AnimatedValue value={value} />
         </p>
         {hint ? (
           <p className={cn('mt-2.5 text-xs leading-relaxed', dark ? 'text-cream/70' : 'text-ink-muted')}>

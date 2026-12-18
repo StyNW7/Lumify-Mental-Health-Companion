@@ -35,7 +35,7 @@ function dayIndex(date = new Date()) {
   return Math.floor((date.getTime() - start.getTime()) / 86400000)
 }
 
-export function DailyMotivation({ className, aside }: { className?: string; aside?: ReactNode }) {
+export function DailyMotivation({ className, aside, children }: { className?: string; aside?: ReactNode; children?: ReactNode }) {
   const [offset, setOffset] = useState(0)
   const { t } = useLang()
   const note = t(notes[(dayIndex() + offset) % notes.length])
@@ -48,6 +48,7 @@ export function DailyMotivation({ className, aside }: { className?: string; asid
       )}
     >
       <div className={cn('relative', aside && 'grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-6')}>
+        <div className="min-w-0">
         <div className="flex items-start gap-4">
           <LumifyBear pose="love" className="w-14 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -68,6 +69,8 @@ export function DailyMotivation({ className, aside }: { className?: string; asid
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
           </button>
+        </div>
+        {children}
         </div>
         {aside}
       </div>

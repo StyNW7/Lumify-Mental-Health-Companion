@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Clock3, Lock } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Clock3, Lock } from 'lucide-react'
 import { LumifyBear } from '../../components/ui/LumifyBear'
+import { Burst } from '../../components/ui/Burst'
+import { moodScale } from '../../lib/mood'
 import { api, ApiError } from '../../api/client'
 import type { MoodEntry } from '../../api/schema'
 import { Card } from '../../components/ui/Card'
@@ -50,6 +53,16 @@ export function useCheckInLock(entries?: MoodEntry[] | null) {
   return { last, opensAt, remaining, locked: remaining > 0, refresh: () => setNow(Date.now()) }
 }
 
+/** After a check-in, one gentle next step that fits how the person feels (Detect → Support → Grow). */
+const nextStep: Record<MoodEntry['label'], { en: string; id: string; to: string; cta: { en: string; id: string } }> = {
+  very_low: { en: 'Thank you for being honest. Want to breathe together for a minute?', id: 'Terima kasih sudah jujur. Mau bernapas bersama satu menit?', to: '/app/user/toolkit/breathe', cta: { en: 'Breathe with me', id: 'Bernapas bersamaku' } },
+  low: { en: 'Heavy days pass easier when said out loud. Lumify is listening.', id: 'Hari berat lebih ringan saat diceritakan. Lumify siap mendengar.', to: '/app/user/lumify', cta: { en: 'Talk to Lumify', id: 'Ngobrol dengan Lumify' } },
+  neutral: { en: 'An okay day is a fine day. A short focus block can keep it steady.', id: 'Hari yang biasa itu cukup. Blok fokus singkat bisa menjaganya tetap stabil.', to: '/app/user/focus', cta: { en: 'Start focus', id: 'Mulai fokus' } },
+  good: { en: 'Glad to hear it. What made today good? Keep it for later.', id: 'Senang mendengarnya. Apa yang membuat hari ini baik? Simpan untuk nanti.', to: '/app/user/journal?write=1', cta: { en: 'Write it down', id: 'Tuliskan' } },
+  very_good: { en: 'A bright day! Note what helped, so you can find it again.', id: 'Hari yang cerah! Catat apa yang membantu, agar bisa kamu temukan lagi.', to: '/app/user/journal?write=1', cta: { en: 'Write it down', id: 'Tuliskan' } },
+  unknown: { en: 'Not sure is a real answer. Naming small things can help.', id: '“Tidak yakin” juga jawaban. Menamai hal kecil bisa membantu.', to: '/app/user/toolkit', cta: { en: 'Try a grounding exercise', id: 'Coba latihan grounding' } },
+}
+
 export function formatWait(ms: number, t: (en: string, id: string) => string) {
   const total = Math.max(1, Math.ceil(ms / 60000))
   const h = Math.floor(total / 60)
@@ -69,6 +82,7 @@ export function CheckIn({
   compact?: boolean
 }) {
   const [selected, setSelected] = useState<MoodEntry['label'] | null>(null)
+  const [celebrate, setCelebrate] = useState(0)
   const action = useAction()
   const { t, locale } = useLang()
   const lock = useCheckInLock(entries)
@@ -80,6 +94,7 @@ export function CheckIn({
       tone="cream"
       className={cn('mesh-warm relative overflow-hidden', compact ? 'shadow-card' : 'mb-5')}
     >
+      <Burst trigger={celebrate} colors={[...moodScale.map((m) => m.color), '#E9A6A0']} />
       <div className="relative flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[17px] font-semibold tracking-headline text-brown-dark">
@@ -106,8 +121,8 @@ export function CheckIn({
       </div>
 
       {lock.locked && lock.last ? (
-        <div className={cn('relative flex flex-col gap-4 rounded-3xl border border-line bg-surface/80 sm:flex-row sm:items-center', compact ? 'mt-4 p-4' : 'mt-5 p-5')}>
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-cream">
+        <div className={cn('relative flex animate-scale-in flex-col gap-4 rounded-3xl border border-line bg-surface/80 sm:flex-row sm:items-center', compact ? 'mt-4 p-4' : 'mt-5 p-5')}>
+          <div className={cn('flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-cream', celebrate > 0 && 'animate-bear-pop')}>
             <LumifyBear pose={options.find((o) => o.label === lock.last!.label)?.pose ?? 'neutral'} className="w-16" />
           </div>
           <div className="min-w-0 flex-1">
@@ -128,9 +143,26 @@ export function CheckIn({
               </b>
               . {t('Meanwhile, journaling or a breathing break still helps.', 'Sementara itu, menulis jurnal atau jeda napas tetap membantu.')}
             </p>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
+            <div
+              className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted"
+              role="progressbar"
+              aria-label={t('Time until the next check-in', 'Waktu menuju check-in berikutnya')}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress * 100)}
+            >
               <span className="block h-full rounded-full bg-apricot transition-all duration-600" style={{ width: `${progress * 100}%` }} />
             </div>
+            <Link
+              to={nextStep[lock.last.label].to}
+              className="group mt-3 flex items-center gap-3 rounded-2xl bg-cream/80 px-3.5 py-2.5 text-sm text-brown transition-colors hover:bg-apricot-50"
+            >
+              <span className="min-w-0 flex-1">{t(nextStep[lock.last.label])}</span>
+              <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-apricot-800">
+                {t(nextStep[lock.last.label].cta)}
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </span>
+            </Link>
           </div>
         </div>
       ) : (
@@ -143,12 +175,21 @@ export function CheckIn({
               disabled={action.busy}
               onClick={() => setSelected(label)}
               className={cn(
-                'flex flex-col items-center justify-center rounded-2xl border transition-colors focus-visible:ring-2 focus-visible:ring-apricot',
+                'group flex flex-col items-center justify-center rounded-2xl border transition-all duration-300 ease-lumify focus-visible:ring-2 focus-visible:ring-apricot active:scale-95',
                 compact ? 'gap-1.5 px-2 py-2.5' : 'min-h-24 gap-3 px-3 py-4',
-                selected === label ? 'border-apricot bg-surface shadow-card ring-2 ring-apricot/20' : 'border-custard/40 bg-surface/50 hover:bg-surface',
+                selected === label
+                  ? 'border-apricot bg-surface shadow-card ring-2 ring-apricot/20'
+                  : cn('border-custard/40 bg-surface/50 hover:-translate-y-0.5 hover:bg-surface hover:shadow-card', selected && 'opacity-70 hover:opacity-100'),
               )}
             >
-              <div className={cn('flex items-center justify-center', compact ? 'h-11' : 'h-16')}>
+              <div
+                key={selected === label ? 'on' : 'off'}
+                className={cn(
+                  'flex items-center justify-center transition-transform duration-300 ease-lumify',
+                  compact ? 'h-11' : 'h-16',
+                  selected === label ? 'animate-bear-pop' : 'group-hover:-rotate-3 group-hover:scale-105',
+                )}
+              >
                 <LumifyBear pose={pose} className={compact ? (pose === 'thinking' ? 'w-9' : 'w-11') : pose === 'thinking' ? 'w-12' : 'w-16'} />
               </div>
               <span className={cn('font-medium text-brown-dark', compact ? 'text-xs' : 'text-sm')}>{words(label)}</span>
@@ -184,6 +225,7 @@ export function CheckIn({
                 }
                 if (selected) writeStorage(LAST_KEY, { at: Date.now(), label: selected })
                 setSelected(null)
+                setCelebrate((n) => n + 1)
                 lock.refresh()
                 onSaved()
               }, t('Check-in saved. See you in 6 hours.', 'Check-in tersimpan. Sampai jumpa 6 jam lagi.'))

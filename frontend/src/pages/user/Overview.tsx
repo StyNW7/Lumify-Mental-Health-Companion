@@ -32,6 +32,8 @@ import { RemoteState } from '../connected/shared'
 import { CheckIn } from '../connected/CheckIn'
 import { DailyMotivation } from '../../components/dashboard/Wellbeing'
 import { bandLabel } from './WellbeingCheck'
+import { isMoodLevel, moodByValue, scoreColor } from '../../lib/mood'
+import { cn } from '../../lib/cn'
 
 const DAY = 86400000
 
@@ -164,6 +166,57 @@ function buildInsights(input: {
   return out.slice(0, 3)
 }
 
+/** The last seven days at a glance: one dot per day, coloured by how it felt. */
+function WeekStrip({ moods, now }: { moods: MoodEntry[] | null; now: number }) {
+  const { t, locale } = useLang()
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(now - (6 - i) * DAY)
+    const key = date.toDateString()
+    const entries = (moods ?? []).filter((m) => new Date(m.occurred_at).toDateString() === key)
+    const scored = entries.filter((m) => isMoodLevel(m.label))
+    const avg = scored.length ? scored.reduce((n, m) => n + moodByValue[m.label as keyof typeof moodByValue].score, 0) / scored.length : null
+    return { date, count: entries.length, avg, today: i === 6 }
+  })
+  const checked = days.filter((d) => d.count > 0).length
+  return (
+    <div className="mt-6 rounded-3xl border border-line/70 bg-surface/70 p-4 sm:ml-[72px]">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm font-semibold text-brown-dark">{t('Your week', 'Minggumu')}</p>
+        <p className="text-xs text-ink-muted">
+          {moods ? t(`Checked in on ${checked} of 7 days`, `Check-in ${checked} dari 7 hari`) : '…'}
+        </p>
+      </div>
+      <ol className="mt-3 grid grid-cols-7 gap-1.5">
+        {days.map((d, i) => {
+          const label = d.date.toLocaleDateString(locale, { weekday: 'short' })
+          const full = d.date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })
+          return (
+            <li
+              key={i}
+              className="flex animate-fade-up flex-col items-center gap-1.5"
+              style={{ animationDelay: `${120 + i * 60}ms` }}
+              title={d.count ? `${full}: ${d.count} check-in` : full}
+            >
+              <span
+                className={cn(
+                  'flex h-9 w-9 items-center justify-center rounded-full transition-transform duration-300 ease-lumify hover:scale-110',
+                  d.avg == null && 'border border-dashed border-line-strong bg-transparent',
+                  d.today && 'ring-2 ring-apricot/40 ring-offset-2 ring-offset-surface',
+                )}
+                style={d.avg != null ? { background: scoreColor(d.avg) } : undefined}
+              >
+                <span className="sr-only">{full}</span>
+                {d.count > 1 ? <span className="text-[11px] font-semibold text-white" aria-hidden="true">{d.count}</span> : null}
+              </span>
+              <span className={cn('text-[11px]', d.today ? 'font-semibold text-brown-dark' : 'text-ink-muted')}>{label}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
 export default function Overview() {
   const { user } = useAuth()
   const { t } = useLang()
@@ -180,11 +233,11 @@ export default function Overview() {
   const insights = moods && checks ? buildInsights({ moods, checks, focus, now }) : []
 
   const quickActions = [
-    { icon: ClipboardCheck, label: t('Wellbeing check', 'Cek kesejahteraan'), to: '/app/user/journal?check=who5' },
-    { icon: Timer, label: t('Focus', 'Fokus'), to: '/app/user/focus' },
-    { icon: Wind, label: t('Grounding', 'Grounding'), to: '/app/user/toolkit' },
-    { icon: NotebookPen, label: t('Journal', 'Jurnal'), to: '/app/user/journal' },
-    { icon: Users, label: t('Circle of Trust', 'Lingkar Kepercayaan'), to: '/app/user/circle' },
+    { icon: ClipboardCheck, label: t('Wellbeing check', 'Cek kesejahteraan'), hint: t('WHO-5, 1 min', 'WHO-5, 1 menit'), to: '/app/user/journal?check=who5' },
+    { icon: Timer, label: t('Focus', 'Fokus'), hint: t('25 min + a real break', '25 mnt + jeda'), to: '/app/user/focus' },
+    { icon: Wind, label: t('Grounding', 'Grounding'), hint: t('Calm in 1 min', 'Tenang dalam 1 mnt'), to: '/app/user/toolkit' },
+    { icon: NotebookPen, label: t('Journal', 'Jurnal'), hint: t('Private reflection', 'Refleksi privat'), to: '/app/user/journal?write=1' },
+    { icon: Users, label: t('Circle of Trust', 'Lingkar Kepercayaan'), hint: t('People you trust', 'Orang terpercaya'), to: '/app/user/circle' },
   ]
 
   return (
@@ -210,7 +263,9 @@ export default function Overview() {
             <RemoteState remote={moodRemote} />
           </div>
         }
-      />
+      >
+        <WeekStrip moods={moods ?? null} now={now} />
+      </DailyMotivation>
 
       {/* Row 2: talk to Lumify + balance this week */}
       <div className="mb-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -312,30 +367,44 @@ export default function Overview() {
         />
       </div>
 
-      {/* Row 4: quick actions, centred, with the flower bear beside (desktop) or below (smaller screens) */}
-      <Card padding="none" className="flex flex-col items-center gap-4 overflow-hidden p-5 lg:flex-row lg:gap-6 lg:py-4 lg:pl-8 lg:pr-4">
-        <div className="flex min-w-0 flex-1 flex-col items-center gap-3">
-          <h2 className="flex items-center gap-1.5 self-center text-[15px] font-semibold tracking-headline text-brown-dark lg:self-start">
-            <Zap className="h-4 w-4 text-apricot-700" aria-hidden="true" />
-            {t('Quick actions', 'Aksi cepat')}
-          </h2>
-          <nav aria-label={t('Quick actions', 'Aksi cepat')} className="flex flex-wrap justify-center gap-2 sm:gap-4">
-            {quickActions.map((action) => (
-              <Link
-                key={action.to}
-                to={action.to}
-                title={action.label}
-                className="group flex w-[76px] flex-col items-center gap-1.5 rounded-2xl p-1.5 text-center focus-visible:ring-2 focus-visible:ring-apricot"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cream text-brown transition-all duration-300 group-hover:-translate-y-0.5 group-hover:bg-apricot group-hover:text-white">
-                  <action.icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <span className="text-[11px] font-medium leading-tight text-ink-secondary group-hover:text-brown-dark">{action.label}</span>
-              </Link>
-            ))}
-          </nav>
+      {/* Row 4: quick actions as labelled tiles, with the flower bear cheering them on */}
+      <Card padding="none" className="relative overflow-hidden p-5 sm:p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="flex items-center gap-1.5 text-[15px] font-semibold tracking-headline text-brown-dark">
+                <Zap className="h-4 w-4 text-apricot-700" aria-hidden="true" />
+                {t('Quick actions', 'Aksi cepat')}
+              </h2>
+              <p className="hidden text-xs text-ink-muted md:block">
+                {t('Tip: press', 'Tips: tekan')}{' '}
+                <kbd className="rounded-md border border-line bg-cream px-1.5 py-0.5 font-sans text-[11px] font-semibold text-ink-secondary">Ctrl K</kbd>{' '}
+                {t('to find any feature', 'untuk mencari fitur apa pun')}
+              </p>
+            </div>
+            <nav aria-label={t('Quick actions', 'Aksi cepat')} className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+              {quickActions.map((action, i) => (
+                <Link
+                  key={action.to}
+                  to={action.to}
+                  className={cn(
+                    'group flex flex-col items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 transition-all duration-300 ease-lumify hover:-translate-y-0.5 hover:border-apricot-300 hover:shadow-soft focus-visible:ring-2 focus-visible:ring-apricot active:translate-y-0',
+                    i === quickActions.length - 1 && 'col-span-2 sm:col-span-1',
+                  )}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-cream text-brown transition-all duration-300 ease-lumify group-hover:rotate-[-6deg] group-hover:bg-apricot group-hover:text-white">
+                    <action.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold leading-snug text-brown-dark">{action.label}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-ink-muted">{action.hint}</span>
+                  </span>
+                </Link>
+              ))}
+            </nav>
+          </div>
+          <FlowerBear className="-mb-6 hidden shrink-0 self-end lg:block" />
         </div>
-        <FlowerBear className="-mb-5 shrink-0 lg:-mb-4" />
       </Card>
 
       <p className="mt-8 text-xs leading-relaxed text-ink-muted">

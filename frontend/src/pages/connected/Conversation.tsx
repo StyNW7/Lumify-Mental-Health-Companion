@@ -73,6 +73,12 @@ export function ConversationPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
+  // When the reply service is down, offer other ways to feel better right away.
+  const [unavailable, setUnavailable] = useState(false)
+  const fail = (err: unknown) => {
+    setUnavailable(err instanceof ApiError && err.status === 503)
+    setError(problem(err))
+  }
   const [notice, setNotice] = useState('')
   const [safety, setSafety] = useState(false)
   const [voiceReplies, setVoiceReplies] = useState(canSpeak())
@@ -159,7 +165,7 @@ export function ConversationPage() {
       setMessages(before)
       setDraft(clean)
       if (needsEnglish(err)) setEnglish(true)
-      setError(problem(err))
+      fail(err)
       setPhase(session.current ? 'ready' : 'idle')
     }
   }
@@ -176,7 +182,7 @@ export function ConversationPage() {
       await submit(heard)
     } catch (err) {
       listening.current = null
-      setError(problem(err))
+      fail(err)
       setPhase(session.current ? 'ready' : 'idle')
     }
   }
@@ -202,7 +208,7 @@ export function ConversationPage() {
       }
       remote.reload()
     } catch (err) {
-      setError(problem(err))
+      fail(err)
       setPhase('ready')
     }
   }
@@ -406,6 +412,28 @@ export function ConversationPage() {
                   <p role="alert" className="rounded-xl bg-terracotta-soft px-3 py-2 text-sm text-terracotta-dark">
                     {error}
                   </p>
+                ) : null}
+                {error && unavailable ? (
+                  <div className="rounded-xl border border-line bg-cream-tint px-3 py-2.5">
+                    <p className="text-xs font-medium text-ink-secondary">
+                      {t('While you wait, these can help right now:', 'Sambil menunggu, ini bisa membantu sekarang:')}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {[
+                        { to: '/app/user/toolkit/breathe', label: t('Breathe for 1 minute', 'Bernapas 1 menit') },
+                        { to: '/app/user/journal?write=1', label: t('Write it in your journal', 'Tulis di jurnal') },
+                        { to: '/app/user/circle', label: t('Reach someone you trust', 'Hubungi orang terpercaya') },
+                      ].map((item) => (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          className="rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-brown-dark transition hover:-translate-y-px hover:border-apricot-300"
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
                 ) : null}
                 {notice ? (
                   <p role="status" className="rounded-xl bg-sage-soft px-3 py-2 text-sm text-sage-deep">

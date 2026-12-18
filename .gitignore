@@ -89,3 +89,6 @@ Thumbs.db
 *.log
 tmp/
 .cache/
+video/
+lumify-demo-film/
+

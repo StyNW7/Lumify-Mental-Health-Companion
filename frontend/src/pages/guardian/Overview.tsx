@@ -382,7 +382,7 @@ function SubjectDashboard({ subject, alerts: allAlerts }: { subject: Subject; al
       </div>
 
       {/* Row 4: weekly plan + conversation starter */}
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid items-start gap-5 lg:grid-cols-2 lg:items-stretch">
         <SupportPlan subjectId={subject.id} name={name} />
         <StarterCard name={name} onUse={(text) => setReach({ initial: text })} />
       </div>
@@ -544,9 +544,9 @@ function StarterCard({ name, onUse }: { name: string; onUse: (text: string) => v
   const [copied, setCopied] = useState(false)
   const starter = t(starters[(day + offset) % starters.length])
   return (
-    <Card padding="lg" className="relative overflow-hidden border-apricot-200/70 bg-gradient-to-br from-apricot-100 via-apricot-50 to-custard-soft">
+    <Card padding="lg" className="relative flex flex-col overflow-hidden border-apricot-200/70 bg-gradient-to-br from-apricot-100 via-apricot-50 to-custard-soft">
       <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-surface/60 blur-3xl" />
-      <div className="relative">
+      <div className="relative flex flex-1 flex-col">
         <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-eyebrow text-apricot-800">
           <MessageCircleHeart className="h-3.5 w-3.5" aria-hidden="true" />
           {t('Conversation starter of the day', 'Pembuka obrolan hari ini')}
@@ -596,6 +596,15 @@ function StarterCard({ name, onUse }: { name: string; onUse: (text: string) => v
               </button>
             )
           })}
+        </div>
+
+        {/* Fills the space left beside the taller weekly plan on wide screens */}
+        <div className="mt-auto hidden items-end gap-3 pt-6 lg:flex">
+          <LumifyBear pose="wave" scale={0.4} className="shrink-0" />
+          <p className="mb-3 rounded-2xl rounded-bl-md bg-surface/85 px-4 py-3 text-sm leading-relaxed text-ink-secondary shadow-soft">
+            <span className="font-semibold text-brown-dark">{t('No perfect words needed.', 'Tidak perlu kata-kata sempurna.')}</span>{' '}
+            {t(`A short "thinking of you" means more to ${name} than a long talk at the wrong time.`, `"Lagi kepikiran kamu" yang singkat lebih berarti buat ${name} daripada obrolan panjang di waktu yang kurang tepat.`)}
+          </p>
         </div>
       </div>
     </Card>

@@ -847,6 +847,7 @@ export function LinksPanel({ links: given, contacts }: { links?: RemoteList<Link
         </div>
       ) : null}
 
+      {!sharer ? <AskForInvite /> : null}
       <AcceptInvite onAccepted={links.reload} />
     </Panel>
   )
@@ -1011,6 +1012,89 @@ function LinkCard({ link, grants, reload }: { link: Link; grants: RemoteList<Gra
         </div>
       ) : null}
     </li>
+  )
+}
+
+/**
+ * A supporter cannot create the code themselves: the person who shares always
+ * starts the connection. This drafts the message that asks them to.
+ */
+function AskForInvite() {
+  const { t } = useLang()
+  const { profile } = useAuth()
+  const copy = useCopy()
+  const [name, setName] = useState('')
+  const [kind, setKind] = useState<'guardian' | 'trusted'>('guardian')
+  const me = profile?.display_name?.trim() || t('me', 'aku')
+  const them = name.trim()
+  const role = kind === 'guardian' ? t('Guardian', 'Pendamping') : t('Trusted contact', 'Kontak terpercaya')
+  const message = t(
+    `Hi${them ? ` ${them}` : ''}, I would like to support you on Lumify. No pressure, and you decide what I can see.\n\nIf you are okay with it:\n1. Open Lumify and go to "Circle of Trust"\n2. Add ${me} as a contact (or open my name if I am already there)\n3. Tap "Invite", choose "${role}" and send me the code\n\nI will enter it on my side. Nothing is shared until you approve it.`,
+    `Hai${them ? ` ${them}` : ''}, aku ingin mendampingimu lewat Lumify. Tidak ada paksaan, dan kamu yang menentukan apa yang boleh aku lihat.\n\nKalau kamu mau:\n1. Buka Lumify, masuk ke "Lingkar Kepercayaan"\n2. Tambahkan ${me} sebagai kontak (atau buka namaku kalau sudah ada)\n3. Ketuk "Undang", pilih "${role}" lalu kirim kodenya ke aku\n\nNanti aku masukkan di sisiku. Tidak ada yang dibagikan sebelum kamu setujui.`,
+  )
+  return (
+    <details className="group rounded-2xl border border-apricot-200 bg-apricot-50/60 open:bg-surface">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-brown-dark [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2">
+          <Send className="h-4 w-4 text-apricot-700" aria-hidden="true" />
+          {t('Ask someone to invite you', 'Minta seseorang mengundangmu')}
+        </span>
+        <ChevronRight className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-90" aria-hidden="true" />
+      </summary>
+      <div className="space-y-3 px-4 pb-4">
+        <p className="text-xs leading-relaxed text-ink-secondary">
+          {t(
+            'The invitation code always comes from the person you support, so they stay in charge of what they share. Send them this message and they can create one in a minute.',
+            'Kode undangan selalu dibuat oleh orang yang kamu dampingi, supaya mereka tetap memegang kendali atas apa yang dibagikan. Kirim pesan ini dan mereka bisa membuatnya dalam semenit.',
+          )}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <input
+            className={cn(inputClass, 'text-sm')}
+            value={name}
+            maxLength={60}
+            placeholder={t('Their name (optional)', 'Namanya (opsional)')}
+            aria-label={t('Their name', 'Namanya')}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <div className="flex rounded-xl border border-line bg-background p-1" role="radiogroup" aria-label={t('You would be their', 'Kamu akan menjadi')}>
+            {(
+              [
+                ['guardian', t('Guardian', 'Pendamping')],
+                ['trusted', t('Trusted contact', 'Kontak terpercaya')],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={kind === value}
+                onClick={() => setKind(value)}
+                className={cn('rounded-lg px-3 py-1.5 text-xs font-semibold transition', kind === value ? 'bg-surface text-brown-dark shadow-soft' : 'text-ink-muted hover:text-brown-dark')}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="whitespace-pre-line rounded-2xl border border-line bg-cream-tint/60 p-3 text-xs leading-relaxed text-ink-secondary">{message}</p>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-apricot-400 to-apricot px-3 py-2 text-xs font-semibold text-white shadow-soft transition hover:brightness-105"
+          >
+            <Send className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('Send via WhatsApp', 'Kirim lewat WhatsApp')}
+          </a>
+          <Button size="sm" variant="secondary" onClick={() => void copy(message, t('Message', 'Pesan'))}>
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('Copy message', 'Salin pesan')}
+          </Button>
+        </div>
+      </div>
+    </details>
   )
 }
 

@@ -89,8 +89,8 @@ function CoachHub() {
       <div className="mb-6 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card padding="lg" className="relative overflow-hidden border-apricot-200/70 bg-gradient-to-br from-apricot-100 via-apricot-50 to-custard-soft">
           <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-surface/60 blur-3xl" />
-          <LumifyBear pose="reading" className="pointer-events-none absolute -bottom-2 right-4 hidden w-28 sm:block lg:w-32" />
-          <div className="relative sm:pr-36">
+          <LumifyBear pose="reading" className="pointer-events-none absolute -bottom-3 right-2 hidden w-44 sm:block lg:w-52" />
+          <div className="relative sm:pr-48 lg:pr-56">
             <Badge tone={hasOpenAlert ? 'terracotta' : 'apricot'} dot pulse={hasOpenAlert}>
               {hasOpenAlert ? t('Recommended now', 'Disarankan sekarang') : t('Start here', 'Mulai dari sini')}
             </Badge>

@@ -54,10 +54,10 @@ export default function SosPage() {
       <div key={mode} className="animate-fade-up">
         {mode === 'help' ? (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-            <Card padding="lg" className="flex flex-col items-center text-center">
+            <Card padding="lg" className="flex flex-col items-center justify-center text-center">
               <a
                 href="tel:112"
-                className="group relative mt-2 flex h-44 w-44 flex-col items-center justify-center rounded-full bg-gradient-to-b from-terracotta to-terracotta-dark text-white shadow-[0_12px_36px_rgba(181,101,79,0.4)] transition-transform duration-300 hover:scale-[1.03]"
+                className="group relative flex h-44 w-44 flex-col items-center justify-center rounded-full bg-gradient-to-b from-terracotta to-terracotta-dark text-white shadow-[0_12px_36px_rgba(181,101,79,0.4)] transition-transform duration-300 hover:scale-[1.03]"
               >
                 <span className="absolute inset-0 animate-ring-out rounded-full bg-terracotta/40" aria-hidden="true" />
                 <PhoneCall className="relative h-9 w-9" aria-hidden="true" />

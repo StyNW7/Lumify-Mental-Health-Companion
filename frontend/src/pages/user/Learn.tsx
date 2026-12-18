@@ -71,20 +71,21 @@ export default function LearnPage() {
               style={{ background: `radial-gradient(120% 120% at 100% 0%, ${topicOf(featured.topic).color}33, transparent 60%)` }}
               aria-hidden="true"
             />
-            <div className="relative flex flex-col gap-6 p-7 sm:flex-row sm:items-center sm:p-9">
-              <div className="min-w-0 flex-1">
+            <div className="relative flex h-full flex-col gap-6 p-7 pb-0 sm:flex-row sm:items-stretch sm:p-9 sm:pb-0">
+              <div className="flex min-w-0 flex-1 flex-col sm:pb-9">
                 <p className="inline-flex items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1 text-xs font-semibold text-apricot-800 shadow-card">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   {t('Recommended for you', 'Rekomendasi untukmu')}
                 </p>
                 <h2 className="mt-4 font-serif text-[30px] leading-[1.15] text-brown-dark sm:text-[34px]">{t(featured.title)}</h2>
                 <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-[15px]">{t(featured.summary)}</p>
-                <p className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brown-dark">
+                <span className="hidden flex-1 sm:block" aria-hidden="true" />
+                <span className="mt-8 inline-flex h-11 items-center gap-2 self-start rounded-full bg-gradient-to-b from-apricot-400 to-apricot px-5 text-sm font-semibold text-white shadow-apricot-glow transition-[filter] group-hover:brightness-[1.06]">
                   {t('Start reading', 'Mulai membaca')}
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                </p>
+                </span>
               </div>
-              <LumifyBear pose={featured.pose} className="mx-auto w-36 sm:w-44" />
+              <LumifyBear pose={featured.pose} className="mx-auto w-44 self-end sm:mx-0 sm:w-56 lg:w-64" />
             </div>
           </Card>
         </button>
@@ -229,7 +230,7 @@ function ArticleCard({
           >
             {t(tp.label)}
           </span>
-          <LumifyBear pose={article.pose} className="relative mb-2 w-24 transition-transform duration-500 ease-lumify group-hover:-translate-y-1 group-hover:scale-105" />
+          <LumifyBear pose={article.pose} scale={0.55} className="relative mb-2 transition-transform duration-500 ease-lumify group-hover:-translate-y-1 group-hover:scale-105" />
         </div>
         <div className="flex flex-1 flex-col p-5">
           <h3 className="text-[16px] font-semibold leading-snug tracking-headline text-brown-dark">{t(article.title)}</h3>

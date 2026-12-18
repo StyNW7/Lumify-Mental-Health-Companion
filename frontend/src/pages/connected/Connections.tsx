@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../api/client'
+import { LumifyBear } from '../../components/ui/LumifyBear'
 import type {
   Contact,
   Link,
@@ -134,8 +135,8 @@ export function CirclePage() {
     >
       <HowItWorks />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <Panel>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-stretch">
+        <Panel className="flex flex-col">
           <div className="flex items-center justify-between gap-3">
             <h2 className="flex items-center gap-2 text-[17px] font-semibold text-brown-dark">
               {t('Contacts', 'Kontak')}
@@ -206,13 +207,25 @@ export function CirclePage() {
           ) : list.length ? (
             <p className="py-4 text-center text-sm text-ink-muted">{t('No contact matches your search.', 'Tidak ada kontak yang cocok.')}</p>
           ) : null}
+
+          <div className="!mt-auto hidden items-end gap-4 border-t border-line pt-6 lg:flex">
+            <LumifyBear pose="love" scale={0.45} />
+            <div className="mb-2 rounded-2xl rounded-bl-sm bg-cream px-4 py-3 text-sm leading-relaxed">
+              <p className="font-semibold text-brown-dark">{t('Who should be here?', 'Siapa yang sebaiknya ada di sini?')}</p>
+              <p className="mt-0.5 text-ink-secondary">
+                {t(
+                  'Two or three people you could call at any hour: a parent, a close friend, a sibling. You can change this any time.',
+                  'Dua atau tiga orang yang bisa kamu hubungi kapan saja: orang tua, sahabat, saudara. Kamu bisa mengubahnya kapan pun.',
+                )}
+              </p>
+            </div>
+          </div>
         </Panel>
 
-        <div className="space-y-5">
-          <LinksPanel links={links} contacts={list} />
-          <SupportRequestsPanel contacts={list} hideWhenEmpty />
-        </div>
+        <LinksPanel links={links} contacts={list} />
       </div>
+
+      <SupportRequestsPanel contacts={list} hideWhenEmpty />
 
       <AddContactDialog
         open={adding}

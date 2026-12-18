@@ -1,3 +1,4 @@
+import { cn } from '../../lib/cn'
 import type { ReactNode } from 'react'
 import { PageHeader, EmptyState } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
@@ -21,9 +22,9 @@ export function Screen({
     </div>
   )
 }
-export function Panel({ children }: { children: ReactNode }) {
+export function Panel({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <Card padding="lg" className="space-y-4">
+    <Card padding="lg" className={cn('space-y-4', className)}>
       {children}
     </Card>
   )

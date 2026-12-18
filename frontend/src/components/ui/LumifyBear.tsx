@@ -28,9 +28,16 @@ export type BearPose = keyof typeof bearCrops
 export function LumifyBear({
   pose = 'wave',
   className,
+  scale,
 }: {
   pose?: BearPose
   className?: string
+  /**
+   * Draw the pose at this fraction of its size on the sheet. Every pose is
+   * drawn on the same sheet at the same bear size, so one scale keeps bears
+   * equally big side by side, whatever their pose.
+   */
+  scale?: number
 }) {
   const id = useId()
   const [x, y, width, height] = bearCrops[pose]
@@ -42,6 +49,7 @@ export function LumifyBear({
       viewBox={`${x} ${y} ${width} ${height}`}
       width={width}
       height={height}
+      style={scale ? { width: width * scale } : undefined}
       className={cn(
         'pointer-events-none block h-auto shrink-0 overflow-hidden mix-blend-multiply dark:mix-blend-normal',
         className,

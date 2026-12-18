@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { FlipCard } from '../../components/dashboard/FlipCard'
+import { LumifyBear, type BearPose } from '../../components/ui/LumifyBear'
 import {
   Activity,
   AlertTriangle,
@@ -692,9 +694,10 @@ function StepNav({ need, provider }: { need: Need; provider: Provider | null }) 
 
 function CareGuide() {
   const { t } = useLang()
-  const options: { icon: LucideIcon; title: string; who: string; when: string; cost: string }[] = [
+  const options: { icon: LucideIcon; pose: BearPose; title: string; who: string; when: string; cost: string }[] = [
     {
       icon: UserRound,
+      pose: 'threeQuarter',
       title: t('Psychologist', 'Psikolog'),
       who: t('Talk therapy (e.g. CBT), assessment, coping skills.', 'Terapi bicara (mis. CBT), asesmen, keterampilan coping.'),
       when: t('Stress, anxiety, low mood, relationship or study problems.', 'Stres, cemas, mood turun, masalah hubungan atau kuliah.'),
@@ -702,6 +705,7 @@ function CareGuide() {
     },
     {
       icon: Stethoscope,
+      pose: 'working',
       title: t('Psychiatrist', 'Psikiater'),
       who: t('Medical doctor: diagnosis, medication when needed, therapy.', 'Dokter: diagnosis, obat bila perlu, terapi.'),
       when: t('Symptoms that last weeks, affect daily life, or thoughts of self-harm.', 'Gejala berminggu-minggu, mengganggu aktivitas, atau pikiran menyakiti diri.'),
@@ -709,6 +713,7 @@ function CareGuide() {
     },
     {
       icon: Hospital,
+      pose: 'wave',
       title: t('Puskesmas', 'Puskesmas'),
       who: t('Your first stop with BPJS. Doctors screen and refer; many have psychologists.', 'Pintu pertama dengan BPJS. Dokter menyaring dan merujuk; banyak yang punya psikolog.'),
       when: t('Not sure where to start, or cost is a concern.', 'Bingung mulai dari mana, atau khawatir biaya.'),
@@ -716,6 +721,7 @@ function CareGuide() {
     },
     {
       icon: GraduationCap,
+      pose: 'reading',
       title: t('Campus or school counsellor', 'Konselor kampus/sekolah'),
       who: t('Counselling units at universities and BK teachers at school.', 'Unit konseling di kampus dan guru BK di sekolah.'),
       when: t('Study pressure, adjusting to a new place, early support.', 'Tekanan belajar, adaptasi di tempat baru, dukungan awal.'),
@@ -728,6 +734,12 @@ function CareGuide() {
     t('A list of any medicines or supplements you take', 'Daftar obat atau suplemen yang kamu konsumsi'),
     t('One sentence about what you hope will change', 'Satu kalimat tentang apa yang ingin kamu ubah'),
   ]
+  const questions = [
+    t('What do you think is going on for me?', 'Menurut Anda, apa yang sedang saya alami?'),
+    t('What kind of help or therapy do you suggest?', 'Bantuan atau terapi apa yang Anda sarankan?'),
+    t('How often should we meet, and for how long?', 'Seberapa sering kita perlu bertemu, dan untuk berapa lama?'),
+    t('What can I do between sessions?', 'Apa yang bisa saya lakukan di antara sesi?'),
+  ]
   return (
     <section className="mt-10 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]" aria-labelledby="care-guide">
       <Card padding="lg">
@@ -735,25 +747,47 @@ function CareGuide() {
           {t('Which professional do I need?', 'Tenaga profesional mana yang kubutuhkan?')}
         </h2>
         <p className="text-sm text-ink-secondary">{t('A quick guide to mental health care in Indonesia.', 'Panduan singkat layanan kesehatan jiwa di Indonesia.')}</p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
           {options.map((o) => (
-            <div key={o.title} className="rounded-2xl border border-line p-4">
-              <p className="flex items-center gap-2 font-semibold text-brown-dark">
-                <o.icon className="h-4 w-4 text-apricot-700" aria-hidden="true" />
-                {o.title}
-              </p>
-              <p className="mt-2 text-xs leading-relaxed text-ink-secondary">{o.who}</p>
-              <p className="mt-2 text-xs leading-relaxed text-ink">
-                <b>{t('When:', 'Kapan:')}</b> {o.when}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink">
-                <b>{t('Cost:', 'Biaya:')}</b> {o.cost}
-              </p>
-            </div>
+            <FlipCard
+              key={o.title}
+              label={o.title}
+              flipHint={t('Tap for details', 'Ketuk untuk detail')}
+              backHint={t('Tap to flip back', 'Ketuk untuk kembali')}
+              front={
+                <div className="flex flex-col items-center text-center">
+                  <div className="relative flex h-[148px] w-[168px] items-end justify-center">
+                    <LumifyBear pose={o.pose} scale={0.6} />
+                    <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-apricot-50 text-apricot-700 shadow-soft">
+                      <o.icon className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                  </div>
+                  <p className="mt-4 font-semibold text-brown-dark">{o.title}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{o.who}</p>
+                </div>
+              }
+              back={
+                <div className="space-y-3">
+                  <p className="flex items-center gap-2 font-semibold text-brown-dark">
+                    <o.icon className="h-4 w-4 text-apricot-700" aria-hidden="true" />
+                    {o.title}
+                  </p>
+                  <p className="text-xs leading-relaxed text-ink-secondary">{o.who}</p>
+                  <div className="rounded-2xl bg-surface/70 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-apricot-700">{t('When to go', 'Kapan perlu')}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink">{o.when}</p>
+                  </div>
+                  <div className="rounded-2xl bg-surface/70 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-apricot-700">{t('Cost', 'Biaya')}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink">{o.cost}</p>
+                  </div>
+                </div>
+              }
+            />
           ))}
         </div>
       </Card>
-      <Card padding="lg" tone="cream" className="mesh-warm">
+      <Card padding="lg" tone="cream" className="mesh-warm flex flex-col">
         <h2 className="flex items-center gap-2 text-[17px] font-semibold tracking-headline text-brown-dark">
           <BadgeCheck className="h-[18px] w-[18px] text-sage-deep" aria-hidden="true" />
           {t('Bring to your first session', 'Bawa ke sesi pertama')}
@@ -766,6 +800,26 @@ function CareGuide() {
             </li>
           ))}
         </ul>
+        <h3 className="mt-7 text-sm font-semibold text-brown-dark">{t('Questions you can ask', 'Pertanyaan yang bisa kamu ajukan')}</h3>
+        <ol className="mt-3 space-y-2">
+          {questions.map((q, i) => (
+            <li key={q} className="flex gap-3 rounded-2xl bg-surface/70 px-3.5 py-2.5 text-sm text-ink">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-apricot-50 text-[11px] font-semibold text-apricot-700">
+                {i + 1}
+              </span>
+              {q}
+            </li>
+          ))}
+        </ol>
+        <div className="mt-auto flex items-end gap-4 pt-8">
+          <LumifyBear pose="love" scale={0.45} />
+          <div className="mb-3 rounded-2xl rounded-bl-sm bg-surface px-4 py-3 text-sm leading-relaxed text-brown shadow-soft">
+            <p className="font-semibold text-brown-dark">{t('You do not need the right words.', 'Kamu tidak perlu kata-kata yang tepat.')}</p>
+            <p className="mt-0.5 text-ink-secondary">
+              {t('Saying "I have not been feeling like myself" is a good start.', 'Bilang "Aku merasa tidak seperti biasanya" sudah jadi awal yang baik.')}
+            </p>
+          </div>
+        </div>
         <p className="mt-5 rounded-2xl bg-surface/70 p-3.5 text-xs leading-relaxed text-ink-secondary">
           {t(
             'Feeling unsafe right now? Do not wait for an appointment: call 112 or SEJIWA 119 ext. 8, or go to the nearest emergency room (IGD).',

@@ -213,8 +213,8 @@ export default function MotivationPage() {
             <Sprout className="h-4 w-4 text-sage" aria-hidden="true" />
             {t('Your resilience bloom', 'Bunga ketangguhanmu')}
           </p>
-          <div className="mt-4 flex flex-1 items-center gap-5">
-            <div className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full bg-sage-soft">
+          <div className="mt-4 flex flex-1 items-center gap-5 lg:gap-8">
+            <div className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full bg-sage-soft lg:h-52 lg:w-52">
               <svg viewBox="0 0 36 36" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
                 <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-surface" />
                 <circle
@@ -229,12 +229,12 @@ export default function MotivationPage() {
                   className="text-sage transition-all duration-700"
                 />
               </svg>
-              <LumifyBear pose={blooms > 0 ? 'happy' : 'cute'} className="w-14" />
+              <LumifyBear pose={blooms > 0 ? 'happy' : 'cute'} className="w-14 lg:w-28" />
             </div>
             <div>
-              <p className="font-serif text-3xl text-brown-dark tabular">{count}</p>
-              <p className="text-sm text-ink-secondary">{t('reflections saved', 'refleksi tersimpan')}</p>
-              <p className="mt-2 text-xs text-ink-muted">
+              <p className="font-serif text-3xl text-brown-dark tabular lg:text-6xl">{count}</p>
+              <p className="text-sm text-ink-secondary lg:text-lg">{t('reflections saved', 'refleksi tersimpan')}</p>
+              <p className="mt-2 text-xs text-ink-muted lg:text-sm">
                 {blooms > 0 ? `${blooms} ${t(blooms === 1 ? 'bloom' : 'blooms', 'mekar')} · ` : ''}
                 {t(`${toNext} more to your next bloom`, `${toNext} lagi menuju mekar berikutnya`)}
               </p>

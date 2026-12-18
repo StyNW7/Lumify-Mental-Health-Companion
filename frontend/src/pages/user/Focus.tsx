@@ -291,15 +291,15 @@ export default function FocusPage() {
         </Card>
 
         {/* Side */}
-        <div className="space-y-5">
-          <Card padding="lg">
+        <div className="flex flex-col gap-5">
+          <Card padding="lg" className="flex flex-col xl:flex-1">
             <h2 className="text-[15px] font-semibold text-brown-dark">{t('Your focus', 'Fokusmu')}</h2>
             <div className="mt-4 grid grid-cols-3 gap-3">
               <MiniStat value={today} label={t('min today', 'mnt hari ini')} />
               <MiniStat value={todaySessions.length} label={t('rounds today', 'putaran hari ini')} />
               <MiniStat value={week} label={t('min in 7 days', 'mnt 7 hari')} accent />
             </div>
-            <div className="mt-6 flex h-32 items-end gap-2" role="img" aria-label={t('Focus minutes per day', 'Menit fokus per hari')}>
+            <div className="mt-6 flex h-32 items-end gap-2 xl:h-auto xl:min-h-32 xl:flex-1" role="img" aria-label={t('Focus minutes per day', 'Menit fokus per hari')}>
               {days.map((d, i) => (
                 <div key={d.label + i} className="group flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                   <span className="text-[10px] font-semibold text-ink-muted opacity-0 transition group-hover:opacity-100 tabular">{d.minutes}</span>

@@ -25,6 +25,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Toggle } from '../../components/ui/Controls'
 import { LumifyBear } from '../../components/ui/LumifyBear'
+import { Garden, Leaves } from '../../components/ui/Leaves'
 import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grounding'
 import { RemoteState } from '../connected/shared'
 import { useRemote, words } from '../connected/state'
@@ -349,19 +350,66 @@ export function ActivityPage({ coach = false }: { coach?: boolean }) {
           }}
         />
       ) : activity.builtIn === 'breathe' ? (
-        <Card padding="lg" className="mx-auto max-w-xl text-center">
-          <p className="text-sm text-ink-secondary">{activity.blurb}</p>
-          <BreathingCircle key={run} minutes={1} onFinish={complete} />
-          <p className="mt-2 text-xs text-ink-muted">{t('Breathe in as the circle grows, out as it shrinks. Stop any time.', 'Tarik napas saat lingkaran membesar, hembuskan saat mengecil. Berhenti kapan saja.')}</p>
-        </Card>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <Card padding="lg" className="flex flex-col items-center justify-center text-center">
+            <p className="text-sm text-ink-secondary">{activity.blurb}</p>
+            <BreathingCircle key={run} minutes={1} onFinish={complete} />
+            <p className="mt-2 text-xs text-ink-muted">{t('Breathe in as the circle grows, out as it shrinks. Stop any time.', 'Tarik napas saat lingkaran membesar, hembuskan saat mengecil. Berhenti kapan saja.')}</p>
+          </Card>
+          <ScenePanel kind={activity.kind} tint={meta.tint} />
+        </div>
       ) : activity.builtIn === 'senses' ? (
-        <Card padding="lg" className="mx-auto max-w-2xl">
-          <GroundingSteps key={run} onFinish={complete} />
-        </Card>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+          <Card padding="lg" className="flex flex-col justify-center">
+            <GroundingSteps key={run} onFinish={complete} />
+          </Card>
+          <ScenePanel kind={activity.kind} tint={meta.tint} />
+        </div>
       ) : (
         <StepPlayer key={`${activity.id}:${run}`} activity={activity} onComplete={complete} />
       )}
     </>
+  )
+}
+
+/** The bear illustration for an activity: wandering a garden for grounding, among leaves otherwise. */
+function ActivityScene({ kind }: { kind: Kind }) {
+  if (kind === 'grounding')
+    return (
+      <div className="relative mx-auto aspect-[280/170] w-full max-w-[520px]">
+        <Garden className="absolute inset-0 h-full w-full" />
+        <LumifyBear pose="walking" className="absolute bottom-[6%] left-1/2 w-[44%] -translate-x-[56%]" />
+      </div>
+    )
+  return (
+    <div className="relative mx-auto aspect-[220/180] w-full max-w-[460px]">
+      <Leaves className="absolute inset-0 h-full w-full" />
+      <LumifyBear pose="love" className="absolute bottom-0 left-1/2 w-[41%] -translate-x-1/2" />
+    </div>
+  )
+}
+
+/** A tinted panel that holds the activity's illustration beside the exercise, matching its height. */
+function ScenePanel({ kind, tint }: { kind: Kind; tint: string }) {
+  const { t } = useLang()
+  return (
+    <Card padding="none" className={cn('relative hidden flex-col overflow-hidden bg-gradient-to-b lg:flex', tint)}>
+      <div className="p-7 pb-0">
+        <p className="font-serif text-2xl leading-snug text-brown-dark">
+          {kind === 'grounding'
+            ? t('Notice what is around you.', 'Perhatikan apa yang ada di sekitarmu.')
+            : t('Take your time.', 'Pelan-pelan saja.')}
+        </p>
+        <p className="mt-1.5 text-sm text-ink-secondary">
+          {kind === 'grounding'
+            ? t('Slowly, one sense at a time. You are here, right now.', 'Perlahan, satu indra demi satu. Kamu ada di sini, saat ini.')
+            : t('There is no wrong way to do this.', 'Tidak ada cara yang salah untuk melakukannya.')}
+        </p>
+      </div>
+      <div className="mt-auto px-6 pt-6" aria-hidden="true">
+        <ActivityScene kind={kind} />
+      </div>
+    </Card>
   )
 }
 
@@ -529,7 +577,7 @@ function StepPlayer({ activity, onComplete }: { activity: Activity; onComplete: 
   const orb = breathing ? orbAt(steps, index, length - remaining, running) : null
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-stretch">
       <Card padding="lg" className="flex flex-col items-center text-center">
         <div className="flex w-full items-center justify-between text-xs font-semibold text-ink-muted">
           <span className="tabular">{t(`Step ${index + 1} of ${steps.length}`, `Langkah ${index + 1} dari ${steps.length}`)}</span>
@@ -542,6 +590,7 @@ function StepPlayer({ activity, onComplete }: { activity: Activity; onComplete: 
           />
         </div>
 
+        <div className="flex w-full flex-1 flex-col items-center justify-center">
         <p key={index} className="mt-6 min-h-[3.5rem] max-w-lg animate-fade-up text-xl font-semibold leading-snug text-brown-dark sm:text-2xl" aria-live="polite">
           {step.text}
         </p>
@@ -635,9 +684,10 @@ function StepPlayer({ activity, onComplete }: { activity: Activity; onComplete: 
         <p className="mt-4 hidden text-[11px] text-ink-muted sm:block">
           {t('Space to start or pause · Enter to mark a step done', 'Spasi untuk mulai/jeda · Enter untuk menandai langkah selesai')}
         </p>
+        </div>
       </Card>
 
-      <Card padding="md" className="lg:sticky lg:top-24">
+      <Card padding="md" className="flex flex-col">
         <h2 className="text-sm font-semibold text-brown-dark">{t('Steps', 'Langkah')}</h2>
         <ol className="mt-3 space-y-1.5">
           {steps.map((s, i) => {
@@ -676,6 +726,9 @@ function StepPlayer({ activity, onComplete }: { activity: Activity; onComplete: 
             )
           })}
         </ol>
+        <div className="mt-auto hidden pt-6 lg:block" aria-hidden="true">
+          <ActivityScene kind={activity.kind} />
+        </div>
         <div className="mt-4 border-t border-line pt-4">
           <Toggle
             checked={autoNext}

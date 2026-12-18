@@ -41,7 +41,7 @@ export const articles: Article[] = [
       id: 'Kecemasan adalah cara tubuh melindungimu. Pahami apa yang terjadi dan tiga cara untuk meredakannya.',
     },
     minutes: 6,
-    pose: 'thinking',
+    pose: 'threeQuarter',
     sections: [
       {
         heading: { en: 'What anxiety is', id: 'Apa itu kecemasan' },
@@ -124,7 +124,7 @@ export const articles: Article[] = [
       id: 'Linimasa tanpa ujung dirancang agar kamu terus menggulir. Kebiasaan sederhana dan realistis untuk mengambil kendali lagi.',
     },
     minutes: 5,
-    pose: 'surprised',
+    pose: 'walking',
     sections: [
       {
         heading: { en: 'Why it is hard to stop', id: 'Kenapa sulit berhenti' },
@@ -270,7 +270,7 @@ export const articles: Article[] = [
       id: 'Tanpa dupa, tanpa sesi berjam-jam. Pengantar praktis untuk memperhatikan dengan sengaja.',
     },
     minutes: 4,
-    pose: 'cute',
+    pose: 'front',
     sections: [
       {
         heading: { en: 'What it is (and is not)', id: 'Apa itu (dan bukan apa)' },
@@ -301,7 +301,7 @@ export const articles: Article[] = [
       id: 'Konselor, psikolog, dan psikiater: apa peran masing-masing, dan tanda bahwa self-help saja tidak cukup.',
     },
     minutes: 6,
-    pose: 'side',
+    pose: 'wave',
     sections: [
       {
         heading: { en: 'Signs it is time', id: 'Tanda sudah waktunya' },
@@ -339,7 +339,7 @@ export const articles: Article[] = [
       id: 'Bersikap keras pada diri sendiri jarang membuatmu lebih baik. Bagaimana kebaikan pada diri sendiri membangun ketahanan.',
     },
     minutes: 4,
-    pose: 'wink',
+    pose: 'excited',
     sections: [
       {
         heading: { en: 'The inner critic', id: 'Kritikus di dalam diri' },

@@ -4,6 +4,7 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BookOpenText,
+  ChevronDown,
   Cross,
   Info,
   Lightbulb,
@@ -521,10 +522,11 @@ export default function MoodMapPage() {
           </p>
           <label className="mt-4 block text-xs font-medium text-ink-secondary">
             {t('Your city', 'Kotamu')}
+            <span className="relative mt-1.5 block">
             <select
               value={shareCity}
               onChange={(e) => setShareCity(e.target.value)}
-              className="mt-1.5 h-11 w-full rounded-2xl border border-line bg-surface px-3 text-sm text-ink focus:border-apricot focus:outline-none"
+              className="h-11 w-full appearance-none rounded-2xl border border-line bg-surface pl-4 pr-11 text-sm text-ink focus:border-apricot focus:outline-none"
             >
               {[...cities]
                 .sort((a, b) => a.name.localeCompare(b.name))
@@ -534,6 +536,8 @@ export default function MoodMapPage() {
                   </option>
                 ))}
             </select>
+            <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-secondary" aria-hidden="true" />
+            </span>
           </label>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {moodScale.map((m) => (

@@ -150,22 +150,22 @@ export function BreathingCircle({ minutes, onFinish }: { minutes?: number; onFin
   const current = phases[Math.max(0, phase)]
   const settling = phase === -1
   return (
-    <div className="flex flex-col items-center py-2">
-      <div className="relative flex h-44 w-44 items-center justify-center">
+    <div className="flex flex-col items-center py-2 lg:py-6">
+      <div className="relative flex h-44 w-44 items-center lg:h-72 lg:w-72 justify-center">
         <span className="absolute inset-0 rounded-full bg-cream" aria-hidden="true" />
         <span
           aria-hidden="true"
           className={cn(
-            'absolute inset-3 rounded-full bg-gradient-to-br from-custard-soft to-apricot-200 transition-transform ease-in-out',
+            'absolute inset-3 rounded-full lg:inset-5 bg-gradient-to-br from-custard-soft to-apricot-200 transition-transform ease-in-out',
             running && !settling && current.grow ? 'scale-100' : 'scale-[0.6]',
           )}
           style={{ transitionDuration: `${current.seconds * 1000}ms` }}
         />
-        <span className="relative text-center text-sm font-semibold text-brown-dark" aria-live="polite">
+        <span className="relative text-center text-sm font-semibold text-brown-dark lg:text-lg" aria-live="polite">
           {running ? (
             <>
               {t(current.label)}
-              {!settling ? <span className="mt-0.5 block text-2xl font-semibold tabular text-brown">{count}</span> : null}
+              {!settling ? <span className="mt-0.5 block text-2xl font-semibold tabular lg:text-4xl text-brown">{count}</span> : null}
             </>
           ) : finished ? (
             t('Nicely done', 'Bagus sekali')
@@ -174,7 +174,7 @@ export function BreathingCircle({ minutes, onFinish }: { minutes?: number; onFin
           )}
         </span>
       </div>
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex items-center gap-3 lg:mt-6">
         {minutes ? (
           <span className="text-xs text-ink-muted tabular">
             {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}

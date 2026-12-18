@@ -6,6 +6,7 @@ import type { Memory, Preferences } from '../../api/schema'
 import { Button, IconButton } from '../../components/ui/Button'
 import { Toggle } from '../../components/ui/Controls'
 import { Modal } from '../../components/ui/Modal'
+import { LumifyBear } from '../../components/ui/LumifyBear'
 import { cn } from '../../lib/cn'
 import { Screen, Panel, Feedback, RemoteState } from './shared'
 import { inputClass, useRemote, useAction, words, date } from './state'
@@ -41,7 +42,7 @@ export function PersonalizationPage() {
       description={t('Choose how Lumify responds and which memories you keep.', 'Pilih cara Lumify merespons dan memori mana yang kamu simpan.')}
     >
       <RemoteState remote={remote} />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] xl:items-stretch">
         {remote.value && (
           <PreferenceForm
             key={remote.value.version}
@@ -66,7 +67,7 @@ function MemoriesPanel({ memoryEnabled }: { memoryEnabled?: boolean }) {
   const shown = filter === 'all' ? items : items.filter((m) => m.category === filter)
 
   return (
-    <Panel>
+    <Panel className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-[17px] font-semibold text-brown-dark">
@@ -152,6 +153,19 @@ function MemoriesPanel({ memoryEnabled }: { memoryEnabled?: boolean }) {
       ) : items.length > 0 ? (
         <p className="py-4 text-center text-sm text-ink-muted">{t('No memories in this category.', 'Belum ada memori di kategori ini.')}</p>
       ) : null}
+
+      <div className="!mt-auto hidden items-end gap-4 pt-6 xl:flex">
+        <LumifyBear pose="reading" scale={0.45} />
+        <div className="mb-2 rounded-2xl rounded-bl-sm bg-cream px-4 py-3 text-sm leading-relaxed">
+          <p className="font-semibold text-brown-dark">{t('You are in charge of what I remember.', 'Kamu yang menentukan apa yang aku ingat.')}</p>
+          <p className="mt-0.5 text-ink-secondary">
+            {t(
+              'I only keep what is on this list. Edit or delete anything, any time, and I will forget it.',
+              'Aku hanya menyimpan yang ada di daftar ini. Ubah atau hapus kapan saja, dan aku akan melupakannya.',
+            )}
+          </p>
+        </div>
+      </div>
 
       <MemoryDialog
         key={editing === 'new' ? 'new' : editing ? `${editing.id}:${editing.version}` : 'closed'}

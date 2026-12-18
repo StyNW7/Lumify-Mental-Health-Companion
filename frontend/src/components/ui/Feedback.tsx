@@ -221,6 +221,7 @@ const pageBears: Record<string, BearPose> = {
   '/app/guardian': 'love',
   '/app/guardian/wellbeing': 'side',
   '/app/guardian/trends': 'thinking',
+  '/app/guardian/alerts': 'love',
   '/app/guardian/coach': 'reading',
   '/app/guardian/settings': 'working',
 }

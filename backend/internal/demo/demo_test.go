@@ -31,6 +31,12 @@ func TestDemoAccountsSeedSignInAndRefresh(t *testing.T) {
 	if n := count(`SELECT count(*) FROM grants WHERE owner_id=$1 AND revoked_at IS NULL`); n != 6 {
 		t.Fatalf("%d guardian grants", n)
 	}
+	if n := count(`SELECT count(*) FROM support_requests WHERE owner_id=$1`); n < 8 {
+		t.Fatalf("only %d safety alerts", n)
+	}
+	if n := count(`SELECT count(*) FROM support_requests WHERE owner_id=$1 AND state='queued' AND expires_at>now()`); n != 1 {
+		t.Fatalf("%d open safety alerts", n)
+	}
 	firstID := ""
 	_ = pool.QueryRow(ctx, `SELECT id FROM journals WHERE owner_id=$1 ORDER BY created_at LIMIT 1`, platform.DemoUserID).Scan(&firstID)
 

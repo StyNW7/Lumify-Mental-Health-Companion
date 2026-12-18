@@ -10255,15 +10255,27 @@ components:
           - failed
           - cancelled
           - expired
+        reason:
+          type: string
+          enum:
+          - user_request
+          - safety_prompt
         created_at: *id013
         expires_at: *id013
+        acknowledged_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
       required:
       - id
       - subject_id
       - subject_display_name
       - state
+      - reason
       - created_at
       - expires_at
+      - acknowledged_at
     ReachOut:
       type: object
       additionalProperties: false

@@ -37,11 +37,6 @@ const CircleOfTrust = lazy(() =>
   })),
 )
 const ProfessionalSupport = lazy(() => import('../pages/user/Support'))
-const SafetyAlerts = lazy(() =>
-  import('../pages/connected/Connections').then((m) => ({
-    default: m.AlertsPage,
-  })),
-)
 const MyLumify = lazy(() =>
   import('../pages/connected/Devices').then((m) => ({
     default: m.DevicesPage,
@@ -63,11 +58,9 @@ const Sos = lazy(() => import('../pages/user/Sos'))
 const Community = lazy(() => import('../pages/user/Community'))
 const MoodMapPage = lazy(() => import('../pages/user/MoodMapPage'))
 const Learn = lazy(() => import('../pages/user/Learn'))
-const GuardianOverview = lazy(() =>
-  import('../pages/connected/Guardian').then((m) => ({
-    default: m.GuardianPage,
-  })),
-)
+const GuardianOverview = lazy(() => import('../pages/guardian/Overview'))
+const GuardianAlerts = lazy(() => import('../pages/guardian/Alerts'))
+const GuardianCoach = lazy(() => import('../pages/guardian/Coach'))
 
 const legacySections = [
   'how-it-works',
@@ -171,10 +164,10 @@ export function AppRouter() {
           <Route path="more" element={<More role="guardian" />} />
           <Route path="wellbeing" element={<GuardianOverview />} />
           <Route path="trends" element={<GuardianOverview />} />
-          <Route path="alerts" element={<SafetyAlerts />} />
-          <Route path="reach-out" element={<SafetyAlerts />} />
-          <Route path="coach" element={<Toolkit coach />} />
-          <Route path="coach/:activityId" element={<Toolkit coach />} />
+          <Route path="alerts" element={<GuardianAlerts />} />
+          <Route path="reach-out" element={<Navigate to="/app/guardian/alerts" replace />} />
+          <Route path="coach" element={<GuardianCoach />} />
+          <Route path="coach/:activityId" element={<GuardianCoach />} />
           <Route path="safety" element={<GuardianOverview />} />
           <Route path="settings" element={<UserSettings />} />
         </Route>

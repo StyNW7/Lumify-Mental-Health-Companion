@@ -25,6 +25,7 @@ import { Badge } from '../../components/ui/Badge'
 import { Button, ButtonLink } from '../../components/ui/Button'
 import { Toggle } from '../../components/ui/Controls'
 import { LumifyBear } from '../../components/ui/LumifyBear'
+import { HoneyJar, SPOONS_PER_JAR, honeyFrom } from '../../components/dashboard/HoneyJar'
 import { Garden, Leaves } from '../../components/ui/Leaves'
 import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grounding'
 import { RemoteState } from '../connected/shared'
@@ -89,6 +90,9 @@ function useHistory() {
   }, [])
   return { history, record }
 }
+
+/** Every activity ever finished, counting repeats. Only ever goes up. */
+const totalDone = (history: History) => Object.values(history).reduce((sum, h) => sum + h.count, 0)
 
 const totalSeconds = (steps: ContentStep[]) => steps.reduce((sum, s) => sum + Math.max(0, s.duration_seconds), 0)
 
@@ -166,6 +170,8 @@ export function ToolkitHub({ coach = false }: { coach?: boolean }) {
         }
       />
 
+      <div className={cn('grid gap-5', !coach && 'lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]')}>
+      <div className="min-w-0">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         {kinds.length > 1 ? (
           <div className="no-scrollbar -mx-1 flex max-w-full gap-2 overflow-x-auto px-1 py-0.5" role="group" aria-label={t('Filter activities', 'Saring aktivitas')}>
@@ -199,7 +205,7 @@ export function ToolkitHub({ coach = false }: { coach?: boolean }) {
 
       <RemoteState remote={remote} empty={!remote.loading && !activities.length} />
 
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <ul className={cn('grid gap-4 sm:grid-cols-2', coach && 'xl:grid-cols-3')}>
         {shown.map((activity, index) => {
           const meta = kindMeta[activity.kind]
           const Icon = meta.icon
@@ -252,6 +258,9 @@ export function ToolkitHub({ coach = false }: { coach?: boolean }) {
           )
         })}
       </ul>
+      </div>
+      {!coach ? <HoneyCard total={totalDone(history)} /> : null}
+      </div>
     </>
   )
 }
@@ -262,7 +271,7 @@ export function ActivityPage({ coach = false }: { coach?: boolean }) {
   const { activityId = '' } = useParams()
   const { t } = useLang()
   const { remote, activities } = useActivities(coach)
-  const { record } = useHistory()
+  const { history, record } = useHistory()
   const duration = useDuration()
   const base = coach ? '/app/guardian/coach' : '/app/user/toolkit'
   const activity = activities.find((a) => a.id === activityId)
@@ -344,6 +353,7 @@ export function ActivityPage({ coach = false }: { coach?: boolean }) {
         <Finished
           coach={coach}
           base={base}
+          total={totalDone(history)}
           onAgain={() => {
             setFinished(false)
             setRun((n) => n + 1)
@@ -369,6 +379,82 @@ export function ActivityPage({ coach = false }: { coach?: boolean }) {
         <StepPlayer key={`${activity.id}:${run}`} activity={activity} onComplete={complete} />
       )}
     </>
+  )
+}
+
+/** The honey jar on the hub: fills a spoonful per finished activity, full jars go on the shelf. */
+function HoneyCard({ total }: { total: number }) {
+  const { t } = useLang()
+  const { full, spoons, level } = honeyFrom(total)
+  const shelf = Math.min(full, 8)
+  return (
+    <aside className="order-first lg:order-none">
+      <Card padding="none" className="overflow-hidden bg-gradient-to-b from-amber-soft/70 via-cream to-surface lg:sticky lg:top-24">
+        <div className="flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-stretch">
+        <div className="shrink-0 sm:w-64 lg:w-auto">
+        <div className="p-6 pb-0 sm:hidden lg:block">
+          <h2 className="text-[17px] font-semibold text-brown-dark">{t('Your honey jar', 'Toples madumu')}</h2>
+          <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
+            {total === 0
+              ? t('Each activity you finish adds a spoonful of honey. Five spoonfuls fill a jar.', 'Setiap aktivitas yang kamu selesaikan menambah satu sendok madu. Lima sendok mengisi satu toples.')
+              : t('Every activity you finish adds a spoonful. Your honey never runs out.', 'Setiap aktivitas yang selesai menambah satu sendok. Madumu tidak akan pernah berkurang.')}
+          </p>
+        </div>
+
+        <div className="relative flex items-end justify-center gap-1 px-6 pt-5 sm:pb-5 lg:pb-0">
+          <LumifyBear pose={total === 0 ? 'wave' : spoons === 0 ? 'excited' : 'love'} scale={0.5} className="relative z-10 -mr-6 mb-1" />
+          <HoneyJar level={level} className="w-44 max-w-[58%] sm:w-32 lg:w-44" />
+        </div>
+        </div>
+
+        <div className="min-w-0 flex-1 px-6 pb-6 pt-4 sm:pl-0 sm:pt-6 lg:pl-6 lg:pt-4">
+          <div className="mb-4 hidden sm:block lg:hidden">
+            <h2 className="text-[17px] font-semibold text-brown-dark">{t('Your honey jar', 'Toples madumu')}</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
+              {t('Each activity you finish adds a spoonful of honey. Five spoonfuls fill a jar.', 'Setiap aktivitas yang kamu selesaikan menambah satu sendok madu. Lima sendok mengisi satu toples.')}
+            </p>
+          </div>
+          <div className="flex items-baseline justify-between">
+            <p className="text-sm font-semibold text-brown-dark">{t('This jar', 'Toples ini')}</p>
+            <p className="font-serif text-2xl text-brown-dark tabular">
+              {spoons}
+              <span className="text-base text-ink-muted">/{SPOONS_PER_JAR}</span>
+            </p>
+          </div>
+          <div className="mt-2 grid grid-cols-5 gap-1.5" role="img" aria-label={t(`${spoons} of ${SPOONS_PER_JAR} spoonfuls in this jar`, `${spoons} dari ${SPOONS_PER_JAR} sendok di toples ini`)}>
+            {Array.from({ length: SPOONS_PER_JAR }, (_, i) => (
+              <span
+                key={i}
+                className={cn('h-2.5 rounded-full transition-colors duration-500', i < spoons ? 'bg-gradient-to-r from-[#F2C14E] to-[#D9892B]' : 'bg-line')}
+              />
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-ink-muted">
+            {spoons === 0 && total > 0
+              ? t('A fresh jar, ready to fill.', 'Toples baru, siap diisi.')
+              : t(`${SPOONS_PER_JAR - spoons} more to fill this jar.`, `${SPOONS_PER_JAR - spoons} lagi untuk memenuhi toples ini.`)}
+          </p>
+
+          <div className="mt-5 rounded-2xl bg-surface/70 p-4">
+            <p className="text-xs font-semibold text-brown-dark">{t('Your shelf', 'Rakmu')}</p>
+            {full > 0 ? (
+              <>
+                <div className="mt-2 flex flex-wrap items-end gap-1" aria-hidden="true">
+                  {Array.from({ length: shelf }, (_, i) => (
+                    <HoneyJar key={i} level={1} className="w-8" />
+                  ))}
+                </div>
+                <div className="mt-1 h-1.5 w-full rounded-full bg-apricot-700/40" aria-hidden="true" />
+                <p className="mt-2 text-xs text-ink-secondary">{t(full === 1 ? '1 jar filled' : `${full} jars filled`, `${full} toples terisi`)}</p>
+              </>
+            ) : (
+              <p className="mt-1 text-xs text-ink-muted">{t('Full jars will sit here.', 'Toples yang penuh akan tersimpan di sini.')}</p>
+            )}
+          </div>
+        </div>
+        </div>
+      </Card>
+    </aside>
   )
 }
 
@@ -413,12 +499,35 @@ function ScenePanel({ kind, tint }: { kind: Kind; tint: string }) {
   )
 }
 
-function Finished({ coach, base, onAgain }: { coach: boolean; base: string; onAgain: () => void }) {
+function Finished({ coach, base, total, onAgain }: { coach: boolean; base: string; total: number; onAgain: () => void }) {
   const { t } = useLang()
+  const { spoons } = honeyFrom(total)
+  const filledJar = total > 0 && spoons === 0
+  const target = filledJar ? 1 : spoons / SPOONS_PER_JAR
+  // Start one spoonful lower, then let the honey rise to its new level.
+  const [level, setLevel] = useState(() => (filledJar ? (SPOONS_PER_JAR - 1) / SPOONS_PER_JAR : Math.max(0, spoons - 1) / SPOONS_PER_JAR))
+  useEffect(() => {
+    const timer = window.setTimeout(() => setLevel(target), 350)
+    return () => window.clearTimeout(timer)
+  }, [target])
   return (
     <Card padding="lg" className="mx-auto flex max-w-xl animate-scale-in flex-col items-center py-10 text-center">
-      <LumifyBear pose="happy" className="w-24" />
+      {coach ? (
+        <LumifyBear pose="happy" className="w-24" />
+      ) : (
+        <div className="flex items-end gap-3">
+          <LumifyBear pose={filledJar ? 'excited' : 'love'} scale={0.45} />
+          <HoneyJar level={level} className="mb-1 w-20" />
+        </div>
+      )}
       <h2 className="mt-5 font-serif text-3xl text-brown-dark">{t('Nicely done', 'Bagus sekali')}</h2>
+      {!coach ? (
+        <p className="mt-2 inline-flex items-center rounded-full bg-amber-soft px-3 py-1 text-xs font-semibold text-brown-dark">
+          {filledJar
+            ? t('You filled a whole jar of honey!', 'Kamu mengisi satu toples madu penuh!')
+            : t(`+1 spoonful of honey · ${spoons} of ${SPOONS_PER_JAR}`, `+1 sendok madu · ${spoons} dari ${SPOONS_PER_JAR}`)}
+        </p>
+      ) : null}
       <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-secondary">
         {coach
           ? t('You have the steps fresh in mind. Go gently, and come back any time.', 'Langkah-langkahnya masih segar di ingatan. Pelan-pelan saja, dan kembali kapan pun.')

@@ -5,6 +5,7 @@ import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, History, NotebookPen, 
 import { api } from '../../api/client'
 import { trendRange } from '../../api/dates'
 import type { Journal, MoodEntry, Trends, WellbeingCheck } from '../../api/schema'
+import { MoodGarden } from '../../components/dashboard/MoodGarden'
 import { PageHeader, PrivacyNote } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
@@ -182,6 +183,12 @@ export default function JournalCheckInsPage() {
           />
         </div>
       </div>
+
+      {moods.value ? (
+        <div className="mt-5">
+          <MoodGarden entries={moods.value} />
+        </div>
+      ) : null}
 
       {/* Day details, on the right */}
       <Drawer

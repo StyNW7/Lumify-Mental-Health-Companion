@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import {
   ArrowDownRight,
   ArrowUpRight,
-  BookOpenText,
   ChevronDown,
   Cross,
   Info,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { PageHeader } from '../../components/ui/Feedback'
+import { LumifyBear } from '../../components/ui/LumifyBear'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { Tabs } from '../../components/ui/Controls'
@@ -613,56 +613,70 @@ export default function MoodMapPage() {
       ) : null}
 
       {/* Method */}
-      <Card id="method" padding="lg" className="mt-5 scroll-mt-24">
-        <div className="flex items-start gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cream to-cream-deep text-brown shadow-inset">
-            <BookOpenText className="h-[18px] w-[18px]" aria-hidden="true" />
-          </span>
-          <div>
-            <h3 className="text-[17px] font-semibold tracking-headline text-brown-dark">{t('How this map works', 'Cara kerja peta ini')}</h3>
-            <p className="text-sm text-ink-secondary">{t('Every number can be traced back to a simple rule.', 'Setiap angka bisa ditelusuri ke aturan sederhana.')}</p>
+      <Card id="method" padding="none" className="mt-5 scroll-mt-24 overflow-hidden">
+        <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          {/* Why this map exists */}
+          <div className="relative flex flex-col bg-gradient-to-br from-cream via-cream-tint to-surface p-6 sm:flex-row sm:items-end sm:gap-6 sm:p-8 lg:flex-col lg:items-stretch lg:gap-0">
+            <div className="min-w-0 flex-1 lg:flex-none">
+            <p className="font-serif text-6xl leading-none text-apricot-700 sm:text-7xl">
+              1<span className="text-3xl text-apricot-400 sm:text-4xl"> {t('in', 'dari')} </span>3
+            </p>
+            <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-brown-dark">
+              {t(
+                'Indonesian teenagers had a mental health problem in the past year. Most never got help.',
+                'remaja Indonesia mengalami masalah kesehatan jiwa dalam setahun terakhir. Sebagian besar tidak pernah mendapat bantuan.',
+              )}
+            </p>
+            <p className="mt-1 text-xs text-ink-muted">I-NAMHS 2022</p>
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-ink-secondary">
+              {t(
+                'This map is here so no one feels like the only one. The numbers are simulated for now, built with the rules on the right, until enough people choose to share their check-ins.',
+                'Peta ini ada supaya tidak ada yang merasa sendirian. Angkanya masih simulasi, disusun dengan aturan di sebelah kanan, sampai cukup banyak orang memilih membagikan check-in mereka.',
+              )}
+            </p>
+            </div>
+            {/* Tablet: the panel is full width, so the bear gets the room beside the text. */}
+            <div className="mt-auto flex justify-end pt-6 sm:hidden lg:flex">
+              <LumifyBear pose="reading" scale={0.42} />
+            </div>
+            <div className="hidden shrink-0 sm:block lg:hidden">
+              <LumifyBear pose="reading" scale={0.85} />
+            </div>
+          </div>
+
+          {/* How the numbers are made */}
+          <div className="p-6 sm:p-8">
+            <h3 className="font-serif text-2xl text-brown-dark">{t('Where the numbers come from', 'Dari mana angkanya')}</h3>
+            <dl className="mt-4 divide-y divide-line/70">
+              <Method
+                n="1"
+                title={t('How many people checked in', 'Berapa banyak yang check-in')}
+                text={t('Each city has its own daily average. Pick 7 days and you see a week of it; 30 days, a month.', 'Tiap kota punya rata-rata hariannya sendiri. Pilih 7 hari untuk melihat seminggu; 30 hari untuk sebulan.')}
+              />
+              <Method
+                n="2"
+                title={t('How a city usually feels', 'Suasana biasa sebuah kota')}
+                text={t('A mix of the five moods over a month, shaped by everyday things like long commutes, campus life or a close community.', 'Campuran lima mood selama sebulan, dibentuk oleh hal sehari-hari seperti perjalanan jauh, kehidupan kampus, atau komunitas yang dekat.')}
+              />
+              <Method
+                n="3"
+                title={t('What is different this week', 'Apa yang beda minggu ini')}
+                text={t('Final exams or a holiday can tip the mix. "Today" leans on it a little more, because it is happening right now.', 'UAS atau hari libur bisa menggeser campurannya. "Hari ini" lebih terpengaruh, karena sedang terjadi sekarang.')}
+              />
+              <Method
+                n="4"
+                title={t('Keeping everyone anonymous', 'Menjaga semua tetap anonim')}
+                text={t(
+                  `A city only shows up once at least ${K_ANON} people have checked in there. Very small counts appear as "< ${MIN_CELL}", so no one can be picked out.`,
+                  `Sebuah kota baru muncul kalau sudah ada minimal ${K_ANON} orang yang check-in di sana. Jumlah yang sangat kecil tampil sebagai "< ${MIN_CELL}", supaya tidak ada yang bisa dikenali.`,
+                )}
+              />
+            </dl>
+            <p className="mt-4 text-xs text-ink-muted">
+              {t('For the curious: mood index = (average mood − 1) ÷ 4 × 100.', 'Untuk yang penasaran: indeks mood = (rata-rata mood − 1) ÷ 4 × 100.')}
+            </p>
           </div>
         </div>
-        <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <Method
-            n="1"
-            title={t('Volume', 'Volume')}
-            text={t(
-              'Each city has an average number of anonymous check-ins per day. Today = 1 day, 7 days = 7×, 30 days = 30×.',
-              'Tiap kota punya rata-rata jumlah check-in anonim per hari. Hari ini = 1 hari, 7 hari = 7×, 30 hari = 30×.',
-            )}
-          />
-          <Method
-            n="2"
-            title={t('Usual mood mix', 'Komposisi mood biasa')}
-            text={t(
-              'A 30-day mix of the five moods, based on a written reason (commutes, studies, community, recovery).',
-              'Komposisi 30 hari dari lima mood, berdasarkan alasan tertulis (perjalanan, kuliah, komunitas, pemulihan).',
-            )}
-          />
-          <Method
-            n="3"
-            title={t('This week’s change', 'Perubahan minggu ini')}
-            text={t(
-              'Events like final exams or Christmas shift the mix. 7 days applies the shift once, Today 1.5× because it is happening now.',
-              'Peristiwa seperti UAS atau Natal menggeser komposisi. 7 hari menerapkan pergeseran 1×, Hari ini 1,5× karena sedang terjadi.',
-            )}
-          />
-          <Method
-            n="4"
-            title={t('Index & privacy', 'Indeks & privasi')}
-            text={t(
-              `Index = (average mood − 1) ÷ 4 × 100. Cities under ${K_ANON} check-ins are hidden; counts under ${MIN_CELL} show as “< ${MIN_CELL}”.`,
-              `Indeks = (rata-rata mood − 1) ÷ 4 × 100. Kota di bawah ${K_ANON} check-in disembunyikan; jumlah di bawah ${MIN_CELL} tampil “< ${MIN_CELL}”.`,
-            )}
-          />
-        </div>
-        <p className="mt-5 rounded-2xl bg-muted px-4 py-3 text-xs leading-relaxed text-ink-secondary">
-          {t(
-            'Prototype: this is simulated data, built with the rules above, until enough consented check-ins exist for real k-anonymous city aggregates. For context, Indonesia’s national adolescent survey (I-NAMHS 2022) found about 1 in 3 adolescents had a mental health problem in the past year, and most never received help.',
-            'Prototipe: ini data simulasi yang disusun dengan aturan di atas, sampai check-in yang disetujui cukup untuk agregat kota yang k-anonim. Sebagai konteks, survei nasional remaja Indonesia (I-NAMHS 2022) menemukan sekitar 1 dari 3 remaja mengalami masalah kesehatan jiwa dalam setahun terakhir, dan sebagian besar tidak pernah mendapat bantuan.',
-          )}
-        </p>
       </Card>
     </>
   )
@@ -670,10 +684,12 @@ export default function MoodMapPage() {
 
 function Method({ n, title, text }: { n: string; title: string; text: string }) {
   return (
-    <div className="rounded-2xl border border-line p-4">
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-apricot-50 text-xs font-bold text-apricot-800">{n}</span>
-      <p className="mt-3 text-sm font-semibold text-brown-dark">{title}</p>
-      <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{text}</p>
+    <div className="flex gap-4 py-4 first:pt-0 last:pb-0">
+      <span className="w-6 shrink-0 font-serif text-2xl leading-7 text-apricot-400">{n}</span>
+      <div className="min-w-0">
+        <dt className="text-[15px] font-semibold text-brown-dark">{title}</dt>
+        <dd className="mt-1 text-sm leading-relaxed text-ink-secondary">{text}</dd>
+      </div>
     </div>
   )
 }

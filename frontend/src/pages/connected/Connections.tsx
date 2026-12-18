@@ -22,7 +22,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { api } from '../../api/client'
-import { LumifyBear } from '../../components/ui/LumifyBear'
+import { LumifyBear, type BearPose } from '../../components/ui/LumifyBear'
 import type {
   Contact,
   Link,
@@ -253,37 +253,52 @@ export function CirclePage() {
 
 function HowItWorks() {
   const { t } = useLang()
-  const steps: { icon: LucideIcon; title: string; text: string }[] = [
+  const steps: { pose: BearPose; title: string; text: string }[] = [
     {
-      icon: Phone,
-      title: t('1 · Save', '1 · Simpan'),
-      text: t('Keep the people you trust one tap away: call or WhatsApp them from here.', 'Simpan orang yang kamu percaya: telepon atau WhatsApp langsung dari sini.'),
+      pose: 'love',
+      title: t('Keep your people close', 'Simpan orang-orang terdekatmu'),
+      text: t('Save the ones you would call on a hard day. Call or WhatsApp them right from here.', 'Simpan orang yang akan kamu hubungi di hari yang berat. Telepon atau WhatsApp langsung dari sini.'),
     },
     {
-      icon: KeyRound,
-      title: t('2 · Invite (optional)', '2 · Undang (opsional)'),
-      text: t('If they also use Lumify, send them a one-time code so you can connect.', 'Jika mereka juga memakai Lumify, kirim kode sekali pakai agar kalian terhubung.'),
+      pose: 'wave',
+      title: t('Bring them in, if you like', 'Ajak mereka, kalau mau'),
+      text: t('If they use Lumify too, send a one-time code so you can connect.', 'Kalau mereka juga pakai Lumify, kirim kode sekali pakai supaya kalian terhubung.'),
     },
     {
-      icon: ShieldCheck,
-      title: t('3 · You choose', '3 · Kamu yang memilih'),
-      text: t('Turn on only what they may see, like safety alerts. Turn it off any time.', 'Nyalakan hanya yang boleh mereka lihat, misalnya peringatan keamanan. Matikan kapan saja.'),
+      pose: 'threeQuarter',
+      title: t('You decide what they see', 'Kamu yang menentukan'),
+      text: t('Safety alerts, your mood trend: switch each one on or off, whenever you want.', 'Peringatan keamanan, tren mood: nyalakan atau matikan satu per satu, kapan pun kamu mau.'),
     },
   ]
   return (
-    <ol className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0" aria-label={t('How Circle of Trust works', 'Cara kerja Lingkar Kepercayaan')}>
-      {steps.map((step) => (
-        <li key={step.title} className="flex w-[80%] shrink-0 snap-start gap-3 rounded-3xl border border-line bg-gradient-to-br from-cream-tint/80 to-surface p-4 sm:w-auto">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface text-apricot-700 shadow-soft">
-            <step.icon className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold text-brown-dark">{step.title}</span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-ink-secondary">{step.text}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <section
+      aria-label={t('How Circle of Trust works', 'Cara kerja Lingkar Kepercayaan')}
+      className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-cream via-cream-tint to-surface px-5 py-6 sm:px-8"
+    >
+      <ol className="relative grid gap-6 sm:grid-cols-3 sm:gap-4">
+        {steps.map((step, i) => (
+          <li key={step.title} className="relative flex items-end gap-4 sm:flex-col sm:items-center sm:text-center">
+            {i < steps.length - 1 ? (
+              <svg
+                viewBox="0 0 120 30"
+                className="pointer-events-none absolute left-[calc(50%+56px)] top-12 hidden w-[calc(100%-112px)] sm:block"
+                aria-hidden="true"
+                preserveAspectRatio="none"
+              >
+                <path d="M2 20C35 2 85 2 118 16" fill="none" className="stroke-apricot-300" strokeWidth="2" strokeDasharray="1 7" strokeLinecap="round" />
+              </svg>
+            ) : null}
+            <div className="flex h-[100px] w-[90px] shrink-0 items-end justify-center">
+              <LumifyBear pose={step.pose} scale={0.4} />
+            </div>
+            <div className="min-w-0 pb-1 sm:max-w-[260px] sm:pb-0">
+              <p className="font-serif text-lg leading-snug text-brown-dark">{step.title}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{step.text}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -301,7 +316,13 @@ function ContactStatus({ status }: { status: Contact['status'] }) {
         {t('Invited', 'Diundang')}
       </Badge>
     )
-  return null
+  // Saved only: show the way in, so the invitation is not hidden in the details.
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-b from-apricot-400 to-apricot px-3 py-1 text-xs font-semibold text-white shadow-soft transition-transform group-hover:-translate-y-px">
+      <KeyRound className="h-3 w-3" aria-hidden="true" />
+      {t('Invite', 'Undang')}
+    </span>
+  )
 }
 
 /* ---------------------------- Add contact ---------------------------- */

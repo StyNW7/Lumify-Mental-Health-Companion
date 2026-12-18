@@ -7,10 +7,8 @@ import {
   Headphones,
   LifeBuoy,
   Lock,
-  MessageCircleHeart,
   Mic,
   MicOff,
-  NotebookPen,
   Send,
   ShieldCheck,
   Sparkles,
@@ -37,7 +35,7 @@ import { Button } from '../../components/ui/Button'
 import { Card } from '../../components/ui/Card'
 import { Modal } from '../../components/ui/Modal'
 import { PageHeader } from '../../components/ui/Feedback'
-import { LumifyBear } from '../../components/ui/LumifyBear'
+import { LumifyBear, type BearPose } from '../../components/ui/LumifyBear'
 import { useToast } from '../../context/ToastContext'
 import { cn } from '../../lib/cn'
 import { moodByValue, moodScale } from '../../lib/mood'
@@ -512,21 +510,38 @@ export function ConversationPage() {
 
         {/* Side */}
         <aside className="space-y-5">
-          <Card padding="lg">
-            <h2 className="text-[15px] font-semibold text-brown-dark">{t('How it works', 'Cara kerjanya')}</h2>
-            <ol className="mt-4 space-y-4">
-              {[
-                { icon: MessageCircleHeart, title: t('Talk freely', 'Bercerita dengan bebas'), text: t('Type or speak. Lumify listens first.', 'Ketik atau bicara. Lumify mendengarkan dulu.') },
-                { icon: BookmarkCheck, title: t('End the chat', 'Akhiri obrolan'), text: t('Lumify writes a short reflection of what you shared.', 'Lumify menuliskan refleksi singkat dari ceritamu.') },
-                { icon: NotebookPen, title: t('Keep what helps', 'Simpan yang membantu'), text: t('Save it to your journal or mood history, or let it go.', 'Simpan ke jurnal atau riwayat mood, atau lepaskan saja.') },
-              ].map((step, i) => (
-                <li key={i} className="flex gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-cream text-brown">
-                    <step.icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold text-brown-dark">{step.title}</p>
-                    <p className="text-xs leading-relaxed text-ink-secondary">{step.text}</p>
+          <Card padding="lg" className="bg-gradient-to-b from-cream to-surface">
+            <h2 className="font-serif text-xl text-brown-dark">{t('Here is how it goes', 'Begini alurnya')}</h2>
+            <ol className="mt-4">
+              {(
+                [
+                  {
+                    pose: 'wave',
+                    title: t('Just say what is on your mind', 'Ceritakan saja yang ada di pikiranmu'),
+                    text: t('Type it or say it out loud. I will listen before I say anything.', 'Ketik atau ucapkan. Aku akan mendengarkan dulu sebelum bicara.'),
+                  },
+                  {
+                    pose: 'reading',
+                    title: t('When you are done, I write it down', 'Setelah selesai, aku mencatatnya'),
+                    text: t('A few lines that sum up what you shared, so you can look back on it.', 'Beberapa baris yang merangkum ceritamu, supaya bisa kamu lihat lagi nanti.'),
+                  },
+                  {
+                    pose: 'love',
+                    title: t('Keep it, or let it go', 'Simpan, atau lepaskan'),
+                    text: t('Save it to your journal or mood history. Or do not. Both are fine.', 'Simpan ke jurnal atau riwayat mood. Atau tidak usah. Dua-duanya tidak apa-apa.'),
+                  },
+                ] as { pose: BearPose; title: string; text: string }[]
+              ).map((step, i, all) => (
+                <li key={i} className="relative flex gap-4 pb-5 last:pb-0">
+                  {i < all.length - 1 ? (
+                    <span className="absolute bottom-0 left-[34px] top-[78px] border-l-2 border-dotted border-apricot-300" aria-hidden="true" />
+                  ) : null}
+                  <div className="flex h-[76px] w-[68px] shrink-0 items-end justify-center">
+                    <LumifyBear pose={step.pose} scale={0.3} />
+                  </div>
+                  <div className="min-w-0 pt-2">
+                    <p className="font-serif text-[17px] leading-snug text-brown-dark">{step.title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{step.text}</p>
                   </div>
                 </li>
               ))}

@@ -6,13 +6,16 @@ import {
   Activity,
   AlertTriangle,
   BadgeCheck,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Plus,
   CalendarCheck,
   CheckCircle2,
   Download,
   Eye,
   GraduationCap,
   Hospital,
-  MapPinned,
   ClipboardCheck,
   ClipboardCopy,
   Clock,
@@ -663,32 +666,51 @@ function deltaPdf(d: { value: number; label: string } | null, invert = false) {
 function StepNav({ need, provider }: { need: Need; provider: Provider | null }) {
   const { t } = useLang()
   const steps = [
-    { href: '#report', icon: FileText, title: t('My report', 'Laporanku'), text: t('Your data, summarised for a professional', 'Datamu, diringkas untuk tenaga profesional') },
+    {
+      href: '#report',
+      title: t('Bring your story', 'Bawa ceritamu'),
+      text: t('Your check-ins, turned into one page a professional can read in two minutes.', 'Check-in kamu, dirangkum jadi satu halaman yang bisa dibaca tenaga profesional dalam dua menit.'),
+    },
     {
       href: '#finder',
-      icon: MapPinned,
-      title: t('Find nearby care', 'Cari layanan terdekat'),
-      text: provider ? provider.name : need === 'urgent' ? t('Recommended this week', 'Disarankan minggu ini') : t('Ranked by your need and distance', 'Diurutkan sesuai kebutuhan dan jarak'),
+      title: t('Find someone near you', 'Cari yang dekat denganmu'),
+      text: provider
+        ? t(`We would start with ${provider.name}.`, `Kami sarankan mulai dari ${provider.name}.`)
+        : need === 'urgent'
+          ? t('Somewhere you could go this week.', 'Tempat yang bisa kamu datangi minggu ini.')
+          : t('Places that fit what you need, closest first.', 'Tempat yang cocok dengan kebutuhanmu, yang terdekat dulu.'),
     },
-    { href: '#directory-section', icon: CalendarCheck, title: t('Reach out & track', 'Hubungi & lacak'), text: t('Hotlines, online services, my progress', 'Hotline, layanan daring, progresku') },
+    {
+      href: '#directory-section',
+      title: t('Make the call', 'Hubungi mereka'),
+      text: t('Hotlines, online counselling, and a place to note how it went.', 'Hotline, konseling daring, dan tempat mencatat bagaimana hasilnya.'),
+    },
   ]
   return (
-    <ol className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3 print:hidden">
-      {steps.map((s, i) => (
-        <li key={s.href}>
-          <a href={s.href} className="group flex h-full items-center gap-3 rounded-3xl border border-line bg-surface p-4 shadow-card transition hover:border-apricot-300">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cream to-cream-deep text-brown shadow-inset">
-              <s.icon className="h-[18px] w-[18px]" aria-hidden="true" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[11px] font-semibold uppercase tracking-eyebrow text-apricot-700">{t(`Step ${i + 1}`, `Langkah ${i + 1}`)}</span>
-              <span className="block font-semibold text-brown-dark">{s.title}</span>
-              <span className="block truncate text-xs text-ink-secondary">{s.text}</span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ol>
+    <nav aria-label={t('Your path to support', 'Langkahmu menuju bantuan')} className="mb-6 print:hidden">
+      <ol className="relative grid gap-5 md:grid-cols-3 md:gap-8">
+        {/* The path that ties the three steps together */}
+        <svg viewBox="0 0 1000 40" preserveAspectRatio="none" className="pointer-events-none absolute left-6 right-6 top-[22px] hidden h-10 md:block" aria-hidden="true">
+          <path d="M10 18C180 -4 320 40 500 18S820 -4 990 18" fill="none" className="stroke-apricot-300" strokeWidth="2.5" strokeDasharray="2 10" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        {steps.map((s, i) => (
+          <li key={s.href} className="relative">
+            <a href={s.href} className="group flex gap-4 md:block">
+              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-apricot-300 bg-background font-serif text-2xl text-apricot-700 transition-colors group-hover:border-apricot group-hover:bg-apricot group-hover:text-white">
+                {i + 1}
+              </span>
+              <span className="block min-w-0 md:mt-3">
+                <span className="flex items-center gap-1.5 font-serif text-lg leading-snug text-brown-dark">
+                  {s.title}
+                  <ArrowRight className="h-4 w-4 text-apricot-700 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
+                </span>
+                <span className="mt-1 block text-sm leading-relaxed text-ink-secondary">{s.text}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
   )
 }
 
@@ -972,11 +994,11 @@ function Directory() {
     <section id="directory-section" className="mt-10 scroll-mt-24 print:hidden" aria-labelledby="directory">
       <div className="mb-4">
         <p className="eyebrow">{t('Step 3', 'Langkah 3')}</p>
-        <h2 id="directory" className="mt-1 text-xl font-semibold tracking-headline text-brown-dark">
-          {t('Hotlines, online services & my progress', 'Hotline, layanan daring & progresku')}
+        <h2 id="directory" className="mt-1 font-serif text-2xl text-brown-dark">
+          {t('People you can reach today', 'Yang bisa kamu hubungi hari ini')}
         </h2>
-        <p className="text-sm text-ink-secondary">
-          {t('Reviewed national services you can reach from anywhere. Lumify does not book for you; you stay in control.', 'Layanan nasional terverifikasi yang bisa dijangkau dari mana saja. Lumify tidak membuat janji untukmu; kendali tetap di tanganmu.')}
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+          {t('All of these work from anywhere in Indonesia. Lumify never books or calls for you; you choose when.', 'Semuanya bisa dihubungi dari mana saja di Indonesia. Lumify tidak pernah membuat janji atau menelepon untukmu; kamu yang memilih kapan.')}
         </p>
       </div>
       {error ? (
@@ -986,61 +1008,98 @@ function Directory() {
       ) : null}
       <RemoteState remote={resources} empty={!resources.value?.length} />
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <ul className="grid gap-4 md:grid-cols-2">
-          {resources.value?.map((r) => {
-            const tracked = referrals.value?.some((x) => x.resource_id === r.id)
+        <div className="min-w-0 space-y-4">
+          {(() => {
+            const all = resources.value ?? []
+            const crisis = all.filter((r) => r.kind === 'crisis')
+            const rest = all.filter((r) => r.kind !== 'crisis')
+            const track = (r: (typeof all)[number]) => {
+              const tracked = referrals.value?.some((x) => x.resource_id === r.id)
+              return (
+                <button
+                  type="button"
+                  disabled={tracked || busy === r.id}
+                  onClick={() => void act(r.id, () => api('/v1/referrals', { method: 'POST', body: { resource_id: r.id } }), t('Added to your path', 'Ditambahkan ke langkahmu'))}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                    tracked ? 'bg-sage-soft text-sage-deep' : 'text-ink-secondary hover:bg-cream hover:text-brown-dark',
+                  )}
+                >
+                  {tracked ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {tracked ? t('On my path', 'Ada di langkahku') : t('Add to my path', 'Tambah ke langkahku')}
+                </button>
+              )
+            }
             return (
-              <li key={r.id}>
-                <Card padding="md" className="flex h-full flex-col">
-                  <div className="flex items-start justify-between gap-2">
-                    <span
-                      className={cn(
-                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl',
-                        r.kind === 'crisis' ? 'bg-terracotta-soft text-terracotta-dark' : 'bg-cream text-brown',
-                      )}
-                    >
-                      {r.kind === 'crisis' ? <Phone className="h-4 w-4" aria-hidden="true" /> : <Stethoscope className="h-4 w-4" aria-hidden="true" />}
-                    </span>
-                    <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', r.kind === 'crisis' ? 'bg-terracotta-soft text-terracotta-dark' : 'bg-cream text-brown-700')}>
-                      {words(r.kind)}
-                    </span>
+              <>
+                {crisis.map((r) => {
+                  // Some lines only carry the number in their name, e.g. "(119 ext. 8)".
+                  const dial = r.phone ?? r.name.match(/\b(\d{3})\b/)?.[1]
+                  return (
+                  <div key={r.id} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-terracotta-soft via-cream to-surface p-5 sm:p-6">
+                    <p className="text-xs font-semibold text-terracotta-dark">{t('If it feels too heavy right now', 'Kalau sekarang terasa terlalu berat')}</p>
+                    <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+                      <div className="min-w-0">
+                        <h3 className="font-serif text-xl text-brown-dark">{r.name}</h3>
+                        <p className="mt-1 text-sm text-ink-secondary">{r.availability_text}</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {dial ? (
+                          <a href={`tel:${dial}`} className="inline-flex items-center gap-2 rounded-full bg-terracotta px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition hover:brightness-110">
+                            <Phone className="h-4 w-4" aria-hidden="true" />
+                            {t('Call', 'Telepon')} {dial}
+                          </a>
+                        ) : null}
+                        <a href={r.access_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-brown-dark hover:bg-surface/70">
+                          {t('More info', 'Info lebih lanjut')}
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                        {track(r)}
+                      </div>
+                    </div>
                   </div>
-                  <h3 className="mt-3 font-semibold text-brown-dark">{r.name}</h3>
-                  <p className="mt-1 text-xs text-ink-secondary">
-                    {r.region} · {r.availability_text}
-                  </p>
-                  <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-                    {r.phone ? (
-                      <a href={`tel:${r.phone}`} className="inline-flex items-center gap-1.5 rounded-xl bg-brown-dark px-3 py-2 text-xs font-semibold text-cream transition hover:brightness-110">
-                        <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-                        {r.phone}
-                      </a>
-                    ) : null}
-                    <a
-                      href={r.access_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3 py-2 text-xs font-semibold text-brown-dark transition hover:border-apricot-300"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      {t('Visit', 'Kunjungi')}
-                    </a>
-                    <button
-                      type="button"
-                      disabled={tracked || busy === r.id}
-                      onClick={() =>
-                        void act(r.id, () => api('/v1/referrals', { method: 'POST', body: { resource_id: r.id } }), t('Added to your records', 'Ditambahkan ke catatanmu'))
-                      }
-                      className="ml-auto text-xs font-semibold text-apricot-700 underline underline-offset-4 disabled:text-ink-muted disabled:no-underline"
-                    >
-                      {tracked ? t('Tracking', 'Dilacak') : t('Track my progress', 'Lacak progresku')}
-                    </button>
-                  </div>
-                </Card>
-              </li>
+                  )
+                })}
+
+                {rest.length ? (
+                  <Card padding="none" className="overflow-hidden">
+                    <ul className="divide-y divide-line/70">
+                      {rest.map((r) => (
+                        <li key={r.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:gap-5 sm:px-6">
+                          <div className="min-w-0 flex-1">
+                            <a
+                              href={r.access_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="group inline-flex items-center gap-1.5 font-semibold text-brown-dark hover:text-apricot-700"
+                            >
+                              {r.name}
+                              <ArrowUpRight className="h-3.5 w-3.5 text-ink-muted transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-apricot-700" aria-hidden="true" />
+                            </a>
+                            <p className="mt-0.5 text-sm text-ink-secondary">
+                              <span className="text-ink-muted">{words(r.kind)}</span>
+                              {' · '}
+                              {r.availability_text}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1">
+                            {r.phone ? (
+                              <a href={`tel:${r.phone}`} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-brown-dark hover:bg-cream">
+                                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                                {r.phone}
+                              </a>
+                            ) : null}
+                            {track(r)}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </Card>
+                ) : null}
+              </>
             )
-          })}
-        </ul>
+          })()}
+        </div>
 
         <Card padding="lg" className="self-start">
           <h3 className="flex items-center gap-2 text-[15px] font-semibold text-brown-dark">

@@ -1,4 +1,4 @@
-# Lumify
+# Lumify 
 
 **Detect. Support. Grow.** Lumify is a digital wellbeing and mental health companion for early
 support: a web app (Lumify App) and a huggable AIoT plush (Lumify Companion). It helps people

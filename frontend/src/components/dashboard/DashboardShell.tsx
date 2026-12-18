@@ -29,6 +29,7 @@ import type { NavItem } from './navConfig'
 import type { Role } from '../../types'
 import { DisplayToggles } from '../ui/Toggles'
 import { DemoBanner } from './DemoBanner'
+import { AboutTourBar } from '../about/AboutTourBar'
 import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
 
@@ -414,6 +415,7 @@ export function DashboardShell({
             collapsed ? 'max-w-[1560px]' : 'max-w-[1400px]',
           )}
         >
+          {role === 'user' ? <AboutTourBar /> : null}
           <DemoBanner />
           <Outlet />
         </main>

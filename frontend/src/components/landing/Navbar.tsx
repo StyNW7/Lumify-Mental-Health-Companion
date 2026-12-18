@@ -27,6 +27,7 @@ export function Navbar() {
   const { t } = useLang()
   const { pathname } = useLocation()
   const onHome = pathname === '/'
+  const onAbout = pathname === '/about'
   const active = useActiveSection(onHome ? sectionLinks.map((s) => s.id) : [])
 
   useEffect(() => {
@@ -62,6 +63,18 @@ export function Navbar() {
         <Logo wordmarkClassName="max-[359px]:hidden" />
 
         <ul className="hidden items-center gap-1 rounded-full border border-line/70 bg-surface/70 p-1 shadow-card backdrop-blur lg:flex">
+          <li>
+            <Link
+              to="/about"
+              aria-current={onAbout ? 'page' : undefined}
+              className={cn(
+                'relative block rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-all duration-300 ease-lumify xl:px-4',
+                onAbout ? 'bg-brown-dark text-cream shadow-soft' : 'text-ink-secondary hover:bg-cream hover:text-brown-dark',
+              )}
+            >
+              {t('About', 'Tentang')}
+            </Link>
+          </li>
           {sectionLinks.map((link) => {
             const isActive = active === link.id
             return (
@@ -130,6 +143,19 @@ export function Navbar() {
             <DisplayToggles />
           </div>
           <ul className="container-lumify space-y-1 py-6">
+            <li className="animate-fade-up">
+              <Link
+                to="/about"
+                onClick={() => setMenuOpen(false)}
+                className={cn(
+                  'flex items-center justify-between rounded-2xl px-4 py-3.5 font-serif text-[26px] text-brown-dark transition hover:bg-cream',
+                  onAbout && 'bg-cream',
+                )}
+              >
+                {t('About Lumify', 'Tentang Lumify')}
+                <ArrowRight className="h-5 w-5 text-apricot" aria-hidden="true" />
+              </Link>
+            </li>
             {sectionLinks.map((link, index) => (
               <li key={link.id} className="animate-fade-up" style={{ animationDelay: `${index * 40}ms` }}>
                 <Link
@@ -168,6 +194,7 @@ const footerGroups: { title: Text; links: { href: string; label: Text }[] }[] = 
   {
     title: { en: 'Lumify', id: 'Lumify' },
     links: [
+      { href: '/about', label: { en: 'About Lumify', id: 'Tentang Lumify' } },
       { href: '#why', label: { en: 'The problem', id: 'Masalahnya' } },
       { href: '#solution', label: { en: 'Problem → Solution', id: 'Masalah → Solusi' } },
       { href: '#framework', label: { en: 'Detect · Support · Grow', id: 'Detect · Support · Grow' } },
@@ -223,7 +250,7 @@ export function Footer() {
                   {group.links.map((link) => (
                     <li key={link.href}>
                       <Link
-                        to={{ pathname: '/', hash: link.href }}
+                        to={link.href.startsWith('/') ? link.href : { pathname: '/', hash: link.href }}
                         className="text-sm text-ink-secondary transition-colors hover:text-brown-dark"
                       >
                         {t(link.label)}

@@ -14,6 +14,7 @@ import {
   Timer,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ButtonLink } from '../ui/Button'
 import { Reveal } from '../ui/Brand'
 import { PhoneMockup, StatusChip } from './Mockups'
@@ -99,7 +100,10 @@ export function Hero() {
                 </ButtonLink>
               </div>
               <p className="mt-3 text-xs text-ink-muted">
-                {t('Demo: one click, no sign-up. Pick the user or the guardian view.', 'Demo: satu klik, tanpa daftar. Pilih sisi pengguna atau pendamping.')}
+                {t('Demo: one click, no sign-up. Pick the user or the guardian view.', 'Demo: satu klik, tanpa daftar. Pilih sisi pengguna atau pendamping.')}{' '}
+                <Link to="/about" className="font-semibold text-brown underline decoration-apricot/50 underline-offset-2 transition-colors hover:text-apricot-700">
+                  {t('Read the story behind Lumify →', 'Baca cerita di balik Lumify →')}
+                </Link>
               </p>
             </Reveal>
 

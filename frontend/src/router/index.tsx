@@ -11,6 +11,7 @@ import { useLang } from '../i18n'
 // The landing page ships in the initial bundle; everything else is split so the
 // first visit does not pay for the dashboard and charting libraries.
 const NotFound = lazy(() => import('../pages/public/NotFound'))
+const About = lazy(() => import('../pages/public/About'))
 
 const Login = lazy(() => import('../pages/auth/Login'))
 const SignUp = lazy(() => import('../pages/auth/SignUp'))
@@ -103,7 +104,7 @@ export function AppRouter() {
         <Route element={<PublicLayout />}>
           <Route path="/" element={<Home />} />
           {/* The former public pages are now sections of the home page. */}
-          <Route path="/about" element={<Navigate to="/#why" replace />} />
+          <Route path="/about" element={<About />} />
           {legacySections.map((section) => (
             <Route
               key={section}

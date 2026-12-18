@@ -61,8 +61,8 @@ Browser ──► Vercel (1 project, 1 domain, gratis) — 2 "services" di verce
    `vercel.json`. Node.js: 22.x atau lebih baru.
 4. Klik **Deploy**. Deploy pertama boleh "berhasil tapi belum bisa login"; itu normal karena
    variabel belum diisi.
-5. Catat domain produksi Anda, mis. `https://lumify-xyz.vercel.app`
-   (**Settings → Domains**).
+5. Catat domain produksi Anda di **Settings → Domains**. Domain resmi Lumify adalah
+   `https://lumify.id` (dialihkan ke `https://www.lumify.id`).
 
 ## Langkah 3 — Database: Neon (lewat integrasi Vercel)
 

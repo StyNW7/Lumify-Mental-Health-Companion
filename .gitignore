@@ -22,7 +22,7 @@ bin/
 coverage.out
 vendor/
 
-# ---- Python (tooling, scripts, possible speech sidecar) --------------------
+# ---- Python (tooling and scripts) ------------------------------------------
 __pycache__/
 *.py[cod]
 .venv/
@@ -38,10 +38,13 @@ venv/
 *.bin
 *.elf
 *.hex
+/iot/work/
+/iot/managed_components/
+/iot/sdkconfig
+/iot/sdkconfig.old
 
-# ---- Captured audio --------------------------------------------------------
-# Recordings on this project are sensitive personal data. Keep them out of git.
-# See docs/safety-and-privacy.md
+# ---- Captured audio and private runtime data -------------------------------
+# Recordings are sensitive personal data. Keep them out of git.
 *.wav
 *.raw
 *.pcm
@@ -49,8 +52,33 @@ venv/
 *.mp3
 *.m4a
 recordings/
+/backend/private-data/
+/private-data/
 
-# ---- Editors & OS ----------------------------------------------------------
+# ---- Prompts, AI tool files and private working material -------------------
+# Kept on the team's machines only, never in the repository.
+prompts/
+guide/
+references/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.cursor/
+.cursorrules
+.aider*
+.continue/
+.windsurf/
+.copilot/
+*.prompt.md
+.impeccable/
+
+# ---- Image sources ----------------------------------------------------------
+# Full-size PNG originals. The README uses the WebP copies in images/mockup and images/readme.
+images/png/
+
+# ---- Hosting, editors & OS -------------------------------------------------
+.vercel/
 .idea/
 .vscode/
 *.swp
@@ -61,17 +89,3 @@ Thumbs.db
 *.log
 tmp/
 .cache/
-prompts/
-guide/
-
-# Local firmware toolchain and encrypted runtime storage
-/iot/work/
-/iot/managed_components/
-/iot/sdkconfig
-/iot/sdkconfig.old
-/backend/private-data/
-/private-data/
-
-# Vercel CLI and editor/design tool caches
-.vercel/
-.impeccable/

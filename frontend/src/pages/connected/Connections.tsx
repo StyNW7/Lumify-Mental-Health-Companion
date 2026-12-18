@@ -29,8 +29,6 @@ import type {
   Invite,
   Policy,
   SupportRequest,
-  Alert,
-  ReachOut,
 } from '../../api/schema'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -1108,70 +1106,5 @@ export function SupportRequestsPanel({ contacts, hideWhenEmpty }: { contacts?: C
         ))}
       </ul>
     </Panel>
-  )
-}
-export function AlertsPage() {
-  const remote = useRemote<Alert[]>('/v1/alerts', true)
-  const action = useAction()
-  const [reach, setReach] = useState<ReachOut | null>(null)
-  const { t } = useLang()
-  return (
-    <Screen
-      title={t('Safety alerts', 'Peringatan keamanan')}
-      description={t('Only alerts addressed to your account appear here.', 'Hanya peringatan untuk akunmu yang muncul di sini.')}
-    >
-      <Button type="button" variant="secondary" onClick={remote.reload}>
-        {t('Refresh alerts', 'Muat ulang peringatan')}
-      </Button>
-      <Feedback {...action} />
-      <RemoteState remote={remote} empty={!remote.value?.length} />
-      {remote.value?.map((a) => (
-        <Panel key={a.id}>
-          <h2 className="text-[17px] font-semibold text-brown-dark">
-            {t('Check in with', 'Sapa')} {a.subject_display_name}
-          </h2>
-          <p className="text-sm text-ink-secondary">
-            {words(a.state)} · {date(a.created_at)}
-          </p>
-          <Button
-            type="button"
-            disabled={action.busy || a.state === 'acknowledged'}
-            onClick={() =>
-              void action.run(async () => {
-                await api(`/v1/alerts/${a.id}/acknowledge`, { method: 'POST' })
-                remote.reload()
-              }, t('Acknowledged.', 'Sudah ditandai.'))
-            }
-          >
-            {t('Acknowledge', 'Tandai sudah dibaca')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={action.busy}
-            onClick={() =>
-              void action.run(async () => {
-                setReach(await api<ReachOut>(`/v1/alerts/${a.id}/reach-out`))
-              }, '')
-            }
-          >
-            {t('Contact options', 'Pilihan kontak')}
-          </Button>
-        </Panel>
-      ))}
-      {reach && (
-        <Panel>
-          <h2 className="text-[17px] font-semibold text-brown-dark">{t('Reach out', 'Menyapa')}</h2>
-          <p className="text-sm text-ink">{reach.message_template}</p>
-          {reach.phone ? (
-            <a className="underline" href={`tel:${reach.phone}`}>
-              {t('Call', 'Telepon')} {reach.phone}
-            </a>
-          ) : (
-            <p className="text-sm text-ink-secondary">{t('No phone number has been shared.', 'Belum ada nomor telepon yang dibagikan.')}</p>
-          )}
-        </Panel>
-      )}
-    </Screen>
   )
 }

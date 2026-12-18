@@ -208,10 +208,45 @@ func seed(ctx context.Context, tx pgx.Tx, cfg platform.Config, now time.Time) er
 		s.exec(`INSERT INTO grants(id,owner_id,link_id,scope,policy_version,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$6)`, id, user, link, scope, policy, linked)
 	}
 
-	// During exam week Nadia asked her mother to check in; Ratna saw it.
-	asked := s.at(17, 22, 40)
-	s.exec(`INSERT INTO support_requests(id,owner_id,contact_id,link_id,grant_id,state,reason,confirmed_at,acknowledged_at,expires_at,created_at,updated_at)
-		VALUES($1,$2,$3,$4,$5,'acknowledged','user_request',$6,$7,$8,$6,$7)`, platform.ID(), user, mother, link, alertGrant, asked, asked.Add(25*time.Minute), asked.Add(24*time.Hour))
+	// Safety alerts Ratna received over the month. Most follow the heavy exam
+	// fortnight; some Nadia sent herself, others followed a Lumify safety
+	// prompt she agreed to. One went unanswered and expired, and the newest is
+	// still open so the guardian view always has something to act on.
+	for _, a := range []struct {
+		days, hour, minute int
+		reason, state      string
+		answered           time.Duration // 0 = never acknowledged
+		signal             string        // safety_events reason code for safety prompts
+	}{
+		{25, 21, 15, "user_request", "acknowledged", 12 * time.Minute, ""},
+		{22, 23, 5, "safety_prompt", "acknowledged", 38 * time.Minute, "help_requested"},
+		{21, 1, 20, "safety_prompt", "acknowledged", 64 * time.Minute, "serious_signal"},
+		{17, 22, 40, "user_request", "acknowledged", 25 * time.Minute, ""},
+		{15, 19, 30, "user_request", "expired", 0, ""},
+		{12, 20, 50, "safety_prompt", "acknowledged", 9 * time.Minute, "help_requested"},
+		{6, 21, 45, "user_request", "acknowledged", 6 * time.Minute, ""},
+	} {
+		created := s.at(a.days, a.hour, a.minute)
+		var event any
+		if a.signal != "" {
+			id := platform.ID()
+			event = id
+			s.exec(`INSERT INTO safety_events(id,owner_id,policy_version,reason_code,created_at,expires_at) VALUES($1,$2,$3,$4,$5,$6)`, id, user, policy, a.signal, created.Add(-2*time.Minute), created.Add(24*time.Hour))
+		}
+		var acknowledged any
+		updated := created.Add(24 * time.Hour)
+		if a.answered > 0 {
+			acknowledged = created.Add(a.answered)
+			updated = created.Add(a.answered)
+		}
+		s.exec(`INSERT INTO support_requests(id,owner_id,contact_id,link_id,grant_id,safety_event_id,state,reason,confirmed_at,acknowledged_at,expires_at,created_at,updated_at)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$9,$12)`, platform.ID(), user, mother, link, alertGrant, event, a.state, a.reason, created, acknowledged, created.Add(24*time.Hour), updated)
+	}
+	// Tonight's request is still waiting for Ratna. It stays open until the
+	// next daily reseed.
+	waiting := now.Add(-95 * time.Minute)
+	s.exec(`INSERT INTO support_requests(id,owner_id,contact_id,link_id,grant_id,state,reason,confirmed_at,expires_at,created_at,updated_at)
+		VALUES($1,$2,$3,$4,$5,'queued','user_request',$6,$7,$6,$6)`, platform.ID(), user, mother, link, alertGrant, waiting, now.Add(26*time.Hour))
 
 	// Professional support she is considering.
 	s.exec(`INSERT INTO referrals(id,owner_id,resource_id,state,created_at,updated_at) VALUES($1,$2,'00000000-0000-4000-9000-000000000022','contacted',$3,$4),($5,$2,'00000000-0000-4000-9000-000000000024','considering',$6,$6)`,

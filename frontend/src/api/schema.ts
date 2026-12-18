@@ -122,7 +122,7 @@ export type SupportRequest = { id: string; created_at: string; updated_at: strin
 
 export type SupportConfirm = { confirmed: "yes"; version: number }
 
-export type Alert = { id: string; subject_id: string; subject_display_name: string; state: "queued" | "provider_accepted" | "acknowledged" | "failed" | "cancelled" | "expired"; created_at: string; expires_at: string }
+export type Alert = { id: string; subject_id: string; subject_display_name: string; state: "queued" | "provider_accepted" | "acknowledged" | "failed" | "cancelled" | "expired"; reason: "user_request" | "safety_prompt"; created_at: string; expires_at: string; acknowledged_at: string | null }
 
 export type ReachOut = { phone: string | null; message_template: string }
 

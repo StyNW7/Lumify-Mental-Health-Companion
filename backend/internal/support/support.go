@@ -122,8 +122,10 @@ var (
 			'subject_id',q.owner_id,
 			'subject_display_name',p.display_name,
 			'state',CASE WHEN q.expires_at<=now() AND q.state IN ('queued','provider_accepted') THEN 'expired' ELSE q.state END,
+			'reason',q.reason,
 			'created_at',q.created_at,
-			'expires_at',q.expires_at)`
+			'expires_at',q.expires_at,
+			'acknowledged_at',q.acknowledged_at)`
 )
 
 var moodLabels = [...]string{"very_low", "low", "neutral", "good", "very_good", "unknown"}
@@ -1108,11 +1110,13 @@ func (s *Service) alert(ctx context.Context, q platform.Queryer, id, recipient s
 	var subject string
 	var display string
 	var created time.Time
-	err := q.QueryRow(ctx, `SELECT q.link_id,q.state,q.expires_at,q.owner_id,p.display_name,q.created_at
+	var reason string
+	var acknowledged *time.Time
+	err := q.QueryRow(ctx, `SELECT q.link_id,q.state,q.expires_at,q.owner_id,p.display_name,q.created_at,q.reason,q.acknowledged_at
 		FROM support_requests q JOIN links l ON l.id=q.link_id AND l.recipient_id=$2 AND l.state='active'
 		JOIN profiles rp ON rp.id=l.recipient_id AND NOT rp.deleting
 		JOIN profiles p ON p.id=q.owner_id AND NOT p.deleting
-		WHERE q.id=$1 AND NOT EXISTS(SELECT 1 FROM data_jobs d WHERE d.owner_id=q.owner_id AND d.kind='delete_history' AND d.state IN ('queued','running','waiting_provider'))`, id, recipient).Scan(&out.linkID, &out.state, &out.expires, &subject, &display, &created)
+		WHERE q.id=$1 AND NOT EXISTS(SELECT 1 FROM data_jobs d WHERE d.owner_id=q.owner_id AND d.kind='delete_history' AND d.state IN ('queued','running','waiting_provider'))`, id, recipient).Scan(&out.linkID, &out.state, &out.expires, &subject, &display, &created, &reason, &acknowledged)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return alertAccess{}, platform.NotFound()
 	}
@@ -1127,7 +1131,11 @@ func (s *Service) alert(ctx context.Context, q platform.Queryer, id, recipient s
 		return alertAccess{}, platform.Fail(403, "forbidden", "Safety alerts are not currently shared with you.")
 	}
 	if withBody {
-		out.body = map[string]any{"id": id, "subject_id": subject, "subject_display_name": display, "state": out.state, "created_at": created, "expires_at": out.expires}
+		var acknowledgedAt any
+		if acknowledged != nil {
+			acknowledgedAt = *acknowledged
+		}
+		out.body = map[string]any{"id": id, "subject_id": subject, "subject_display_name": display, "state": out.state, "reason": reason, "created_at": created, "expires_at": out.expires, "acknowledged_at": acknowledgedAt}
 	}
 	return out, nil
 }

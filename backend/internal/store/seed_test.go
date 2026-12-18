@@ -16,7 +16,7 @@ func TestStarterContentIsSeeded(t *testing.T) {
 		if err := p.QueryRow(ctx, `SELECT count(*) FILTER (WHERE kind<>'coach'), count(*) FILTER (WHERE kind='coach') FROM content_items WHERE locale=$1 AND review_status='approved' AND review_expires_at>now()`, locale).Scan(&toolkit, &coach); err != nil {
 			t.Fatal(err)
 		}
-		if toolkit < 4 || coach < 2 {
+		if toolkit < 4 || coach < 12 {
 			t.Fatalf("%s starter content toolkit=%d coach=%d", locale, toolkit, coach)
 		}
 	}

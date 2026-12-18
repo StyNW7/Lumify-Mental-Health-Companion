@@ -336,7 +336,7 @@ export function FocusMini() {
     <div
       role="region"
       aria-label={t('Focus timer', 'Timer fokus')}
-      className="fixed bottom-[9.5rem] right-4 z-50 flex items-center gap-3 rounded-[22px] border border-line bg-surface/95 py-2 pl-2 pr-2.5 shadow-float backdrop-blur-xl animate-scale-in lg:bottom-24 lg:right-6"
+      className="fixed bottom-[9.5rem] right-4 z-50 flex items-center gap-3 rounded-[22px] border border-line bg-surface/95 py-2 pl-2 pr-2.5 shadow-float backdrop-blur-xl animate-scale-in md:bottom-24 md:right-6"
     >
       <button
         type="button"

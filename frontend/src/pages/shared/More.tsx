@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { PageHeader } from '../../components/ui/Feedback'
 import { LumifyBear } from '../../components/ui/LumifyBear'
@@ -13,6 +13,7 @@ import { useLang } from '../../i18n'
 import type { Text } from '../../i18n'
 import { cn } from '../../lib/cn'
 import { prefersReducedMotion } from '../../lib/smoothScroll'
+import { breakpoints, useMediaQuery } from '../../lib/useMediaQuery'
 
 /** A bear pose and a one-line pitch for each destination, keyed by its last path segment. */
 const cards: Record<string, { pose: BearPose; art?: 'phone-chat' | 'meditate' | 'sparkles' | 'lock' | 'gears' | 'questions' | 'learning' | 'pins' | 'ripples' | 'hearts' | 'sunshine' | 'signal'; blurb: Text }> = {
@@ -385,6 +386,11 @@ export function MorePage({ role }: { role: 'user' | 'guardian' }) {
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => el.removeEventListener('scroll', onScroll)
   }, [])
+
+  // "More" belongs to the phone's bottom bar. On tablets and laptops every
+  // destination is already in the sidebar, so this page steps aside.
+  const wide = useMediaQuery(breakpoints.md)
+  if (wide) return <Navigate to={`/app/${role}`} replace />
 
   return (
     <>

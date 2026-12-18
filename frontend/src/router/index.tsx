@@ -24,11 +24,7 @@ const Personalization = lazy(() =>
     default: m.PersonalizationPage,
   })),
 )
-const Toolkit = lazy(() =>
-  import('../pages/connected/Wellbeing').then((m) => ({
-    default: m.ContentPage,
-  })),
-)
+const Toolkit = lazy(() => import('../pages/user/Toolkit'))
 const TalkToLumify = lazy(() =>
   import('../pages/connected/Conversation').then((m) => ({
     default: m.ConversationPage,
@@ -151,6 +147,7 @@ export function AppRouter() {
           <Route path="learn" element={<Learn />} />
           <Route path="journal" element={<Journal />} />
           <Route path="toolkit" element={<Toolkit />} />
+          <Route path="toolkit/:activityId" element={<Toolkit />} />
           <Route path="circle" element={<CircleOfTrust />} />
           <Route path="support" element={<ProfessionalSupport />} />
           <Route path="device" element={<MyLumify />} />
@@ -176,6 +173,7 @@ export function AppRouter() {
           <Route path="alerts" element={<SafetyAlerts />} />
           <Route path="reach-out" element={<SafetyAlerts />} />
           <Route path="coach" element={<Toolkit coach />} />
+          <Route path="coach/:activityId" element={<Toolkit coach />} />
           <Route path="safety" element={<GuardianOverview />} />
           <Route path="settings" element={<UserSettings />} />
         </Route>

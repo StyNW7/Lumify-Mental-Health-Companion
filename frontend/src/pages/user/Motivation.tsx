@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, NotebookPen, Smartphone, Sprout, Wind } from 'lucide-react'
+import { ArrowRight, Check, NotebookPen, Smartphone, Sprout, Star, Trash2, Wind } from 'lucide-react'
 import { PageHeader } from '../../components/ui/Feedback'
 import { Card } from '../../components/ui/Card'
 import { Button } from '../../components/ui/Button'
 import { DailyMotivation } from '../../components/dashboard/Wellbeing'
-import { BreathingCircle } from '../../components/dashboard/Grounding'
 import { LumifyBear } from '../../components/ui/LumifyBear'
 import { useAuth } from '../../context/AuthContext'
 import { greeting } from '../../lib/format'
@@ -29,6 +28,115 @@ const challenges: Text[] = [
   { en: 'Do your first hour of the day before opening social media.', id: 'Jalani satu jam pertama hari ini sebelum membuka media sosial.' },
   { en: 'Unfollow one account that makes you feel worse.', id: 'Berhenti mengikuti satu akun yang membuatmu merasa lebih buruk.' },
 ]
+
+interface Win {
+  id: string
+  text: string
+  at: string
+}
+
+const winPrompts: Text[] = [
+  { en: 'What went okay today, even a little?', id: 'Apa yang berjalan cukup baik hari ini, walau sedikit?' },
+  { en: 'What is one thing you handled today?', id: 'Satu hal apa yang berhasil kamu hadapi hari ini?' },
+  { en: 'Who or what made today a bit lighter?', id: 'Siapa atau apa yang membuat hari ini sedikit lebih ringan?' },
+  { en: 'What are you quietly proud of today?', id: 'Apa yang diam-diam kamu banggakan hari ini?' },
+]
+
+/**
+ * A jar of small wins: one line about something that went okay. Kept on this
+ * device, so it stays light and personal. Grows the "Grow" pillar without
+ * repeating the breathing tools that live in Grounding & Breathing.
+ */
+function SmallWins() {
+  const { user } = useAuth()
+  const { t, locale } = useLang()
+  const key = `lumify.wins.${user?.id ?? 'me'}`
+  const [wins, setWins] = useState<Win[]>(() => readStorage<Win[]>(key, []))
+  const [text, setText] = useState('')
+  const [showAll, setShowAll] = useState(false)
+  const today = new Date().toDateString()
+  const todayCount = wins.filter((w) => new Date(w.at).toDateString() === today).length
+  const save = (next: Win[]) => {
+    setWins(next)
+    writeStorage(key, next)
+  }
+  const add = () => {
+    const value = text.trim()
+    if (!value) return
+    save([{ id: `${Date.now()}`, text: value.slice(0, 160), at: new Date().toISOString() }, ...wins].slice(0, 100))
+    setText('')
+  }
+  const visible = showAll ? wins : wins.slice(0, 3)
+  return (
+    <Card padding="lg" className="flex flex-col">
+      <p className="flex items-center gap-2 text-sm font-semibold text-brown-dark">
+        <Star className="h-4 w-4 text-custard-deep" aria-hidden="true" />
+        {t('Small wins jar', 'Toples kemenangan kecil')}
+        <span className="ml-auto rounded-full bg-custard-soft px-2.5 py-0.5 text-xs font-semibold text-brown tabular">
+          {wins.length}
+        </span>
+      </p>
+      <p className="mt-1 text-sm text-ink-secondary">{t(winPrompts[dayIndex() % winPrompts.length])}</p>
+      <form
+        className="mt-4 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          add()
+        }}
+      >
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={160}
+          placeholder={t('e.g. I finished one chapter', 'mis. Aku menyelesaikan satu bab')}
+          aria-label={t('Your small win', 'Kemenangan kecilmu')}
+          className="h-11 min-w-0 flex-1 rounded-2xl border border-line bg-background px-4 text-sm text-ink transition focus:border-apricot-300"
+        />
+        <Button type="submit" disabled={!text.trim()}>
+          {t('Add', 'Tambah')}
+        </Button>
+      </form>
+      {todayCount > 0 ? (
+        <p className="mt-2 text-xs font-medium text-sage-deep">
+          {t(`${todayCount} added today. That counts.`, `${todayCount} ditambahkan hari ini. Itu berarti.`)}
+        </p>
+      ) : null}
+      {wins.length ? (
+        <ul className="mt-4 space-y-2">
+          {visible.map((w) => (
+            <li key={w.id} className="group flex animate-fade-up items-start gap-3 rounded-2xl bg-cream-tint/70 px-3.5 py-2.5">
+              <Star className="mt-0.5 h-3.5 w-3.5 shrink-0 fill-custard text-custard-deep" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-brown-dark">{w.text}</span>
+                <span className="text-[11px] text-ink-muted">
+                  {new Date(w.at).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' })}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => save(wins.filter((x) => x.id !== w.id))}
+                className="rounded-lg p-1 text-ink-faint opacity-0 transition hover:text-terracotta-dark focus:opacity-100 group-hover:opacity-100"
+                aria-label={t('Remove', 'Hapus')}
+              >
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 rounded-2xl border border-dashed border-line px-4 py-5 text-center text-xs leading-relaxed text-ink-muted">
+          {t('Your jar is empty for now. Wins can be tiny: drinking water, replying to one message, getting out of bed.', 'Toplesmu masih kosong. Kemenangan boleh kecil: minum air, membalas satu pesan, bangun dari tempat tidur.')}
+        </p>
+      )}
+      {wins.length > 3 ? (
+        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-3 self-start text-xs font-semibold text-brown transition-colors hover:text-apricot-700">
+          {showAll ? t('Show less', 'Tampilkan lebih sedikit') : t(`See all ${wins.length}`, `Lihat semua ${wins.length}`)}
+        </button>
+      ) : null}
+      <p className="mt-auto pt-4 text-[11px] text-ink-muted">{t('Saved on this device only.', 'Hanya tersimpan di perangkat ini.')}</p>
+    </Card>
+  )
+}
 
 function dayIndex(date = new Date()) {
   const start = new Date(date.getFullYear(), 0, 0)
@@ -77,7 +185,7 @@ function DailyChallenge() {
   )
 }
 
-/** Daily Motivation: a gentle note, a one-minute breath and your growth so far. */
+/** Daily Motivation: a gentle note, a small habit, small wins and your growth so far. */
 export default function MotivationPage() {
   const { user } = useAuth()
   const { t } = useLang()
@@ -97,13 +205,7 @@ export default function MotivationPage() {
       <DailyChallenge />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card padding="lg" className="text-center">
-          <p className="flex items-center justify-center gap-2 text-sm font-semibold text-brown-dark">
-            <Wind className="h-4 w-4 text-apricot" aria-hidden="true" />
-            {t('Take a 1-minute breath', 'Ambil napas 1 menit')}
-          </p>
-          <BreathingCircle minutes={1} />
-        </Card>
+        <SmallWins />
 
         <Card padding="lg" className="flex flex-col">
           <RemoteState remote={journals} />
@@ -145,6 +247,20 @@ export default function MotivationPage() {
           </Link>
         </Card>
       </div>
+
+      <Link
+        to="/app/user/toolkit"
+        className="group mt-5 flex items-center gap-4 rounded-3xl border border-line bg-gradient-to-r from-sage-soft/70 via-surface to-surface p-4 transition-all duration-300 ease-lumify hover:-translate-y-0.5 hover:border-apricot-200 hover:shadow-lift sm:p-5"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-soft text-sage-deep">
+          <Wind className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-brown-dark">{t('Need to slow down first?', 'Perlu menenangkan diri dulu?')}</span>
+          <span className="block text-xs text-ink-secondary">{t('Breathing and grounding exercises live in Grounding & Breathing.', 'Latihan napas dan grounding ada di Grounding & Napas.')}</span>
+        </span>
+        <ArrowRight className="h-4 w-4 shrink-0 text-brown transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+      </Link>
 
       <p className="mt-8 text-center font-serif text-xl text-brown">
         {t('You are exactly where you need to be.', 'Kamu berada tepat di tempat yang kamu butuhkan.')}

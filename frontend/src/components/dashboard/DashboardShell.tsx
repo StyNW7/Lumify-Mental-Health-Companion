@@ -8,17 +8,16 @@ import {
 import {
   ChevronRight,
   LogOut,
-  Menu,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
   ShieldCheck,
-  X,
 } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { prefersReducedMotion } from '../../lib/smoothScroll'
 import { usePresence } from '../../lib/usePresence'
+import { breakpoints, useMediaQuery } from '../../lib/useMediaQuery'
 import { readStorage, writeStorage } from '../../lib/storage'
 import { Logo } from '../ui/Brand'
 import { Avatar } from '../ui/Badge'
@@ -56,21 +55,40 @@ export function DashboardShell({
   const footerNote = t(footerText)
   const navigate = useNavigate()
   const location = useLocation()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  // Phones navigate with the bottom bar and its "More" page. From tablet width
+  // up the sidebar takes over, so there is never a second, duplicate menu.
+  const isDesktop = useMediaQuery(breakpoints.lg)
   // Read the saved width before the first paint, so the sidebar does not
   // visibly collapse on every page load.
   const [collapsed, setCollapsed] = useState(() => readStorage<boolean>(COLLAPSE_KEY, false))
+  // Tablets keep the slim icon rail; expanding it lays the full list over the page.
+  const [tabletOpen, setTabletOpen] = useState(false)
+  const tabletOverlay = usePresence(tabletOpen && !isDesktop)
+  const rail = isDesktop ? collapsed : !tabletOpen
   const mainRef = useRef<HTMLElement>(null)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [logoutError, setLogoutError] = useState('')
-  const drawer = usePresence(sidebarOpen)
 
   const toggleCollapsed = useCallback(() => {
+    if (!window.matchMedia(breakpoints.lg).matches) {
+      setTabletOpen((open) => !open)
+      return
+    }
     setCollapsed((current) => {
       writeStorage(COLLAPSE_KEY, !current)
       return !current
     })
   }, [])
+
+  // Close the tablet overlay with Escape, like any other layer.
+  useEffect(() => {
+    if (!tabletOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setTabletOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [tabletOpen])
 
   // Keyboard shortcut, matching the convention most dashboards use.
   useEffect(() => {
@@ -85,7 +103,6 @@ export function DashboardShell({
   }, [toggleCollapsed])
 
   useEffect(() => {
-    setSidebarOpen(false)
     window.scrollTo({ top: 0, behavior: 'auto' })
     // New page content settles in gently instead of swapping abruptly.
     if (!prefersReducedMotion()) {
@@ -116,8 +133,8 @@ export function DashboardShell({
     }
   }
 
-  /** `railMode` renders the icon-only sidebar; the drawer always shows labels. */
-  const sidebarContent = (railMode: boolean, onDismiss?: () => void) => (
+  /** `railMode` renders the icon-only sidebar. */
+  const sidebarContent = (railMode: boolean) => (
     <div className="flex h-full flex-col">
       <div
         className={cn(
@@ -126,16 +143,6 @@ export function DashboardShell({
         )}
       >
         <Logo showWordmark={!railMode} />
-        {onDismiss ? (
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="rounded-xl p-2 text-ink-muted transition hover:bg-muted lg:hidden"
-            aria-label={t('Close navigation', 'Tutup navigasi')}
-          >
-            <X className="h-5 w-5" />
-          </button>
-        ) : null}
       </div>
 
       {!railMode ? (
@@ -184,6 +191,7 @@ export function DashboardShell({
                 to={item.to}
                 end={item.end}
                 title={railMode ? t(item.label) : undefined}
+                onClick={() => setTabletOpen(false)}
                 aria-label={railMode ? t(item.label) : undefined}
                 className={({ isActive }) =>
                   cn(
@@ -226,7 +234,7 @@ export function DashboardShell({
                       aria-hidden="true"
                     />
                     {railMode ? (
-                      <span className="pointer-events-none absolute left-[calc(100%+12px)] z-50 hidden -translate-x-1 whitespace-nowrap rounded-xl bg-brown-dark px-3 py-2 text-xs font-medium text-cream opacity-0 shadow-lift transition-all duration-200 ease-lumify group-hover:block group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:block group-focus-visible:translate-x-0 group-focus-visible:opacity-100 lg:block">
+                      <span className="pointer-events-none fixed left-[88px] z-50 -translate-x-1 whitespace-nowrap rounded-xl bg-brown-dark px-3 py-2 text-xs font-medium text-cream opacity-0 shadow-lift transition-all duration-200 ease-lumify group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100">
                         {t(item.label)}
                       </span>
                     ) : (
@@ -277,26 +285,39 @@ export function DashboardShell({
         {t('Skip to content', 'Langsung ke konten')}
       </a>
 
-      {/* Desktop sidebar */}
+      {/* Tablet: dim the page while the full sidebar is laid over it */}
+      {tabletOverlay.mounted ? (
+        <div
+          className={cn(
+            'fixed inset-0 z-[39] hidden bg-brown-dark/30 backdrop-blur-[2px] dark:bg-black/55 md:block lg:hidden',
+            tabletOverlay.closing ? 'pointer-events-none animate-fade-out' : 'animate-fade-in',
+          )}
+          onClick={() => setTabletOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
+
+      {/* Sidebar: tablets and up. Phones use the bottom bar instead. */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-40 hidden border-r border-line bg-gradient-to-b from-surface to-cream-tint/40 transition-[width] duration-300 ease-lumify lg:block',
-          collapsed ? 'w-[76px]' : 'w-[272px]',
+          'fixed inset-y-0 left-0 z-40 hidden border-r border-line bg-gradient-to-b from-surface to-cream-tint/40 transition-[width,box-shadow] duration-300 ease-lumify md:block',
+          rail ? 'w-[76px]' : 'w-[272px]',
+          !isDesktop && !rail && 'bg-surface shadow-float',
         )}
       >
-        {sidebarContent(collapsed)}
+        {sidebarContent(rail)}
 
         {/* Collapse handle sits on the sidebar edge */}
         <button
           type="button"
           onClick={toggleCollapsed}
-          aria-expanded={!collapsed}
+          aria-expanded={!rail}
           aria-controls="dashboard-main"
-          aria-label={collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')}
-          title={`${collapsed ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')} (Ctrl+B)`}
+          aria-label={rail ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')}
+          title={`${rail ? t('Expand sidebar', 'Lebarkan sidebar') : t('Collapse sidebar', 'Ciutkan sidebar')} (Ctrl+B)`}
           className="absolute -right-3.5 top-[84px] flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface text-brown-soft shadow-soft transition-all duration-200 ease-lumify hover:scale-110 hover:border-apricot-300 hover:text-apricot hover:shadow-lift active:scale-95"
         >
-          {collapsed ? (
+          {rail ? (
             <PanelLeftOpen className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
             <PanelLeftClose className="h-3.5 w-3.5" aria-hidden="true" />
@@ -304,32 +325,11 @@ export function DashboardShell({
         </button>
       </aside>
 
-      {/* Mobile / tablet drawer */}
-      {drawer.mounted ? (
-        <div className={cn('fixed inset-0 z-[60] lg:hidden', drawer.closing && 'pointer-events-none')}>
-          <div
-            className={cn(
-              'absolute inset-0 bg-brown-dark/35 dark:bg-black/60',
-              drawer.closing ? 'animate-fade-out' : 'animate-fade-in',
-            )}
-            onClick={() => setSidebarOpen(false)}
-            aria-hidden="true"
-          />
-          <aside
-            className={cn(
-              'absolute inset-y-0 left-0 w-[280px] bg-surface shadow-lift',
-              drawer.closing ? 'animate-slide-out-left' : 'animate-slide-in-left',
-            )}
-          >
-            {sidebarContent(false, () => setSidebarOpen(false))}
-          </aside>
-        </div>
-      ) : null}
-
       <div
         className={cn(
           'transition-[padding] duration-300 ease-[cubic-bezier(.22,1,.36,1)]',
-          collapsed ? 'lg:pl-[76px]' : 'lg:pl-[272px]',
+          'md:pl-[76px]',
+          !collapsed && 'lg:pl-[272px]',
         )}
       >
         {/* Header */}
@@ -340,16 +340,9 @@ export function DashboardShell({
               collapsed ? 'max-w-[1560px]' : 'max-w-[1400px]',
             )}
           >
-            <div className="flex min-w-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(true)}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-line bg-surface text-brown transition hover:bg-cream lg:hidden"
-                aria-label={t('Open navigation', 'Buka navigasi')}
-              >
-                <Menu className="h-[18px] w-[18px]" />
-              </button>
-
+            <div className="flex min-w-0 items-center gap-2">
+              {/* Phones have no sidebar, so the brand mark anchors the header. */}
+              <Logo showWordmark={false} to={`/app/${role}`} className="-ml-2 px-1 md:hidden" />
               <div className="min-w-0">
                 <p className="hidden text-xs text-ink-muted sm:flex sm:items-center sm:gap-1">
                   Lumify
@@ -417,7 +410,7 @@ export function DashboardShell({
           ref={mainRef}
           id="dashboard-main"
           className={cn(
-            'mx-auto w-full px-4 pb-28 pt-7 transition-[max-width] duration-300 ease-[cubic-bezier(.22,1,.36,1)] sm:px-6 lg:px-8 lg:pb-14',
+            'mx-auto w-full px-4 pb-28 pt-7 transition-[max-width] duration-300 ease-[cubic-bezier(.22,1,.36,1)] sm:px-6 md:pb-14 lg:px-8',
             collapsed ? 'max-w-[1560px]' : 'max-w-[1400px]',
           )}
         >
@@ -429,7 +422,7 @@ export function DashboardShell({
       {/* Mobile bottom navigation: floating glass bar, Lumify raised in the centre */}
       <nav
         aria-label={t('Primary', 'Utama')}
-        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 rounded-[28px] border border-white/60 bg-surface/55 shadow-[0_10px_40px_rgba(82,58,40,0.16),inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-surface/60 lg:hidden"
+        className="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 rounded-[28px] border border-white/60 bg-surface/55 shadow-[0_10px_40px_rgba(82,58,40,0.16),inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-2xl backdrop-saturate-150 dark:border-white/10 dark:bg-surface/60 md:hidden"
       >
         <ul className="flex items-stretch px-1.5">
           {mobileNav.map((item) =>
@@ -523,7 +516,7 @@ export function DashboardShell({
       {logoutError && (
         <div
           role="alert"
-          className="fixed bottom-20 left-4 right-4 z-50 rounded-xl bg-surface p-4 text-terracotta-dark"
+          className="fixed bottom-24 left-4 right-4 z-50 rounded-xl bg-surface p-4 text-terracotta-dark shadow-lift md:bottom-6 md:left-auto md:max-w-sm"
         >
           {logoutError}
         </div>

@@ -1,16 +1,14 @@
 import { useState } from 'react'
-import { BreathingCircle, GroundingSteps } from '../../components/dashboard/Grounding'
-import { Badge } from '../../components/ui/Badge'
+import { Pencil, Plus, Trash2, Heart, User, CalendarDays, Target, Brain } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { api } from '../../api/client'
-import type {
-  Memory,
-  Preferences,
-  ContentItem,
-} from '../../api/schema'
-import { Button } from '../../components/ui/Button'
+import type { Memory, Preferences } from '../../api/schema'
+import { Button, IconButton } from '../../components/ui/Button'
 import { Toggle } from '../../components/ui/Controls'
-import { Screen, Panel, Field, Feedback, RemoteState } from './shared'
-import { inputClass, useRemote, useAction, words } from './state'
+import { Modal } from '../../components/ui/Modal'
+import { cn } from '../../lib/cn'
+import { Screen, Panel, Feedback, RemoteState } from './shared'
+import { inputClass, useRemote, useAction, words, date } from './state'
 import { useLang } from '../../i18n'
 
 const personalityHints = {
@@ -19,12 +17,23 @@ const personalityHints = {
   encouraging: { en: 'Reminds you of your strengths.', id: 'Mengingatkan kekuatanmu.' },
 } as const
 
+type Category = Memory['category']
+const categories: Category[] = ['preference', 'person', 'event', 'goal']
+const categoryMeta: Record<Category, { icon: LucideIcon; tone: string }> = {
+  preference: { icon: Heart, tone: 'bg-apricot-100 text-apricot-800' },
+  person: { icon: User, tone: 'bg-sage-soft text-sage-deep' },
+  event: { icon: CalendarDays, tone: 'bg-custard-soft text-brown-dark' },
+  goal: { icon: Target, tone: 'bg-terracotta-soft text-terracotta-dark' },
+}
+const categoryHints: Record<Category, { en: string; id: string }> = {
+  preference: { en: 'e.g. I like short answers when I am tired.', id: 'mis. Aku suka jawaban singkat saat lelah.' },
+  person: { en: 'e.g. My sister Dina is the one I talk to most.', id: 'mis. Kakakku Dina adalah orang yang paling sering kuajak bicara.' },
+  event: { en: 'e.g. My thesis proposal seminar is next month.', id: 'mis. Seminar proposal skripsiku bulan depan.' },
+  goal: { en: 'e.g. Sleep before midnight on weekdays.', id: 'mis. Tidur sebelum tengah malam di hari kerja.' },
+}
+
 export function PersonalizationPage() {
   const remote = useRemote<Preferences>('/v1/me/preferences')
-  const memory = useRemote<Memory[]>('/v1/memories', true)
-  const action = useAction()
-  const [text, setText] = useState('')
-  const [category, setCategory] = useState<Memory['category']>('preference')
   const { t } = useLang()
   return (
     <Screen
@@ -32,7 +41,7 @@ export function PersonalizationPage() {
       description={t('Choose how Lumify responds and which memories you keep.', 'Pilih cara Lumify merespons dan memori mana yang kamu simpan.')}
     >
       <RemoteState remote={remote} />
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {remote.value && (
           <PreferenceForm
             key={remote.value.version}
@@ -40,117 +49,272 @@ export function PersonalizationPage() {
             reload={remote.reload}
           />
         )}
-        <Panel>
-          <h2 className="text-[17px] font-semibold text-brown-dark">{t('Approved memories', 'Memori yang disetujui')}</h2>
-          <p className="text-sm text-ink-secondary">
-            {t('Small facts Lumify may remember, only if you allow it.', 'Hal kecil yang boleh diingat Lumify, hanya jika kamu izinkan.')}
-          </p>
-          <form
-            className="space-y-3"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void action.run(async () => {
-                await api('/v1/memories', {
-                  method: 'POST',
-                  body: { text, category },
-                })
-                setText('')
-                memory.reload()
-              })
-            }}
-          >
-            <Field label={t('Memory', 'Memori')}>
-              <textarea
-                className={inputClass}
-                required
-                maxLength={500}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-              />
-            </Field>
-            <Field label={t('Category', 'Kategori')}>
-              <select
-                className={inputClass}
-                value={category}
-                onChange={(e) => setCategory(e.target.value as typeof category)}
-              >
-                {['preference', 'person', 'event', 'goal'].map((c) => (
-                  <option key={c} value={c}>
-                    {words(c)}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Button type="submit" loading={action.busy}>
-              {t('Add memory', 'Tambah memori')}
-            </Button>
-            <Feedback {...action} />
-          </form>
-          <RemoteState remote={memory} empty={!memory.value?.length} />
-          {memory.value?.map((m) => (
-            <MemoryCard
-              key={`${m.id}:${m.version}`}
-              memory={m}
-              reload={memory.reload}
-            />
-          ))}
-        </Panel>
+        <MemoriesPanel memoryEnabled={remote.value?.memory_enabled} />
       </div>
     </Screen>
   )
 }
-function MemoryCard({
+
+/** Saved memories as a compact list; adding and editing happen in a dialog. */
+function MemoriesPanel({ memoryEnabled }: { memoryEnabled?: boolean }) {
+  const memory = useRemote<Memory[]>('/v1/memories', true)
+  const { t } = useLang()
+  const [filter, setFilter] = useState<Category | 'all'>('all')
+  const [editing, setEditing] = useState<Memory | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<Memory | null>(null)
+  const items = memory.value ?? []
+  const shown = filter === 'all' ? items : items.filter((m) => m.category === filter)
+
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 text-[17px] font-semibold text-brown-dark">
+            <Brain className="h-[18px] w-[18px] text-apricot" aria-hidden="true" />
+            {t('Approved memories', 'Memori yang disetujui')}
+            {items.length ? <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-ink-secondary">{items.length}</span> : null}
+          </h2>
+          <p className="mt-1 text-sm text-ink-secondary">
+            {t('Small facts Lumify may remember, only if you allow it.', 'Hal kecil yang boleh diingat Lumify, hanya jika kamu izinkan.')}
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setEditing('new')}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {t('Add memory', 'Tambah memori')}
+        </Button>
+      </div>
+
+      {memoryEnabled === false ? (
+        <p className="rounded-2xl border border-custard/60 bg-cream-tint px-4 py-3 text-xs leading-relaxed text-brown">
+          {t('Lumify is not using these right now. Turn on “Use approved memories” to let it.', 'Lumify sedang tidak memakai memori ini. Nyalakan “Gunakan memori yang disetujui” untuk mengizinkannya.')}
+        </p>
+      ) : null}
+
+      {items.length > 0 ? (
+        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-0.5" role="group" aria-label={t('Filter by category', 'Saring berdasarkan kategori')}>
+          {(['all', ...categories] as const).map((c) => {
+            const count = c === 'all' ? items.length : items.filter((m) => m.category === c).length
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={filter === c}
+                onClick={() => setFilter(c)}
+                className={cn(
+                  'shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all duration-200 ease-lumify',
+                  filter === c
+                    ? 'border-brown bg-brown text-cream'
+                    : 'border-line bg-surface text-ink-secondary hover:border-apricot-300 hover:text-brown-dark',
+                )}
+              >
+                {c === 'all' ? t('All', 'Semua') : words(c)} <span className="opacity-70">{count}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+
+      <RemoteState remote={memory} empty={!memory.loading && !items.length} />
+
+      {shown.length > 0 ? (
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+          {shown.map((m) => {
+            const meta = categoryMeta[m.category]
+            const Icon = meta.icon
+            return (
+              <li key={`${m.id}:${m.version}`} className="group flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-cream-tint/60">
+                <span className={cn('mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', meta.tone)} title={words(m.category)}>
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditing(m)}
+                  className="min-w-0 flex-1 text-left"
+                  aria-label={t(`Edit memory: ${m.text}`, `Ubah memori: ${m.text}`)}
+                >
+                  <span className="line-clamp-2 block text-sm leading-relaxed text-brown-dark">{m.text}</span>
+                  <span className="mt-0.5 block text-[11px] text-ink-muted">
+                    {words(m.category)} · {date(m.updated_at)}
+                  </span>
+                </button>
+                <div className="flex shrink-0 gap-1 opacity-100 transition-opacity sm:opacity-60 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                  <IconButton variant="ghost" label={t('Edit', 'Ubah')} className="h-9 w-9 rounded-xl" onClick={() => setEditing(m)}>
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
+                  </IconButton>
+                  <IconButton variant="ghost" label={t('Delete', 'Hapus')} className="h-9 w-9 rounded-xl hover:text-terracotta-dark" onClick={() => setDeleting(m)}>
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </IconButton>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      ) : items.length > 0 ? (
+        <p className="py-4 text-center text-sm text-ink-muted">{t('No memories in this category.', 'Belum ada memori di kategori ini.')}</p>
+      ) : null}
+
+      <MemoryDialog
+        key={editing === 'new' ? 'new' : editing ? `${editing.id}:${editing.version}` : 'closed'}
+        memory={editing}
+        onClose={() => setEditing(null)}
+        onSaved={() => {
+          setEditing(null)
+          memory.reload()
+        }}
+        onDelete={(m) => {
+          setEditing(null)
+          setDeleting(m)
+        }}
+      />
+      <DeleteMemoryDialog
+        memory={deleting}
+        onClose={() => setDeleting(null)}
+        onDeleted={() => {
+          setDeleting(null)
+          memory.reload()
+        }}
+      />
+    </Panel>
+  )
+}
+
+function MemoryDialog({
   memory,
-  reload,
+  onClose,
+  onSaved,
+  onDelete,
 }: {
-  memory: Memory
-  reload: () => void
+  memory: Memory | 'new' | null
+  onClose: () => void
+  onSaved: () => void
+  onDelete: (memory: Memory) => void
 }) {
-  const [text, setText] = useState(memory.text)
+  const existing = memory && memory !== 'new' ? memory : null
+  const [text, setText] = useState(existing?.text ?? '')
+  const [category, setCategory] = useState<Category>(existing?.category ?? 'preference')
+  const action = useAction()
+  const { t } = useLang()
+  const save = () =>
+    void action.run(async () => {
+      if (!text.trim()) throw new Error(t('Write the memory first.', 'Tulis memorinya dulu.'))
+      if (existing) {
+        await api(`/v1/memories/${existing.id}`, {
+          method: 'PATCH',
+          body: { text: text.trim(), category, version: existing.version },
+        })
+      } else {
+        await api('/v1/memories', { method: 'POST', body: { text: text.trim(), category } })
+      }
+      onSaved()
+    })
+  return (
+    <Modal
+      open={!!memory}
+      onClose={onClose}
+      size="sm"
+      title={existing ? t('Edit memory', 'Ubah memori') : t('Add a memory', 'Tambah memori')}
+      description={t('Lumify only uses memories you save here, in Personal mode.', 'Lumify hanya memakai memori yang kamu simpan di sini, dalam mode Personal.')}
+      footer={
+        <>
+          {existing ? (
+            <Button variant="ghost" className="sm:mr-auto hover:text-terracotta-dark" onClick={() => onDelete(existing)}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {t('Delete', 'Hapus')}
+            </Button>
+          ) : null}
+          <Button variant="secondary" onClick={onClose}>
+            {t('Cancel', 'Batal')}
+          </Button>
+          <Button loading={action.busy} onClick={save}>
+            {existing ? t('Save changes', 'Simpan perubahan') : t('Save memory', 'Simpan memori')}
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          save()
+        }}
+      >
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium text-brown-dark">{t('Category', 'Kategori')}</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {categories.map((c) => {
+              const Icon = categoryMeta[c].icon
+              return (
+                <label
+                  key={c}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition-all duration-200',
+                    category === c
+                      ? 'border-apricot bg-apricot-50 text-brown-dark ring-2 ring-apricot/15'
+                      : 'border-line bg-surface text-ink-secondary hover:border-line-strong hover:text-brown-dark',
+                  )}
+                >
+                  <input type="radio" name="memory-category" className="sr-only" checked={category === c} onChange={() => setCategory(c)} />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  {words(c)}
+                </label>
+              )
+            })}
+          </div>
+        </fieldset>
+        <label className="block space-y-2 text-sm font-medium">
+          <span className="text-brown-dark">{t('Memory', 'Memori')}</span>
+          <textarea
+            data-autofocus
+            className={cn(inputClass, 'min-h-[110px] resize-y')}
+            required
+            maxLength={500}
+            value={text}
+            placeholder={t(categoryHints[category])}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <span className="block text-right text-[11px] font-normal text-ink-muted tabular">{text.length}/500</span>
+        </label>
+        <Feedback error={action.error} />
+      </form>
+    </Modal>
+  )
+}
+
+function DeleteMemoryDialog({ memory, onClose, onDeleted }: { memory: Memory | null; onClose: () => void; onDeleted: () => void }) {
   const action = useAction()
   const { t } = useLang()
   return (
-    <form
-      className="space-y-3 border-t border-line pt-4"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void action.run(async () => {
-          await api(`/v1/memories/${memory.id}`, {
-            method: 'PATCH',
-            body: { text, category: memory.category, version: memory.version },
-          })
-          reload()
-        })
-      }}
+    <Modal
+      open={!!memory}
+      onClose={onClose}
+      size="sm"
+      title={t('Delete this memory?', 'Hapus memori ini?')}
+      description={t('Lumify will stop using it right away. This cannot be undone.', 'Lumify langsung berhenti memakainya. Ini tidak bisa dibatalkan.')}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            {t('Keep it', 'Simpan saja')}
+          </Button>
+          <Button
+            variant="danger"
+            loading={action.busy}
+            onClick={() =>
+              memory &&
+              void action.run(async () => {
+                await api(`/v1/memories/${memory.id}`, { method: 'DELETE' })
+                onDeleted()
+              })
+            }
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            {t('Delete', 'Hapus')}
+          </Button>
+        </>
+      }
     >
-      <Field label={words(memory.category)}>
-        <textarea
-          className={inputClass}
-          required
-          maxLength={500}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </Field>
-      <Button type="submit" loading={action.busy}>
-        {t('Save memory', 'Simpan memori')}
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        disabled={action.busy}
-        onClick={() => {
-          if (window.confirm(t('Delete this memory?', 'Hapus memori ini?')))
-            void action.run(async () => {
-              await api(`/v1/memories/${memory.id}`, { method: 'DELETE' })
-              reload()
-            }, t('Deleted.', 'Terhapus.'))
-        }}
-      >
-        {t('Delete', 'Hapus')}
-      </Button>
-      <Feedback {...action} />
-    </form>
+      {memory ? <p className="rounded-2xl bg-muted px-4 py-3 text-sm leading-relaxed text-brown-dark">“{memory.text}”</p> : null}
+      <Feedback error={action.error} />
+    </Modal>
   )
 }
 function PreferenceForm({
@@ -244,7 +408,7 @@ function PreferenceForm({
             checked={form.memory_enabled}
             onChange={(v) => setForm({ ...form, memory_enabled: v })}
             label={t('Use approved memories', 'Gunakan memori yang disetujui')}
-            description={t('Only memories you saved below.', 'Hanya memori yang kamu simpan di bawah.')}
+            description={t('Only the memories in your list.', 'Hanya memori yang ada di daftarmu.')}
           />
           <Toggle
             checked={form.mood_history_enabled ?? false}
@@ -262,54 +426,5 @@ function PreferenceForm({
         <Feedback {...action} />
       </form>
     </Panel>
-  )
-}
-export function ContentPage({ coach = false }: { coach?: boolean }) {
-  const { t, locale } = useLang()
-  const remote = useRemote<ContentItem[]>(`${coach ? '/v1/parent-coach' : '/v1/toolkit'}?locale=${locale}`, true)
-  return (
-    <Screen
-      title={coach ? t('Parent coach', 'Panduan pendamping') : t('Grounding & breathing', 'Grounding & napas')}
-      description={
-        coach
-          ? t('Short guides for listening and supporting someone, without intruding.', 'Panduan singkat untuk mendengar dan mendukung seseorang, tanpa mencampuri.')
-          : t('Short guided exercises for calmer moments. Try one whenever you need it.', 'Latihan singkat terpandu untuk momen yang lebih tenang. Coba kapan pun kamu butuh.')
-      }
-    >
-      {!coach && (
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Panel>
-            <h2 className="text-[17px] font-semibold text-brown-dark">{t('Breathe with me', 'Bernapas bersamaku')}</h2>
-            <p className="text-sm text-ink-secondary">{t('In 4, hold 4, out 6. One minute is enough.', 'Tarik 4, tahan 4, hembuskan 6. Satu menit sudah cukup.')}</p>
-            <BreathingCircle minutes={1} />
-          </Panel>
-          <Panel>
-            <h2 className="text-[17px] font-semibold text-brown-dark">{t('Grounding 5-4-3-2-1', 'Grounding 5-4-3-2-1')}</h2>
-            <GroundingSteps />
-          </Panel>
-        </div>
-      )}
-      <RemoteState remote={remote} empty={!remote.value?.length} />
-      {remote.value?.map((c) => (
-        <Panel key={c.id}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[17px] font-semibold text-brown-dark">{c.title}</h2>
-            <Badge tone="cream">{words(c.kind)}</Badge>
-          </div>
-          <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-ink">
-            {c.steps.map((s, i) => (
-              <li key={i}>
-                {s.text}
-                {s.duration_seconds > 0 && (
-                  <span className="block text-xs text-ink-muted">
-                    {s.duration_seconds} {t('seconds', 'detik')}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </Panel>
-      ))}
-    </Screen>
   )
 }

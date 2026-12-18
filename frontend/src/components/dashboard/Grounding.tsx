@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Play, RotateCcw, Square } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import { Button } from '../ui/Button'
@@ -13,10 +13,14 @@ const senses = [
 ]
 
 /** Interactive 5-4-3-2-1 grounding: one sense at a time, at your own pace. */
-export function GroundingSteps() {
+export function GroundingSteps({ onFinish }: { onFinish?: () => void } = {}) {
   const [done, setDone] = useState(0)
   const { t } = useLang()
   const finished = done >= senses.length
+  const finish = (next: number) => {
+    setDone(next)
+    if (next >= senses.length) onFinish?.()
+  }
   return (
     <div>
       <div className="mb-4 flex items-center justify-between text-xs font-semibold text-ink-muted">
@@ -39,7 +43,7 @@ export function GroundingSteps() {
               <button
                 type="button"
                 disabled={state !== 'current'}
-                onClick={() => setDone(index + 1)}
+                onClick={() => finish(index + 1)}
                 className={cn(
                   'flex w-full items-center gap-4 rounded-2xl border px-4 py-3.5 text-left transition-all duration-300 ease-lumify',
                   state === 'done' && 'border-sage/30 bg-sage-soft',
@@ -89,13 +93,17 @@ const phases = [
 ]
 
 /** Calm visual breathing: 4 in, 4 hold, 6 out. Optional minute timer. */
-export function BreathingCircle({ minutes }: { minutes?: number }) {
+export function BreathingCircle({ minutes, onFinish }: { minutes?: number; onFinish?: () => void }) {
   // -1 = settling: the circle starts small, then the first "Breathe in" grows it.
   const [phase, setPhase] = useState(-1)
   const [count, setCount] = useState(1)
   const { t } = useLang()
   const [left, setLeft] = useState(minutes ? minutes * 60 : 0)
   const [active, setActive] = useState(false)
+  const finishRef = useRef(onFinish)
+  useEffect(() => {
+    finishRef.current = onFinish
+  })
   const finished = !!minutes && left <= 0
   const running = active && !finished
   const start = () => {
@@ -133,7 +141,10 @@ export function BreathingCircle({ minutes }: { minutes?: number }) {
   }, [phase, count, running])
   useEffect(() => {
     if (!minutes || !running) return
-    const timer = window.setTimeout(() => setLeft((s) => s - 1), 1000)
+    const timer = window.setTimeout(() => {
+      setLeft((s) => s - 1)
+      if (left <= 1) finishRef.current?.()
+    }, 1000)
     return () => window.clearTimeout(timer)
   }, [left, minutes, running])
   const current = phases[Math.max(0, phase)]
